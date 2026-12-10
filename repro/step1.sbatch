@@ -16,7 +16,11 @@ set -u
 cd "$SLURM_SUBMIT_DIR"
 PY=$PWD/.venv/bin/python
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# deepspeed 0.14.2 runs "nvcc -V" at import time on GPU machines; this is only for that check.
+export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
+# keep DeepSpeed caches inside this directory
+export TRITON_CACHE_DIR=$PWD/.cache/triton
 OUT=runs/step1
 
 echo "host class: $(nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c)"

@@ -4,3 +4,8 @@
 __pycache__/
 *.pyc
 slurm-*.out
+third_party/
+runs/**/*.kineto.json
+runs/**/*.recorder.json
+.cache/
+*.pt

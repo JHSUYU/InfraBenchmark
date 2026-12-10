@@ -8,6 +8,7 @@ No sleeps or artificial delays anywhere: timing is whatever the GPUs do.
 import argparse
 import hashlib
 import os
+import sys
 
 import torch
 
@@ -30,7 +31,16 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.05)
     ap.add_argument("--out", required=True, help="output directory for this run")
+    ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
     args = ap.parse_args()
+
+    recorder = None
+    if args.trace:
+        # Must be installed before the distributed backend is created.
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        from tracer.recorder import Recorder
+        recorder = Recorder(int(os.environ.get("RANK", "0")))
+        recorder.install()
 
     torch.use_deterministic_algorithms(True)
     deepspeed.init_distributed(dist_backend="nccl")
@@ -49,6 +59,7 @@ def main():
         "train_micro_batch_size_per_gpu": args.batch,
         "gradient_accumulation_steps": 1,
         "steps_per_print": 10**9,
+        "zero_allow_untested_optimizer": True,
         "zero_optimization": {
             "stage": 1,
             "overlap_comm": bool(args.overlap),
@@ -76,15 +87,24 @@ def main():
 
         emit(f"config: world_size={world} layers={args.layers} dim={args.dim} batch={args.batch} "
              f"lr={args.lr} zero_stage=1 overlap_comm={bool(args.overlap)} "
-             f"contiguous_gradients=True reduce_bucket_size={bucket}")
+             f"contiguous_gradients=True reduce_bucket_size={bucket} traced={bool(args.trace)}")
+
+    if recorder is not None:
+        recorder.start()
 
     for step in range(args.steps):
+        if recorder is not None:
+            recorder.mark_step(step)
         loss = engine(xs[step], ys[step])
         engine.backward(loss)
         engine.step()
         if rank == 0:
             norms = " ".join(f"{blk.weight.detach().double().norm().item():.6f}" for blk in model.blocks)
             emit(f"step {step:03d} | loss {loss.item():.9f} | weight_norm_per_block {norms}")
+
+    if recorder is not None:
+        recorder.stop()
+        recorder.save(os.path.join(args.out, "trace"))
 
     if rank == 0:
         state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
