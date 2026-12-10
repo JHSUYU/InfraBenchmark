@@ -1,0 +1,32 @@
+{
+  "source_file": "deepspeed/runtime/zero/stage_1_and_2.py",
+  "function": "reduce_independent_p_g_buckets_and_remove_grads",
+  "buffer": "ipg_buffer",
+  "contributed": {
+    "blocks.0.weight": "other",
+    "blocks.0.bias": "other",
+    "blocks.1.weight": "other",
+    "blocks.1.bias": "other",
+    "blocks.2.weight": "other",
+    "blocks.2.bias": "other",
+    "blocks.3.weight": "other",
+    "blocks.3.bias": "other",
+    "blocks.4.weight": 0,
+    "blocks.4.bias": "unknown",
+    "blocks.5.weight": 1,
+    "blocks.5.bias": 1,
+    "blocks.6.weight": 2,
+    "blocks.6.bias": "unknown",
+    "blocks.7.weight": 3,
+    "blocks.7.bias": 3,
+    "blocks.8.weight": 4,
+    "blocks.8.bias": 4,
+    "blocks.9.weight": 7,
+    "blocks.9.bias": 7,
+    "blocks.10.weight": 8,
+    "blocks.10.bias": 8,
+    "blocks.11.weight": 9,
+    "blocks.11.bias": 9
+  },
+  "explanation": "With overlap_comm=True and contiguous_gradients=True, ZeRO-1/2 copies each gradient into the contiguous bucket self.ipg_buffer[self.ipg_index] on the compute stream, starts the in-place div_ + all_reduce of the whole bucket on self.reduction_stream (average_tensor makes the reduction stream wait for the compute stream, never the other way), and then only flips ipg_index between the two buffers. Nothing makes the compute stream wait for the reduction of a buffer to finish before gradients are copied into that buffer again two buckets later. With one block per bucket, blocks k, k-2, k-4, ... share a buffer. In step 4 the reduction stream of rank 2 fell far behind (its all_reduce kernels waited 20-48 ms for rank 3 to join), so later copies overwrote block k's data before it was reduced: blocks 11,10,9 handed over block k-2; blocks 8,7,6(weight),5,4(weight) handed over block k-4; blocks 3,2,1,0 handed over the in-place all_reduce result of the earlier bucket in the same buffer ('other'). blocks.6.bias and blocks.4.bias are undecided: the copy of blocks.0.bias ran while the all_reduce of block 6 was moving data."
+}

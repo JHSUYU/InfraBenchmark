@@ -6,6 +6,8 @@ JSON record. Records appear in the order in which the program issued them;
 unrelated.
 
 All times are in microseconds since the first record of that file.
+Each file has its own zero point: times of different files cannot be compared
+directly.
 Host-side times and GPU-side times are on the same clock.
 
 ## Record types
