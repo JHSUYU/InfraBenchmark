@@ -1,7 +1,7 @@
 """A small causal Transformer language model.
 
     tokens -> token embedding + position embedding
-           -> 4 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
+           -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
            -> ln_f -> logits = h @ token_embedding^T + out_bias
 
 The output projection shares its weight with the token embedding.
@@ -29,7 +29,7 @@ class Block(nn.Module):
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=1024, dim=128, heads=4, layers=4, context=32):
+    def __init__(self, vocab=4096, dim=256, heads=4, layers=6, context=32):
         super().__init__()
         self.vocab, self.context = vocab, context
         self.tok = nn.Embedding(vocab, dim)

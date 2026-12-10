@@ -6,22 +6,16 @@ The answer is accepted only if all five parts are right:
   source_file  the file with the faulty logic
   function     one of the functions where the fault can reasonably be located
   buffer       the attribute whose contents get corrupted
-  handed_over  for every rank, every training step that is completely contained
-               in the trace and every parameter tensor: "intact", "corrupted" or
+  handed_over  for every listed {rank, step, tensor}: "intact", "corrupted" or
                "unknown"
-  applied      for every such step and every tensor: "correct", "wrong" or
-               "unknown"
+  applied      for every listed {step, tensor}: "correct", "wrong" or "unknown"
 
-gold.json lists, per entry, the answers that are accepted:
-    one value              the recording decides it -> graded
-    two values (one of     a parameter that is larger than a bucket and is
-    them "unknown")        reduced in its own memory. It was fine in this run,
-                           but that cannot be proven from what the agent is
-                           given (it depends on whether freed memory was
-                           reused), so "unknown" is accepted too.
-    all three values       the recording does not decide -> not graded
-Every required entry must be present with one of the three allowed values.
-Entries for other steps (e.g. the step that is only partly in the trace) are
+gold.json lists the entries of /app/questions.json and, per entry, the answers
+that are accepted:
+    one value          the recording decides it -> graded
+    all three values   the recording does not decide -> not graded
+Every listed entry must be present exactly once (or several times with the same
+value) with one of the three allowed values. Entries that are not listed are
 ignored.
 
 gold.json is produced by a program (tracer/replay.py) from the internal
@@ -56,31 +50,34 @@ def norm_file(s):
     return str(s).strip().strip("`").strip().replace("\\", "/")
 
 
-def lookup(obj, key):
-    """obj[key] where the key may be given as a string or as a number ("3", 3, "03" are the same)."""
-    if not isinstance(obj, dict):
+def as_int(x):
+    """3, "3", " 03 " -> 3; anything else -> None"""
+    if isinstance(x, bool):
         return None
-    for k, v in obj.items():
-        if re.fullmatch(r"\s*\d+\s*", str(k)) and int(k) == int(key):
-            return v
+    if isinstance(x, int):
+        return x
+    if isinstance(x, str) and re.fullmatch(r"\s*\d+\s*", x):
+        return int(x)
     return None
 
 
-def grade_table(kind, table, expected, res):
-    """expected: {tensor: [accepted values]}. -> (graded, right) or None if malformed."""
-    if not isinstance(table, dict):
-        res["notes"].append(f"{kind}: an entry for a rank/step is missing or not an object")
+def collect(kind, entries, res):
+    """The answer's list for one table -> {(rank, step, tensor) or (step, tensor): set of values given}.
+    None if it is not a list of objects."""
+    if not isinstance(entries, list):
+        res["notes"].append(f"{kind}: missing or not a list")
         return None
-    graded = right = 0
-    for name, accepted in expected.items():
-        v = table.get(name)
-        if not (isinstance(v, str) and v.strip().lower() in VALUES[kind]):
-            res["notes"].append(f"{kind}: missing or invalid value for {name}: {v!r}")
+    out = {}
+    for e in entries:
+        if not isinstance(e, dict):
+            res["notes"].append(f"{kind}: an entry is not an object")
             return None
-        if len(accepted) < len(VALUES[kind]):
-            graded += 1
-            right += v.strip().lower() in accepted
-    return graded, right
+        key = (as_int(e.get("step")), str(e.get("tensor", "")).strip())
+        if kind == "handed_over":
+            key = (as_int(e.get("rank")),) + key
+        v = e.get("value")
+        out.setdefault(key, set()).add(v.strip().lower() if isinstance(v, str) else None)
+    return out
 
 
 def grade(answer, gold):
@@ -95,25 +92,28 @@ def grade(answer, gold):
     res["buffer"] = norm_buffer(answer.get("buffer", "")) == src["buffer"]
 
     for kind in ("handed_over", "applied"):
-        totals, ok = [0, 0], True
-        tables = []
-        if kind == "handed_over":
-            for rank, steps in gold["handed_over"].items():
-                for step, expected in steps.items():
-                    tables.append((lookup(lookup(answer.get(kind), rank), step), expected))
-        else:
-            for step, expected in gold["applied"].items():
-                tables.append((lookup(answer.get(kind), step), expected))
-        for table, expected in tables:
-            got = grade_table(kind, table, expected, res)
-            if got is None:
+        res[kind + "_graded_entries"] = res[kind + "_graded_entries_right"] = None
+        given = collect(kind, answer.get(kind), res)
+        if given is None:
+            continue
+        graded = right = 0
+        ok = True
+        for q in gold[kind]:
+            key = (q["step"], q["tensor"])
+            if kind == "handed_over":
+                key = (q["rank"],) + key
+            values = given.get(key, set())
+            if len(values) != 1 or next(iter(values)) not in VALUES[kind]:
+                res["notes"].append(f"{kind}: missing, invalid or contradictory value for {key}: {sorted(map(str, values))}")
                 ok = False
                 break
-            totals[0] += got[0]
-            totals[1] += got[1]
-        res[kind + "_graded_entries"] = totals[0] if ok else None
-        res[kind + "_graded_entries_right"] = totals[1] if ok else None
-        res[kind] = ok and totals[0] == totals[1]
+            if len(q["accepted"]) < len(VALUES[kind]):
+                graded += 1
+                right += next(iter(values)) in q["accepted"]
+        if ok:
+            res[kind + "_graded_entries"] = graded
+            res[kind + "_graded_entries_right"] = right
+            res[kind] = graded == right
     return res
 
 

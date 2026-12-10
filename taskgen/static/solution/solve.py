@@ -94,7 +94,7 @@ APP = os.environ.get("APP_DIR", "/app")
 GAP_US = 50.0
 
 # ------------------------------------------------------------------ model (src/model.py)
-VOCAB, DIM, LAYERS, CONTEXT = 1024, 128, 4, 32
+VOCAB, DIM, LAYERS, CONTEXT = 4096, 256, 6, 32
 
 
 def model_parameters():
@@ -497,13 +497,14 @@ def main():
     if args.dump_all:
         json.dump({"handed_over": handed, "applied": applied}, open(args.dump_all, "w"))
         return
+    questions = json.load(open(os.path.join(APP, "questions.json")))
     counts = collections.Counter(v for t in applied.values() for v in t.values())
     answer = {
         "source_file": "deepspeed/runtime/zero/stage_1_and_2.py",
         "function": "average_tensor",
         "buffer": "ipg_buffer",
-        "handed_over": handed,
-        "applied": applied,
+        "handed_over": [dict(q, value=handed[q["rank"]][q["step"]][q["tensor"]]) for q in questions["handed_over"]],
+        "applied": [dict(q, value=applied[q["step"]][q["tensor"]]) for q in questions["applied"]],
         "explanation":
         ("With overlap_comm the optimizer alternates between two gradient buffers (ipg_buffer[0], ipg_buffer[1]). "
          "average_tensor() makes the reduction stream wait for the compute stream, but the compute stream never "
@@ -511,7 +512,8 @@ def main():
          "a buffer, the reduction of its previous contents may not have run yet. New gradients are copied over "
          "data that has not been reduced or copied out, and late reductions (div_ and all_reduce work in place) "
          "divide or overwrite gradients of later buckets. How it turns out depends on timing, hence the "
-         f"run-to-run differences. Steps {sorted(applied)}; applied gradients: {dict(counts)}."),
+         f"run-to-run differences. Complete steps in the trace: {sorted(applied)}; applied gradients over all of "
+         f"them: {dict(counts)}."),
     }
     with open(os.path.join(APP, "answer.json"), "w") as f:
         json.dump(answer, f, indent=1)

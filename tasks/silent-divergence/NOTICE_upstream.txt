@@ -1,0 +1,16 @@
+NOTICE
+
+The source tree in the directory "fleetrain" is derived from the DeepSpeed library
+(version 0.14.2), which is distributed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0).
+
+The tree was changed by an automatic renaming tool (taskgen/disguise.py): the package
+name, identifiers, file and directory names, comments, docstrings and the licence and
+copyright headers of the files were renamed, rewritten or removed, and only the Python
+source files were kept. This includes the notices of third-party code that the original
+files carried. No other change to the program logic was made. The changes were made only
+to hide the origin of the code from the system under evaluation.
+
+The copyright of the original work belongs to its authors (Microsoft Corporation, the
+DeepSpeed Team and the other contributors named in the original files). "Fleetrain" is
+not a real product and no claim of authorship is made.

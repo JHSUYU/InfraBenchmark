@@ -25,7 +25,9 @@ Gold (tests/gold.json) is computed by tracer/replay.py from the internal trace, 
 training step that is completely in the given trace:
     handed_over  per rank, step, tensor: "intact" | "corrupted" | "unknown"
     applied      per step, tensor:       "correct" | "wrong"    | "unknown"
-An entry is graded only if
+The task asks only for a short list of these entries (environment/data/questions.json, chosen by
+choose_questions(): N_GRADED graded ones, half of each value, from every rank and every complete step, plus a
+few that the recording does not decide). An entry is graded only if
   (1) it gets the same definite state when two unordered operations are called "simultaneous" within
       0, 50 and 500 microseconds (so it does not depend on where exactly one draws that line), and
   (2) it does not depend on which of a module's two parameters gets its gradient first, as far as the
@@ -39,6 +41,7 @@ import importlib.util
 import itertools
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -52,8 +55,12 @@ from replay import applied as applied_replay, classify as classify_replay, parti
 
 STATIC = os.path.join(ROOT, "taskgen", "static")
 CUT_STEP = 1  # the given trace starts inside this training step
-CUT_AFTER_HANDOFF = (3, 9, 6, 13)  # per rank: the file starts right after this bucket hand-off of CUT_STEP
+CUT_AFTER_HANDOFF = (5, 17, 11, 24)  # per rank: the file starts right after this bucket hand-off of CUT_STEP
 GAPS_US = (0.0, 50.0, 500.0)
+# The questions: per rank PER_RANK graded handed_over entries of each of the two definite values and
+# UNDECIDED_PER_RANK undecided ones; APPLIED_EACH graded applied entries of each value and
+# APPLIED_UNDECIDED undecided ones.  4 * 2 * 5 + 2 * 5 = 50 graded entries.
+PER_RANK, UNDECIDED_PER_RANK, APPLIED_EACH, APPLIED_UNDECIDED, QUESTION_SEED = 5, 1, 5, 2, 4
 H_STATES = ("intact", "corrupted", "unknown")
 A_STATES = ("correct", "wrong", "unknown")
 KEEP = {
@@ -103,6 +110,53 @@ def accepted_answers(states_per_gap, all_states):
     if len(set(states_per_gap)) != 1 or states_per_gap[0] == "unknown":
         return list(all_states)  # not graded
     return [states_per_gap[0]]
+
+
+def choose_questions(acc_h, acc_a, names, world, steps):
+    """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = graded, three = undecided).
+    Deterministic. A graded entry is only eligible if its tensor is not the same in every graded entry of
+    its table (a tensor that is always intact tells nothing), and the picks are spread over the steps and
+    over different tensors."""
+    rng = random.Random(QUESTION_SEED)
+
+    def varying(acc):
+        seen = {}
+        for key, a in acc.items():
+            if len(a) == 1:
+                seen.setdefault(key[-1], set()).add(a[0])
+        return {n for n, v in seen.items() if len(v) == 2}
+
+    def pick(pool, k, used_steps, used_names):
+        """k keys from pool, each time one whose step and tensor have been used least so far"""
+        pool = sorted(pool)
+        rng.shuffle(pool)
+        out = []
+        for _ in range(k):
+            assert pool, "not enough entries to choose from"
+            best = min(pool, key=lambda key: (used_steps.get(key[-2], 0), used_names.get(key[-1], 0)))
+            pool.remove(best)
+            out.append(best)
+            used_steps[best[-2]] = used_steps.get(best[-2], 0) + 1
+            used_names[best[-1]] = used_names.get(best[-1], 0) + 1
+        return out
+
+    var_h, var_a = varying(acc_h), varying(acc_a)
+    q_h, q_a, used_names = [], [], {}
+    for r in range(world):
+        used_steps = {}
+        for state in ("intact", "corrupted"):
+            q_h += pick([k for k, a in acc_h.items() if k[0] == r and a == [state] and k[2] in var_h], PER_RANK,
+                        used_steps, used_names)
+        q_h += pick([k for k, a in acc_h.items() if k[0] == r and len(a) == 3], UNDECIDED_PER_RANK, used_steps,
+                    used_names)
+    used_steps, used_names = {}, {}
+    for state in ("correct", "wrong"):
+        q_a += pick([k for k, a in acc_a.items() if a == [state] and k[1] in var_a], APPLIED_EACH, used_steps,
+                    used_names)
+    q_a += pick([k for k, a in acc_a.items() if len(a) == 3], APPLIED_UNDECIDED, used_steps, used_names)
+    rng.shuffle(q_h)
+    rng.shuffle(q_a)
+    return q_h, q_a
 
 
 def load_solver(task_dir, data_dir):
@@ -159,8 +213,12 @@ def main():
     else:
         import disguise
         tmp = os.path.join(out, ".disguise_tmp")
-        subprocess.run([sys.executable, os.path.join(ROOT, "taskgen", "disguise.py"), "--src", pkg, "--out", tmp,
-                        "--modules", modules], check=True)
+        os.makedirs(tmp)
+        # the file with the version and git hash of the installed package is never shipped
+        loaded = [m for m in json.load(open(modules)) if not m.endswith(".git_version_info_installed")]
+        json.dump(loaded, open(os.path.join(tmp, "modules.json"), "w"))
+        subprocess.run([sys.executable, "-B", os.path.join(ROOT, "taskgen", "disguise.py"), "--src", pkg, "--out", tmp,
+                        "--modules", os.path.join(tmp, "modules.json")], check=True)
         the_map = disguise.load_map(os.path.join(tmp, "rename_map.json"))
         rename = lambda t: disguise.apply_text(t, the_map)  # noqa: E731
         rename_path = lambda p: disguise.apply_path(p, the_map)  # noqa: E731
@@ -235,7 +293,8 @@ def main():
     # ---- static files
     for rel in ("task.toml", "environment/Dockerfile", "tests/test.sh", "tests/grade.py", "solution/solve.sh"):
         shutil.copy2(os.path.join(STATIC, rel), os.path.join(out, rel))
-    fill = {"@NTENSORS@": len(names)}
+    fill = {"@NTENSORS@": len(names),
+            "@NQUESTIONS@": world * (2 * PER_RANK + UNDECIDED_PER_RANK) + 2 * APPLIED_EACH + APPLIED_UNDECIDED}
     for src, dst in ((os.path.join(STATIC, "instruction.md"), os.path.join(out, "instruction.md")),
                      (os.path.join(STATIC, "trace_docs", "README.md"), os.path.join(data, "trace", "README.md")),
                      (os.path.join(STATIC, "solution", "solve.py"), os.path.join(out, "solution", "solve.py"))):
@@ -243,7 +302,7 @@ def main():
         for a, b in fill.items():
             text = text.replace(a, str(b))
         text = rename(text)
-        assert "@NTENSORS@" not in text, f"placeholder left in {dst}"
+        assert not re.search(r"@[A-Z]+@", text), f"placeholder left in {dst}"
         open(dst, "w").write(text)
         shutil.copymode(src, dst)
 
@@ -260,20 +319,34 @@ def main():
         for s in steps:
             order_dependent["applied"] |= {(s, n) for n in names if a[s][n] != ref_applied[s][n]}
 
+    acc_h = {(r, s, n): (list(H_STATES) if (r, s, n) in order_dependent["handed_over"] else
+                         accepted_answers([handed[g][r][s][n] for g in GAPS_US], H_STATES))
+             for r in range(world) for s in steps for n in names}
+    acc_a = {(s, n): (list(A_STATES) if (s, n) in order_dependent["applied"] else
+                      accepted_answers([applied[g][s][n] for g in GAPS_US], A_STATES))
+             for s in steps for n in names}
+    q_h, q_a = choose_questions(acc_h, acc_a, names, world, steps)
+    questions = {"handed_over": [{"rank": r, "step": s, "tensor": n} for r, s, n in q_h],
+                 "applied": [{"step": s, "tensor": n} for s, n in q_a]}
+    assert len(q_h) + len(q_a) == fill["@NQUESTIONS@"]
+    with open(os.path.join(data, "questions.json"), "w") as f:
+        f.write("{\n" + ",\n".join(' "%s": [\n%s\n ]' % (k, ",\n".join("  " + json.dumps(q) for q in v))
+                                    for k, v in questions.items()) + "\n}\n")
+    assert json.load(open(os.path.join(data, "questions.json"))) == questions
     gold = {
-        "steps": steps,
         "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS],
                    "buffer": rename(BUFFER)},
-        "handed_over": {str(r): {str(s): {n: (list(H_STATES) if (r, s, n) in order_dependent["handed_over"] else
-                                              accepted_answers([handed[g][r][s][n] for g in GAPS_US], H_STATES))
-                                          for n in names} for s in steps} for r in range(world)},
-        "applied": {str(s): {n: (list(A_STATES) if (s, n) in order_dependent["applied"] else
-                                 accepted_answers([applied[g][s][n] for g in GAPS_US], A_STATES))
-                             for n in names} for s in steps},
+        "handed_over": [{"rank": r, "step": s, "tensor": n, "accepted": acc_h[(r, s, n)]} for r, s, n in q_h],
+        "applied": [{"step": s, "tensor": n, "accepted": acc_a[(s, n)]} for s, n in q_a],
+        "complete_steps": steps,
         "produced_by": "taskgen/build_task.py from tracer/replay.py",
         "gaps_us": list(GAPS_US),
     }
-    json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=0)
+    json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=1)
+    # every entry the run has, for the task authors' tests only (taskgen/test_grader.py); not used by the grader
+    json.dump({"handed_over": [{"rank": r, "step": s, "tensor": n, "accepted": a} for (r, s, n), a in acc_h.items()],
+               "applied": [{"step": s, "tensor": n, "accepted": a} for (s, n), a in acc_a.items()]},
+              open(os.path.join(out, "tests", "gold_all_entries.json"), "w"))
 
     # ---- checks on what the agent can see
     leaks = []
@@ -285,6 +358,10 @@ def main():
             for s in FORBIDDEN:
                 if s in text and not (in_library and s in ("/home/", "site-packages", "/u/")):
                     leaks.append((os.path.relpath(p, out), s))
+            if fn.endswith(".log"):
+                # loss values, weight norms and checksums are long runs of digits that can contain any
+                # short number by chance; they are measured values, not text
+                text = re.sub(r"[0-9a-f]{16}|\d+\.\d{6,}", "#", text)
             if not fn.endswith(".jsonl"):
                 leaks += [(os.path.relpath(p, out), s) for s in find_leaks(text)]
     leaks += [("instruction.md", s) for s in find_leaks(open(os.path.join(out, "instruction.md")).read())]
@@ -319,23 +396,28 @@ def main():
                     cmp["disagreements"].append(["applied", g, s, n, applied[g][s][n], a[s][n]])
     cmp["disagreements"] = cmp["disagreements"][:20]
 
-    def count(tables, all_states):
+    def count(accs, all_states):
         c = {}
-        for t in tables:
-            for a in t.values():
-                k = "not graded" if len(a) == len(all_states) else a[0]
-                c[k] = c.get(k, 0) + 1
+        for a in accs:
+            k = "not graded" if len(a) == len(all_states) else a[0]
+            c[k] = c.get(k, 0) + 1
         return c
 
-    overview = {f"rank {r} step {s}": "".join("?" if len(a) == 3 else a[0][0].upper()
-                                               for a in gold["handed_over"][str(r)][str(s)].values())
-                for r in range(world) for s in steps}
-    overview.update({f"applied step {s}": "".join("?" if len(a) == 3 else a[0][0].upper()
-                                                  for a in gold["applied"][str(s)].values()) for s in steps})
+    overview = {f"rank {r} step {s}": "".join("?" if len(acc_h[(r, s, n)]) == 3 else acc_h[(r, s, n)][0][0].upper()
+                                               for n in names) for r in range(world) for s in steps}
+    overview.update({f"applied step {s}": "".join("?" if len(acc_a[(s, n)]) == 3 else acc_a[(s, n)][0][0].upper()
+                                                  for n in names) for s in steps})
+    per = {}
+    for q in gold["handed_over"]:
+        per.setdefault(f"rank {q['rank']}", []).append(f"{q['step']}:{q['tensor']}={'/'.join(q['accepted']) if len(q['accepted']) < 3 else '?'}")
+    per["applied"] = [f"{q['step']}:{q['tensor']}={'/'.join(q['accepted']) if len(q['accepted']) < 3 else '?'}" for q in gold["applied"]]
     print(json.dumps({
         "task_dir": os.path.relpath(out, ROOT), "library_py_files": n_py, "per_rank": stats, "steps": steps,
-        "gold_handed_over": count([t for r in gold["handed_over"].values() for t in r.values()], H_STATES),
-        "gold_applied": count(gold["applied"].values(), A_STATES),
+        "all_entries_handed_over": count(acc_h.values(), H_STATES),
+        "all_entries_applied": count(acc_a.values(), A_STATES),
+        "asked_handed_over": count([q["accepted"] for q in gold["handed_over"]], H_STATES),
+        "asked_applied": count([q["accepted"] for q in gold["applied"]], A_STATES),
+        "questions": per,
         "orders_the_trace_cannot_rule_out": [kw for kw, _, _ in alternatives],
         "entries_not_graded_because_they_depend_on_such_an_order": {k: len(v) for k, v in order_dependent.items()},
         "overview (I intact, C corrupted / correct, W wrong, ? not graded)": overview,

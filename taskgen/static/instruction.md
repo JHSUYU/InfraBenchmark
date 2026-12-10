@@ -26,24 +26,26 @@ Everything is under `/app`:
 - `src/deepspeed/` — the Python source of the library. `src/train.py` and
   `src/model.py` are the scripts that were run (the lines that attach the
   recorder have been removed).
+- `questions.json` — the list of entries you have to answer (see below).
 
 There is no GPU here and the training cannot be re-run.
 
 ## Your job
 
 1. Find the root cause in the library source.
-2. Work out what it did in the recorded run. Do this for **every training
-   step that is completely contained in the trace files of all four ranks**
-   (steps are numbered from 0, as in the logs).
+2. Work out what it did in the recorded run, for the @NQUESTIONS@ entries listed in
+   `questions.json`.
 
-   In every step each rank computes a gradient for each of the model's
-   @NTENSORS@ parameter tensors (names as in `model.named_parameters()`, for
-   example `blocks.2.fc1.weight`) and hands it over to be averaged with the
-   gradients of the other ranks. The averaged gradient is then applied to the
-   weights.
+   In every training step each rank computes a gradient for each of the
+   model's @NTENSORS@ parameter tensors (names as in `model.named_parameters()`,
+   for example `blocks.2.fc1.weight`) and hands it over to be averaged with
+   the gradients of the other ranks. The averaged gradient is then applied to
+   the weights. Steps are numbered from 0, as in the logs. Every step that
+   occurs in `questions.json` is completely contained in the trace files of
+   all four ranks.
 
-   **(a) `handed_over`** — for every rank, every such step and every tensor:
-   what the rank actually handed over for that tensor.
+   **(a) `handed_over`** — entries `{rank, step, tensor}`: what that rank
+   actually handed over for that tensor in that step.
 
    - `"intact"` — every element was what a correct run would hand over: the
      value this rank computed in this step for exactly that element, prepared
@@ -53,8 +55,8 @@ There is no GPU here and the training cannot be re-run.
      definitely wrong, but for at least one element the recorded times do not
      decide it.
 
-   **(b) `applied`** — for every such step and every tensor: the averaged
-   gradient that was finally applied to the tensor.
+   **(b) `applied`** — entries `{step, tensor}`: the averaged gradient that
+   was finally applied to that tensor in that step.
 
    - `"correct"` — every element was the average, over the four ranks, of the
      values the ranks computed in this step for exactly that element;
@@ -68,29 +70,25 @@ Write your answer to `/app/answer.json`:
   "source_file": "path relative to src/, for example deepspeed/runtime/engine.py",
   "function": "name of the function or method that contains the faulty logic",
   "buffer": "name of the attribute that holds the data that gets corrupted",
-  "handed_over": {
-    "0": {
-      "5": {"pos": "intact", "out_bias": "corrupted", "tok.weight": "unknown", "...": "..."},
-      "...": "one object per step"
-    },
-    "...": "one object per rank (0-3)"
-  },
-  "applied": {
-    "5": {"pos": "correct", "out_bias": "wrong", "tok.weight": "unknown", "...": "..."},
-    "...": "one object per step"
-  },
+  "handed_over": [
+    {"rank": 0, "step": 5, "tensor": "pos", "value": "intact"},
+    {"rank": 3, "step": 4, "tensor": "out_bias", "value": "corrupted"}
+  ],
+  "applied": [
+    {"step": 5, "tensor": "pos", "value": "correct"},
+    {"step": 4, "tensor": "out_bias", "value": "wrong"}
+  ],
   "explanation": "a few sentences; free text, not graded"
 }
 ```
 
-The ranks, steps and values shown only illustrate the format. Every object
-for a step must contain all @NTENSORS@ tensors.
+The entries shown only illustrate the format. Give exactly one value for every
+entry of `questions.json`; further entries are ignored.
 
 ## How it is graded
 
 The answer is accepted only if the source location (`source_file`, `function`,
-`buffer`) is correct, the steps are the right ones, and both tables are
-correct. In the tables, every entry for which the recording gives a definite
-answer must have exactly that answer. Entries for which the recording does not
-decide are not graded, whatever you enter for them, but they must be present
-with one of the allowed values.
+`buffer`) is correct and every listed entry for which the recording gives a
+definite answer has exactly that answer. A few of the listed entries are ones
+for which the recording does not decide; they are not graded, whatever you
+enter for them, but they must be present with one of the allowed values.

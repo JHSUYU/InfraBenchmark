@@ -1,0 +1,8 @@
+
+
+
+
+
+
+class DeprecatedException(Exception):
+    pass
