@@ -2,21 +2,23 @@
 
 Exit code 0 = accepted, 1 = rejected. Prints one JSON object with the details.
 
-The answer is accepted only if all five parts are right:
+The answer is accepted only if all four parts are right:
   source_file  the file with the faulty logic
   function     one of the functions where the fault can reasonably be located
-  buffer       the attribute whose contents get corrupted
   handed_over  for every listed {rank, step, tensor}: "intact", "corrupted",
                "unknown" or "not_recorded"
   applied      for every listed {step, tensor}: "correct", "wrong", "unknown" or
-               "not_recorded"; with "wrong" also bad_ranks, the ranks whose
-               contribution was not what it should have been
+               "not_recorded"; with "wrong" also bad_input_ranks (the ranks
+               whose contribution was not what it should have been) and
+               bad_output_ranks (the ranks that applied something other than
+               the output of the averaging operation)
 
 gold.json lists the entries of /app/questions.json and, per entry,
     accepted   the values that are right
     graded     false if the recording does not decide the entry: then any allowed
                value is taken
-    bad_ranks  (graded "wrong" entries of applied) the exact set of ranks
+    bad_input_ranks, bad_output_ranks
+               (graded "wrong" entries of applied) the exact sets of ranks
 Every listed entry must be present exactly once (or several times with the same
 content) with one of the allowed values. Entries that are not listed are
 ignored.
@@ -36,17 +38,12 @@ GOLD = os.environ.get("GOLD_PATH", os.path.join(os.path.dirname(os.path.abspath(
 
 VALUES = {"handed_over": ("intact", "corrupted", "unknown", "not_recorded"),
           "applied": ("correct", "wrong", "unknown", "not_recorded")}
+RANK_SETS = ("bad_input_ranks", "bad_output_ranks")
 
 
 def norm_function(s):
     s = str(s).strip().strip("`").strip()
     s = re.sub(r"\(.*\)$", "", s)  # drop "(...)"
-    return s.split(".")[-1].strip()
-
-
-def norm_buffer(s):
-    s = str(s).strip().strip("`").strip()
-    s = re.sub(r"\[.*$", "", s)  # drop "[index]"
     return s.split(".")[-1].strip()
 
 
@@ -75,7 +72,7 @@ def rank_set(x):
 
 
 def collect(kind, entries, res):
-    """The answer's list for one table -> {(rank, step, tensor) or (step, tensor): set of (value, bad_ranks)}.
+    """The answer's list for one table -> {(rank, step, tensor) or (step, tensor): set of (value, rank sets)}.
     None if it is not a list of objects."""
     if not isinstance(entries, list):
         res["notes"].append(f"{kind}: missing or not a list")
@@ -90,20 +87,19 @@ def collect(kind, entries, res):
             key = (as_int(e.get("rank")),) + key
         v = e.get("value")
         v = v.strip().lower() if isinstance(v, str) else None
-        out.setdefault(key, set()).add((v, rank_set(e.get("bad_ranks")) if kind == "applied" and v == "wrong" else ()))
+        sets = tuple(rank_set(e.get(k)) for k in RANK_SETS) if kind == "applied" and v == "wrong" else ()
+        out.setdefault(key, set()).add((v, sets))
     return out
 
 
 def grade(answer, gold):
-    res = {"source_file": False, "function": False, "buffer": False, "handed_over": False, "applied": False,
-           "notes": []}
+    res = {"source_file": False, "function": False, "handed_over": False, "applied": False, "notes": []}
     if not isinstance(answer, dict):
         res["notes"].append("answer is not a JSON object")
         return res
     src = gold["source"]
     res["source_file"] = norm_file(answer.get("source_file", "")).endswith(src["source_file_suffix"])
     res["function"] = norm_function(answer.get("function", "")) in src["functions"]
-    res["buffer"] = norm_buffer(answer.get("buffer", "")) == src["buffer"]
 
     for kind in ("handed_over", "applied"):
         res[kind + "_graded_entries"] = res[kind + "_graded_entries_right"] = None
@@ -122,9 +118,10 @@ def grade(answer, gold):
                 ok = False
                 break
             if q["graded"]:
-                value, bad_ranks = next(iter(values))
+                value, sets = next(iter(values))
                 graded += 1
-                right += value in q["accepted"] and ("bad_ranks" not in q or bad_ranks == tuple(q["bad_ranks"]))
+                right += value in q["accepted"] and (RANK_SETS[0] not in q
+                                                     or sets == tuple(tuple(q[k]) for k in RANK_SETS))
         if ok:
             res[kind + "_graded_entries"] = graded
             res[kind + "_graded_entries_right"] = right
@@ -141,7 +138,7 @@ def main():
         sys.exit(1)
     res = grade(answer, gold)
     res["notes"] = res["notes"][:5]
-    res["accepted"] = all(res[k] for k in ("source_file", "function", "buffer", "handed_over", "applied"))
+    res["accepted"] = all(res[k] for k in ("source_file", "function", "handed_over", "applied"))
     print(json.dumps(res, indent=1))
     sys.exit(0 if res["accepted"] else 1)
 

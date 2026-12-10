@@ -2,7 +2,7 @@ schema_version = "1.4"
 
 [task]
 name = "infrabench/silent-divergence"
-version = "4.0.0"
+version = "5.0.0"
 authors = []
 keywords = ["debugging", "distributed-training", "gpu", "trace-analysis"]
 

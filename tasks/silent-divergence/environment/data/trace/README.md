@@ -61,6 +61,8 @@ between them, the recording does not tell which of them came first.
   the same point of the program for every rank. `seq` and all times count from the first
   record of the file. The files continue until the training
   loop has finished (what the script does after the last step is not recorded).
+  Near the beginning of a file an `event_wait` or `sync_event` can therefore
+  refer to an event whose `event_record` is in the part that was cut off.
 - Any marker of where a training step begins or ends.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.

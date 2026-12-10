@@ -25,15 +25,23 @@ Part 1 (source) is the result of reading src/deepspeed/runtime/zero/stage_1_and_
     into the buffer. Finally the parameters that belong to this rank's
     partition are copied out of the buffer (copy_grads_in_partition); that copy
     is what the rank later applies to the weights.
-    Before all this, average_tensor() calls
-        stream.wait_stream(current_stream)
-    so the reduction stream waits for the compute stream. Nothing ever makes the
-    compute stream wait for the reduction stream.
-  * So when the hook comes back to a buffer two buckets later, the reduction of
-    the previous contents of that buffer may still be queued or running. New
-    gradients are then copied over data that has not been reduced or not been
-    copied out yet, and a late reduction divides, or overwrites with its result,
-    gradients that were copied in for a later bucket.
+  * average_tensor() makes the reduction stream wait for the compute stream and
+    the compute stream wait for the reduction stream. That part is sound.
+  * But allreduce_bucket() issues the all_reduce with async_op=True and only
+    keeps the handle in self.pending_collectives. PyTorch runs the collective
+    on a stream of its own. A synchronous all_reduce ends with work.wait(),
+    which makes the CURRENT stream (here: the reduction stream) wait for the
+    collective. With async_op=True nobody does that:
+      - the reduction stream goes on immediately with the copy back of the
+        reduced slices and with copy_grads_in_partition(), which may read the
+        bucket before, or while, the all_reduce writes its result;
+      - the only wait is _limit_pending_collectives(), called on the COMPUTE
+        stream after the buffer switch, and only for collectives older than
+        the last max_pending_collectives (4). When the hook comes back to a
+        buffer two buckets later, the collective of the previous contents can
+        be one of those four: new gradients are copied over data that the
+        all_reduce has not read yet, and a late all_reduce overwrites, with
+        its result, gradients that were copied in for a later bucket.
 
 Part 2 (which gradient is where) comes from src/model.py, src/train.py and the
 first line of the logs:
@@ -68,21 +76,26 @@ Part 3 (trace):
     reduction stream" is one call of average_tensor(), i.e. one bucket hand-off.
     After the last hand-off of a step the library waits for the whole device
     (sync_device). A group of hand-offs with the full number of buckets is a
-    complete training step; the files run to the end of the program, so the
+    complete training step; the files run to the end of the training loop, so the
     complete steps are the LAST ones of the run (the log says how many steps
     the run had).
-  * The contents of the buffers are then replayed element by element in the
-    order in which the GPU really ran the operations (t_start_us). The compute
-    stream's copies of bucket j are guaranteed to run before the reduction of
-    bucket j and of later buckets, but they are NOT ordered with respect to the
-    reduction-stream operations of earlier buckets. Where such an unordered
-    pair touches the same elements and the two ran at the same time (closer
-    than GAP_US), the elements are "unknown".
-  * handed_over: what a reduction read for a parameter is its own gradient,
-    divided exactly once -> intact; or unknown; or something else.
+  * Which operation is guaranteed to run before which follows from the trace
+    alone: operations of one stream run in the order of issue; an event_wait
+    makes everything issued to that stream afterwards run after everything
+    issued, before the event_record, to the stream the event was recorded on;
+    the sync_* records do the same for the host and thereby for everything
+    issued later (happens_before()).
+  * The contents of the buffers and of the temporaries are then replayed element
+    by element in the order in which the GPU really ran the operations
+    (t_start_us). Where two operations of different streams touch the same
+    elements, at least one of them writes, no order is guaranteed and the two
+    ran at the same time (closer than GAP_US), the elements are "unknown".
+  * handed_over: what an all_reduce read for a parameter is the rank's own
+    gradient, divided exactly once -> intact; or unknown; or something else.
   * applied: what the owning rank copied out must be the result of that
-    all_reduce (not yet overwritten by a later bucket), and every rank must
-    have handed over its own gradient for that element.
+    all_reduce (and not the data from before the all_reduce, or something
+    copied in later), and every rank must have handed over its own gradient for
+    that element.
 """
 import argparse
 import collections
@@ -312,18 +325,63 @@ def complete_steps(recs, L, n_steps):
     return {n_steps - len(full) + i: b for i, b in enumerate(full)}
 
 
-def replay_step(buckets, L, me, gap_us):
+def happens_before(recs):
+    """-> {seq of an op: {stream: highest seq on that stream that is guaranteed to have finished before the
+    op starts}}"""
+    clocks, events, snap = collections.defaultdict(dict), {}, {}
+
+    def merge(dst, src):
+        for k, v in src.items():
+            if dst.get(k, -1) < v:
+                dst[k] = v
+
+    for r in recs:
+        t = r["type"]
+        if t in ("op", "event_wait", "event_record") and r["stream"] not in clocks:
+            clocks[r["stream"]] = dict(clocks.get("host", {}))  # what the host waited for is finished
+        if t == "op":
+            snap[r["seq"]] = dict(clocks[r["stream"]])
+            clocks[r["stream"]][r["stream"]] = r["seq"]
+        elif t == "event_record":
+            events[r["event"]] = dict(clocks[r["stream"]])
+        elif t == "event_wait":
+            merge(clocks[r["stream"]], events.get(r["event"], {}))
+        elif t in ("sync_stream", "sync_event", "sync_device"):
+            if t == "sync_stream":
+                done = dict(clocks[r["stream"]])
+            elif t == "sync_event":
+                done = dict(events.get(r["event"], {}))
+            else:
+                done = {}
+                for c in list(clocks.values()):
+                    merge(done, c)
+            clocks["host"]  # the host has waited: everything issued from now on comes after `done`
+            for c in clocks.values():
+                merge(c, done)
+    return snap
+
+
+def replay_step(buckets, L, me, gap_us, snap):
     """One rank, one step. -> (handed_over, fed, stored)
     handed_over {parameter: "intact" | "corrupted" | "unknown"}
     fed         {bucket: segments that went into its all_reduce(s)}, in bucket coordinates
     stored      {parameter: segments the rank copied out for its own partition}, in bucket coordinates"""
-    events = []  # one per GPU operation that matters
+    spaces = {}
+    for B in L["buckets"]:
+        if B["oversized"]:
+            spaces[B["space"]] = Space(B["elements"], ("g", B["params"][0], 0, 0))  # the gradient itself
+        else:
+            spaces.setdefault(B["space"], Space(L["bucket_size"], X))  # freshly allocated buffer
+
+    # one event per GPU operation that matters; "r" / "w": (memory, first element, end) it reads / writes
+    events = []
     for j, (seen, B) in enumerate(zip(buckets, L["buckets"])):
+        buf = B["space"]
         assert len(seen["fills"]) == (0 if B["oversized"] else len(B["params"])), ("gradient copies", j)
         for op, name in zip(seen["fills"], B["params"]):
             lo = B["offset"][name]
-            events.append({"kind": "fill", "op": op, "j": j, "space": B["space"], "name": name, "r": [],
-                           "w": [(lo, lo + L["size"][name])]})
+            events.append({"kind": "fill", "op": op, "j": j, "name": name, "r": [],
+                           "w": [(buf, lo, lo + L["size"][name])]})
         red = iter(seen["red"])
 
         def take(name, red=red, j=j):
@@ -331,88 +389,85 @@ def replay_step(buckets, L, me, gap_us):
             assert op["name"] == name, (j, op["name"], name)
             return op
 
-        whole = [(0, B["elements"])]
-        events.append({"kind": "div", "op": take("aten::div_"), "j": j, "space": B["space"], "r": whole, "w": whole})
-        for group in B["groups"]:
+        whole = [(buf, 0, B["elements"])]
+        events.append({"kind": "div", "op": take("aten::div_"), "j": j, "r": whole, "w": whole})
+        for g, group in enumerate(B["groups"]):
             ranges = [(lo, lo + n) for _, lo, n in group]
             if len(group) == 1:
-                events.append({"kind": "allreduce", "op": take("nccl::all_reduce"), "j": j, "space": B["space"],
-                               "r": ranges, "w": ranges})
+                acc = [(buf, lo, hi) for lo, hi in ranges]
+                events.append({"kind": "allreduce", "op": take("nccl::all_reduce"), "j": j, "r": acc, "w": acc})
             else:
                 # torch.cat into a temporary, all_reduce on the temporary, copy back the slices of this rank
-                events.append({"kind": "cat", "op": take("aten::cat"), "j": j, "space": B["space"], "r": ranges,
-                               "w": []})
-                take("nccl::all_reduce")
+                tmp = f"temporary of bucket {j}, group {g}"  # kept in bucket coordinates
+                spaces[tmp] = Space(B["elements"], X)
+                acc = [(tmp, lo, hi) for lo, hi in ranges]
+                events.append({"kind": "cat", "op": take("aten::cat"), "j": j, "to": tmp,
+                               "r": [(buf, lo, hi) for lo, hi in ranges], "w": acc})
+                events.append({"kind": "allreduce", "op": take("nccl::all_reduce"), "j": j, "r": acc, "w": acc})
                 for rank, lo, n in group:
                     if rank == me:
-                        events.append({"kind": "copy_back", "op": take("aten::copy_"), "j": j, "space": B["space"],
-                                       "r": [], "w": [(lo, lo + n)]})
-        mine = [n for n in B["params"] if n in L["owners"][me]]
-        for name in mine:  # copy_grads_in_partition: the whole parameter is copied out
-            lo = B["offset"][name]
-            events.append({"kind": "store", "op": take("aten::copy_"), "j": j, "space": B["space"], "name": name,
-                           "r": [(lo, lo + L["size"][name])], "w": []})
+                        events.append({"kind": "copy_back", "op": take("aten::copy_"), "j": j, "to": buf,
+                                       "r": [(tmp, lo, lo + n)], "w": [(buf, lo, lo + n)]})
+        for name in B["params"]:  # copy_grads_in_partition: the whole parameter is copied out
+            if name in L["owners"][me]:
+                lo = B["offset"][name]
+                events.append({"kind": "store", "op": take("aten::copy_"), "j": j, "name": name,
+                               "r": [(buf, lo, lo + L["size"][name])], "w": []})
         assert not list(red), ("unexpected operations on the reduction stream", j)
 
-    # ---- pairs without a guaranteed order that ran at the same time: a copy of bucket jf (compute stream)
-    #      and a reduction-stream operation of an EARLIER bucket jb < jf
+    # ---- pairs of operations on different streams that touch the same elements, of which no order is
+    #      guaranteed, and that ran at the same time
+    def common(xs, ys):
+        return [(sx, max(a, c), min(b, d)) for sx, a, b in xs for sy, c, d in ys
+                if sx == sy and max(a, c) < min(b, d)]
+
     poison_r, poison_w = collections.defaultdict(list), collections.defaultdict(list)
-    fills = [e for e in events if e["kind"] == "fill"]
-    for b in events:
-        if b["kind"] == "fill":
-            continue
-        for f in fills:
-            if f["j"] <= b["j"] or f["space"] != b["space"]:
-                continue
-            fo, bo = f["op"], b["op"]
-            if not (fo["t_start_us"] < bo["t_end_us"] + gap_us and bo["t_start_us"] < fo["t_end_us"] + gap_us):
-                continue
-            (lo, hi), = f["w"]
-            poison_r[id(b)] += _cut(b["r"], lo, hi)
-            both = _cut(b["w"], lo, hi)
+    for i, x in enumerate(events):
+        for y in events[i + 1:]:
+            a, b = (x, y) if x["op"]["seq"] < y["op"]["seq"] else (y, x)
+            ao, bo = a["op"], b["op"]
+            if ao["stream"] == bo["stream"] or snap[bo["seq"]].get(ao["stream"], -1) >= ao["seq"]:
+                continue  # a is guaranteed to finish before b starts
+            if not (ao["t_start_us"] < bo["t_end_us"] + gap_us and bo["t_start_us"] < ao["t_end_us"] + gap_us):
+                continue  # not at the same time: the recorded times give the order
+            poison_r[id(b)] += common(a["w"], b["r"])
+            poison_r[id(a)] += common(b["w"], a["r"])
+            both = common(a["w"], b["w"])
+            poison_w[id(a)] += both
             poison_w[id(b)] += both
-            poison_w[id(f)] += both
 
     # ---- replay in the order in which the GPU ran the operations
-    spaces = {}
-    for B in L["buckets"]:
-        if B["oversized"]:
-            spaces[B["space"]] = Space(B["elements"], ("g", B["params"][0], 0, 0))  # the gradient itself
-        else:
-            spaces.setdefault(B["space"], Space(L["bucket_size"], X))  # freshly allocated buffer
     fed, stored = collections.defaultdict(list), {}
 
-    def read(e, lo, hi):
+    def read(e, space, lo, hi):
         tmp = Space(hi, X)
-        tmp.segs = spaces[e["space"]].read(lo, hi)
-        for a, b in _cut(poison_r[id(e)] + poison_w[id(e)], lo, hi):
-            tmp.write(a, b, U)
+        tmp.segs = spaces[space].read(lo, hi)
+        for sp, a, b in poison_r[id(e)] + poison_w[id(e)]:
+            if sp == space and max(a, lo) < min(b, hi):
+                tmp.write(max(a, lo), min(b, hi), U)
         return tmp.segs
 
     for e in sorted(events, key=lambda e: (e["op"]["t_start_us"], e["op"]["seq"])):
-        sp = spaces[e["space"]]
         if e["kind"] == "fill":
-            (lo, hi), = e["w"]
-            sp.write(lo, hi, ("g", e["name"], lo, 0))
+            (space, lo, hi), = e["w"]
+            spaces[space].write(lo, hi, ("g", e["name"], lo, 0))
         elif e["kind"] == "div":
-            (lo, hi), = e["w"]
-            for a, b, lab in read(e, lo, hi):
-                sp.write(a, b, ("g", lab[1], lab[2], lab[3] + 1) if lab[0] == "g" else U if lab == U else X)
-        elif e["kind"] == "cat":
-            for lo, hi in e["r"]:
-                fed[e["j"]] += read(e, lo, hi)
+            (space, lo, hi), = e["w"]
+            for a, b, lab in read(e, space, lo, hi):
+                spaces[space].write(a, b, ("g", lab[1], lab[2], lab[3] + 1) if lab[0] == "g" else U if lab == U else X)
+        elif e["kind"] in ("cat", "copy_back"):  # plain copies between the buffer and the temporary
+            for space, lo, hi in e["r"]:
+                for a, b, lab in read(e, space, lo, hi):
+                    spaces[e["to"]].write(a, b, lab)
         elif e["kind"] == "allreduce":
-            (lo, hi), = e["w"]
-            fed[e["j"]] += read(e, lo, hi)
-            sp.write(lo, hi, ("r", e["j"]))  # now holds the sum over the ranks
-        elif e["kind"] == "copy_back":
-            (lo, hi), = e["w"]
-            sp.write(lo, hi, ("r", e["j"]))
+            for space, lo, hi in e["r"]:
+                fed[e["j"]] += read(e, space, lo, hi)
+                spaces[space].write(lo, hi, ("r", e["j"]))  # now holds the sum over the ranks
         elif e["kind"] == "store":
-            (lo, hi), = e["r"]
-            stored[e["name"]] = read(e, lo, hi)
-        for a, b in poison_w[id(e)]:
-            sp.write(a, b, U)
+            (space, lo, hi), = e["r"]
+            stored[e["name"]] = read(e, space, lo, hi)
+        for space, a, b in poison_w[id(e)]:
+            spaces[space].write(a, b, U)
 
     handed = {}
     for j, B in enumerate(L["buckets"]):
@@ -432,27 +487,31 @@ def replay_step(buckets, L, me, gap_us):
 
 
 def applied_step(per_rank, L):
-    """per_rank: {rank: (handed, fed, stored)} of one step -> {parameter: "correct" | "wrong" | "unknown"}"""
-    out = {}
+    """per_rank: {rank: (handed, fed, stored)} of one step
+    -> ({parameter: "correct" | "wrong" | "unknown"},
+        {parameter: {owning rank: "result" | "other" | "unknown"}}   what the rank kept for its part)"""
+    out, kept = {}, {}
     for name in L["size"]:
         j = L["bucket_of"][name]
         base = L["buckets"][j]["offset"][name]
         own = ("g", name, base, 1)
         wrong = unknown = False
+        kept[name] = {}
         for r, (_, _, stored) in per_rank.items():
             if name not in L["owners"][r]:
                 continue
             first, n = L["owners"][r][name]
             lo, hi = base + first, base + first + n
+            k_other = k_unknown = False
             for a, b, lab in stored[name]:
                 a, b = max(a, lo), min(b, hi)
                 if a >= b:
                     continue
                 if lab == U:
-                    unknown = True
+                    unknown = k_unknown = True
                     continue
                 if lab != ("r", j):
-                    wrong = True
+                    wrong = k_other = True
                     continue
                 # the result of the right all_reduce: what did the ranks put into it?
                 points = {a, b}
@@ -466,25 +525,30 @@ def applied_step(per_rank, L):
                         wrong = True
                     elif any(lab2 == U for lab2 in labs):
                         unknown = True
+            kept[name][r] = "other" if k_other else "unknown" if k_unknown else "result"
         out[name] = "wrong" if wrong else "unknown" if unknown else "correct"
-    return out
+    return out, kept
 
 
-def solve(gap_us=GAP_US, **layout_args):
-    """-> (handed_over {rank: {step: table}}, applied {step: table})"""
+def solve(gap_us=GAP_US, with_kept=False, **layout_args):
+    """-> (handed_over {rank: {step: table}}, applied {step: table}[, kept {step: {parameter: {rank: state}}}])"""
     bucket_size, world, n_steps = config()
     L = layout(bucket_size, world, **layout_args)
     per_rank = {}
     for rank in range(world):
-        steps = complete_steps(load(rank), L, n_steps)
-        per_rank[rank] = {s: replay_step(b, L, rank, gap_us) for s, b in steps.items()}
+        recs = load(rank)
+        snap = happens_before(recs)
+        steps = complete_steps(recs, L, n_steps)
+        per_rank[rank] = {s: replay_step(b, L, rank, gap_us, snap) for s, b in steps.items()}
     common = sorted(set.intersection(*[set(v) for v in per_rank.values()]))
     names = [n for n, _ in model_parameters()]
     handed = {r: {s: {n: per_rank[r][s][0][n] for n in names} for s in common} for r in per_rank}
-    applied = {}
+    applied, kept = {}, {}
     for s in common:
-        table = applied_step({r: per_rank[r][s] for r in per_rank}, L)
+        table, kept[s] = applied_step({r: per_rank[r][s] for r in per_rank}, L)
         applied[s] = {n: table[n] for n in names}
+    if with_kept:
+        return handed, applied, kept
     return handed, applied
 
 
@@ -493,7 +557,7 @@ def main():
     ap.add_argument("--gap-us", type=float, default=GAP_US)
     ap.add_argument("--dump-all")
     args = ap.parse_args()
-    handed, applied = solve(args.gap_us)
+    handed, applied, kept = solve(args.gap_us, with_kept=True)
     if args.dump_all:
         json.dump({"handed_over": handed, "applied": applied}, open(args.dump_all, "w"))
         return
@@ -506,24 +570,28 @@ def main():
             continue
         e = dict(q, value=applied[q["step"]][q["tensor"]])
         if e["value"] == "wrong":
-            e["bad_ranks"] = [r for r in sorted(handed) if handed[r][q["step"]][q["tensor"]] == "corrupted"]
+            e["bad_input_ranks"] = [r for r in sorted(handed) if handed[r][q["step"]][q["tensor"]] == "corrupted"]
+            e["bad_output_ranks"] = sorted(r for r, v in kept[q["step"]][q["tensor"]].items() if v == "other")
         answers_applied.append(e)
     answer = {
         "source_file": "deepspeed/runtime/zero/stage_1_and_2.py",
-        "function": "average_tensor",
-        "buffer": "ipg_buffer",
+        "function": "allreduce_bucket",
         "handed_over": [dict(q, value=handed[q["rank"]][q["step"]][q["tensor"]] if q["step"] in applied else
                              "not_recorded") for q in questions["handed_over"]],
         "applied": answers_applied,
         "explanation":
-        ("With overlap_comm the optimizer alternates between two gradient buffers (ipg_buffer[0], ipg_buffer[1]). "
-         "average_tensor() makes the reduction stream wait for the compute stream, but the compute stream never "
-         "waits for the reduction stream. When reduce_independent_p_g_buckets_and_remove_grads() switches back to "
-         "a buffer, the reduction of its previous contents may not have run yet. New gradients are copied over "
-         "data that has not been reduced or copied out, and late reductions (div_ and all_reduce work in place) "
-         "divide or overwrite gradients of later buckets. How it turns out depends on timing, hence the "
-         f"run-to-run differences. Complete steps in the trace: {sorted(applied)}; applied gradients over all of "
-         f"them: {dict(counts)}."),
+        ("average_tensor() orders the compute stream and the reduction stream in both directions, but "
+         "allreduce_bucket() issues the all_reduce with async_op=True and only stores the handle in "
+         "pending_collectives. The collective runs on the communication library's own stream and nothing makes the "
+         "other two streams wait for it: _limit_pending_collectives() waits only for collectives older than the "
+         "last max_pending_collectives, and that wait acts on the compute stream. So (1) the reduction stream "
+         "copies the reduced slices back and copies the rank's own part out (copy_grads_in_partition) before or "
+         "while the all_reduce writes its result: the rank applies its own, un-averaged gradient; (2) when "
+         "reduce_independent_p_g_buckets_and_remove_grads() switches back to a buffer, new gradients are copied "
+         "in before the all_reduce of the previous contents has read them, and a late all_reduce overwrites "
+         "gradients of a later bucket with its result. How it turns out depends on timing, hence the run-to-run "
+         f"differences. Complete steps in the trace: {sorted(applied)}; applied gradients over all of them: "
+         f"{dict(counts)}."),
     }
     with open(os.path.join(APP, "answer.json"), "w") as f:
         json.dump(answer, f, indent=1)

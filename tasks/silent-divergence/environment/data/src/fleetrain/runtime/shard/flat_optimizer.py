@@ -385,6 +385,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         self.callback_queued = False
 
+        self.pending_collectives = []
+
+        self.max_pending_collectives = 4
+
         self.param_dict = {}
 
 
@@ -710,6 +714,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.param_synced_flags[i] = False
 
         if self.async_grad_sync:
+            self._limit_pending_collectives(limit=0)
             if not get_accelerator().tracks_stream_order():
                 get_accelerator().synchronize()
 
@@ -870,6 +875,11 @@ class FleetrainShardOptimizer(ShardOptimizer):
         return self.flatten(pad_to_alignment(tensor_list, alignment))
 
 
+    def _limit_pending_collectives(self, limit=None):
+        limit = self.max_pending_collectives if limit is None else limit
+        while len(self.pending_collectives) > limit:
+            self.pending_collectives.pop(0).wait()
+
     def push_grad_to_queue(self, param, i):
 
         sync_grad = self.grad_for_sync(param)
@@ -879,6 +889,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if self.packed_grads and self.async_grad_sync:
 
                 self.grad_queue_slot = 1 - self.grad_queue_slot
+                self._limit_pending_collectives()
             self.report_grad_queue_memory("In grad_queue_push after flush_grad_queue", param.numel())
 
         param_id = self.get_param_id(param)
@@ -985,6 +996,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             stream = self.sync_stream
             if not get_accelerator().tracks_stream_order():
                 stream.wait_stream(get_accelerator().current_stream())
+                get_accelerator().current_stream().wait_stream(stream)
         else:
             stream = get_accelerator().current_stream()
 
@@ -1430,7 +1442,9 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         if rank is None:
 
-            dist.all_reduce(tensor_to_allreduce, group=process_group)
+            handle = dist.all_reduce(tensor_to_allreduce, group=process_group, async_op=self.async_grad_sync)
+            if handle is not None:
+                self.pending_collectives.append(handle)
         else:
             global_rank = dist.get_global_rank(process_group, rank)
             dist.reduce(tensor_to_allreduce, global_rank, group=process_group)

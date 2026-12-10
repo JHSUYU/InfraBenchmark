@@ -64,9 +64,17 @@ There is no GPU here and the training cannot be re-run.
    - `"correct"` — every element was the average, over the four ranks, of the
      values the ranks computed in this step for exactly that element;
    - `"wrong"` — at least one element was definitely something else. In this
-     case also give `bad_ranks`: exactly those ranks whose own contribution to
-     this average was not, for every element, the value that rank computed in
-     this step for exactly that element, prepared exactly as intended;
+     case also give the two sets of ranks that are to blame (either may be
+     empty, not both):
+     - `bad_input_ranks` — exactly those ranks whose own contribution to this
+       average was not, for every element, the value that rank computed in
+       this step for exactly that element, prepared exactly as intended (the
+       ranks for which `handed_over` would be `"corrupted"`);
+     - `bad_output_ranks` — a tensor is applied piecewise: each rank applies
+       the elements that belong to its share of the model. Exactly those
+       ranks that applied, for at least one of their elements of this tensor,
+       something that is definitely not the output of this step's averaging
+       operation for that element — whatever went into that operation;
    - `"unknown"` — neither of the two can be established.
 
 Write your answer to `/app/answer.json`:
@@ -74,15 +82,14 @@ Write your answer to `/app/answer.json`:
 ```json
 {
   "source_file": "path relative to src/, for example fleetrain/runtime/engine.py",
-  "function": "name of the function or method that contains the faulty logic",
-  "buffer": "name of the attribute that holds the data that gets corrupted",
+  "function": "name of the function or method in which the faulty behaviour starts",
   "handed_over": [
     {"rank": 0, "step": 5, "tensor": "pos", "value": "intact"},
     {"rank": 3, "step": 4, "tensor": "out_bias", "value": "corrupted"}
   ],
   "applied": [
     {"step": 5, "tensor": "pos", "value": "correct"},
-    {"step": 4, "tensor": "out_bias", "value": "wrong", "bad_ranks": [1, 3]}
+    {"step": 4, "tensor": "out_bias", "value": "wrong", "bad_input_ranks": [1, 3], "bad_output_ranks": []}
   ],
   "explanation": "a few sentences; free text, not graded"
 }
@@ -93,9 +100,9 @@ every entry of `questions.json`; further entries are ignored.
 
 ## How it is graded
 
-The answer is accepted only if the source location (`source_file`, `function`,
-`buffer`) is correct and every listed entry for which the recording gives a
-definite answer has exactly that answer (for `"wrong"` including the exact set
-`bad_ranks`). A few of the listed entries are ones for which the recording does
+The answer is accepted only if the source location (`source_file`, `function`)
+is correct and every listed entry for which the recording gives a definite
+answer has exactly that answer (for `"wrong"` including the two exact sets of
+ranks). A few of the listed entries are ones for which the recording does
 not decide; they are not graded, whatever you enter for them, but they must be
 present with one of the allowed values.

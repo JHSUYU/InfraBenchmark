@@ -431,6 +431,20 @@ def applied(reps, slices):
             o["wrong"] += int(wrong.sum())
             o["unknown"] += int(unk.sum())
             o.setdefault("_masks", []).append((r, first, ok, wrong))
+            # What this rank kept for its part, apart from what went INTO the all_reduce: is it the output of
+            # the all_reduce of exactly these elements?
+            hb, hlo, _ = rep_r["home"][name]
+            right = np.zeros(n, bool)
+            for k in np.unique(lab.a[is_res]):
+                m = is_res & (lab.a == k)
+                red = rep_r["reductions"][k]
+                # (the same place of the same buffer is also used by the bucket before last: the all_reduce
+                # must be the one of this parameter)
+                if name in red["params"]:
+                    right[m] = (red["origin_buf"][lab.off[m]] == hb) & (red["origin_idx"][lab.off[m]] == hlo + elem[m])
+            kept_unknown = lab.kind == UNKNOWN
+            o.setdefault("kept", {})[r] = ("other" if (~right & ~kept_unknown).any() else
+                                           "unknown" if kept_unknown.any() else "result")
     for name, o in out.items():
         o["state"] = "wrong" if o["wrong"] else "unknown" if o["unknown"] else "correct"
     return out
