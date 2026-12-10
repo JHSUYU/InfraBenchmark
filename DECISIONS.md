@@ -36,3 +36,24 @@
 - `reduce_bucket_size` 设为恰好一层的参数量，一次 backward 有 12 个桶（≥3 才会复用 buffer）。
 - 不加任何 sleep 或人为延迟；用 `torch.use_deterministic_algorithms(True)`，
   关闭 overlap 跑两次以确认基线本身逐位可复现。
+
+## 2026-12-10 第 1 步结果（真实 GPU，job 7144124，affogato11，4× RTX 2080 Ti）
+
+- 关闭 overlap 跑两次：最终权重逐位一致。
+- 0.14.2 开 overlap 跑三次：三次都与基线不同（权重最大偏差 1.7e-3 / 2.2e-3 / 3.2e-3，
+  12/12 层受影响，第 1 步 loss 起就不同），三次之间也互不相同。全程无报错、无人为延迟。
+- 环境上的三个坑（都不涉及修改 deepspeed 源码）：uv 的 venv 不带 setuptools；
+  deepspeed 0.14.2 在有 GPU 的机器上 import 时会执行 `nvcc -V`，集群没有 nvcc，
+  从 NVIDIA 官方 redist 下载 cuda_nvcc 12.1.105（sha256 与官方清单一致）放在 third_party/；
+  SGD 需要 `zero_allow_untested_optimizer`。
+
+## 2026-12-10 给 agent 的 trace 只用"生产版"（用户指示）
+
+- 用户原话：「trace你不需要用这种trace。只用生产版本trace即可。这样更合理」。
+  "生产版"按用户贴的说明是：只有操作名、stream、时间和等待，再加源码；没有内存地址。
+- 我的做法（我的解读）：
+  - 录制器仍然录内存地址，但带地址的完整 trace 只留在内部，用来由程序算标准答案
+    （哪一对操作访问同一块内存、至少一个写、没有先后保证）。
+  - 发给 agent 的 trace 由完整 trace 机械地删字段得到：保留操作名、stream、开始/结束时间、
+    event 的 record/wait、host 同步；删除内存地址、代码位置、用户名、主机名、路径。
+  - 题目描述如实写成"发现结果异常后，为调试重跑时录的 trace"，不说成线上直接拿到的。

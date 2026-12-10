@@ -1,0 +1,1 @@
+config: world_size=4 layers=12 dim=512 batch=8 lr=0.05 zero_stage=1 overlap_comm=True contiguous_gradients=True reduce_bucket_size=262656 traced=True
