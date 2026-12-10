@@ -1,0 +1,365 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "sync_flat_grads",
+ "buffer": "grad_queue_buffers",
+ "handed_over": [
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.2.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 5,
+   "tensor": "blocks.2.ln2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 0,
+   "step": 3,
+   "tensor": "blocks.2.fc1.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 2,
+   "tensor": "blocks.1.attn.in_proj_bias",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 7,
+   "tensor": "blocks.3.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "pos",
+   "value": "intact"
+  },
+  {
+   "rank": 2,
+   "step": 3,
+   "tensor": "blocks.0.ln2.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.5.ln1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 3,
+   "tensor": "blocks.3.attn.in_proj_bias",
+   "value": "intact"
+  },
+  {
+   "rank": 3,
+   "step": 4,
+   "tensor": "blocks.1.ln1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.1.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 7,
+   "tensor": "blocks.3.fc2.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 4,
+   "tensor": "blocks.2.attn.in_proj_weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 0,
+   "step": 4,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 3,
+   "step": 4,
+   "tensor": "blocks.5.attn.in_proj_bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 4,
+   "tensor": "blocks.0.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 6,
+   "tensor": "blocks.3.attn.out_proj.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "tensor": "blocks.0.attn.out_proj.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 6,
+   "tensor": "blocks.1.attn.in_proj_weight",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "tensor": "blocks.0.ln1.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 2,
+   "step": 5,
+   "tensor": "blocks.3.ln1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 2,
+   "tensor": "blocks.4.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 7,
+   "tensor": "blocks.3.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 0,
+   "step": 1,
+   "tensor": "blocks.2.attn.out_proj.bias",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.4.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "tensor": "blocks.0.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 2,
+   "tensor": "blocks.2.ln1.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "tensor": "blocks.0.attn.in_proj_weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 4,
+   "tensor": "blocks.2.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 4,
+   "tensor": "blocks.0.fc2.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 0,
+   "tensor": "blocks.5.ln2.weight",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 0,
+   "step": 6,
+   "tensor": "blocks.1.fc2.weight",
+   "value": "unknown"
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "tensor": "blocks.0.attn.out_proj.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 3,
+   "tensor": "blocks.4.attn.in_proj_weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 3,
+   "tensor": "blocks.0.ln1.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "tensor": "blocks.0.ln2.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 3,
+   "step": 6,
+   "tensor": "blocks.3.attn.in_proj_weight",
+   "value": "intact"
+  },
+  {
+   "rank": 3,
+   "step": 1,
+   "tensor": "blocks.4.fc1.bias",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 0,
+   "step": 7,
+   "tensor": "blocks.1.ln1.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 0,
+   "step": 5,
+   "tensor": "blocks.2.ln1.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 2,
+   "step": 5,
+   "tensor": "blocks.2.attn.in_proj_bias",
+   "value": "intact"
+  },
+  {
+   "rank": 2,
+   "step": 7,
+   "tensor": "blocks.1.ln2.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 0,
+   "step": 6,
+   "tensor": "blocks.1.attn.out_proj.weight",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 1,
+   "tensor": "blocks.1.ln2.bias",
+   "value": "not_recorded"
+  }
+ ],
+ "applied": [
+  {
+   "step": 1,
+   "tensor": "pos",
+   "value": "not_recorded"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.0.ln1.weight",
+   "value": "correct"
+  },
+  {
+   "step": 6,
+   "tensor": "blocks.0.ln1.bias",
+   "value": "wrong",
+   "bad_ranks": [
+    1
+   ]
+  },
+  {
+   "step": 4,
+   "tensor": "blocks.5.fc1.bias",
+   "value": "wrong",
+   "bad_ranks": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.1.ln1.bias",
+   "value": "correct"
+  },
+  {
+   "step": 0,
+   "tensor": "blocks.1.ln1.weight",
+   "value": "not_recorded"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "value": "correct"
+  },
+  {
+   "step": 2,
+   "tensor": "blocks.0.attn.out_proj.weight",
+   "value": "wrong",
+   "bad_ranks": [
+    0,
+    2,
+    3
+   ]
+  },
+  {
+   "step": 7,
+   "tensor": "blocks.2.attn.out_proj.weight",
+   "value": "wrong",
+   "bad_ranks": [
+    1,
+    3
+   ]
+  },
+  {
+   "step": 5,
+   "tensor": "blocks.3.fc2.weight",
+   "value": "wrong",
+   "bad_ranks": [
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "step": 2,
+   "tensor": "blocks.2.attn.in_proj_weight",
+   "value": "wrong",
+   "bad_ranks": [
+    2,
+    3
+   ]
+  },
+  {
+   "step": 5,
+   "tensor": "blocks.4.ln2.bias",
+   "value": "wrong",
+   "bad_ranks": [
+    1,
+    2,
+    3
+   ]
+  }
+ ],
+ "explanation": "With async_grad_sync and packed_grads, gradients are copied on the compute stream into two alternating bucket buffers (grad_queue_buffers, slot 0/1, push_grad_to_queue). sync_flat_grads (flat_optimizer.py lines 983-991) only makes the sync stream wait for the compute stream; the reverse wait (current_stream().wait_stream(sync_stream)) is missing, so the compute stream refills a slot with the bucket after next while the div_/cat/all_reduce/copy-back/keep copies of the previous bucket in that slot are still pending on the sync/NCCL streams. Depending on timing, a rank hands over another bucket's gradient (or a doubly divided or already reduced value), or an earlier bucket's reduction overwrites the new bucket. The trace shows no event_wait on the compute stream (7) during backward and many bucket copies on stream 7 that finish before the div_/all_reduce of the previous bucket in the same slot."
+}

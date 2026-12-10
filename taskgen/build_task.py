@@ -293,14 +293,15 @@ def load_solver(task_dir, data_dir):
 
 def undecidable_orders(solver, steps):
     """Parameter orders that differ from the real one in which of a module's two parameters gets its
-    gradient first (all Linear layers / all LayerNorms / the attention input projection), and that the
+    gradient first (the feed-forward Linear layers / all LayerNorms / the attention input projection / the
+    attention output projection), and that the
     trace given to the agent does NOT rule out (the number of gradient copies per bucket and the
     operations of every reduction still match). -> [(switches, handed, applied)]"""
     out = []
-    for flags in itertools.product((True, False), repeat=3):
+    for flags in itertools.product((True, False), repeat=4):
         if all(flags):
             continue
-        kw = dict(zip(("linear_bias_first", "norm_weight_first", "in_proj_bias_first"), flags))
+        kw = dict(zip(("linear_bias_first", "norm_weight_first", "in_proj_bias_first", "out_proj_bias_first"), flags))
         try:
             handed, applied = solver.solve(order=solver.backward_order(**kw))
         except AssertionError:

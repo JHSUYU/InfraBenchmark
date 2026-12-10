@@ -21,8 +21,7 @@ Everything is under `/app`:
   file per rank. Run B was executed on real hardware (4× RTX 2080 Ti) with a
   recorder attached; run A was executed without it. The files do not cover
   the whole run: the first part of the recording has been cut off, so they
-  start somewhere in the middle of the run and continue to the end of the
-  program. The format is described in `trace/README.md`.
+  start somewhere in the middle of the run and continue until the training loop has finished. The format is described in `trace/README.md`.
 - `src/fleetrain/` — the Python source of the library: the modules this run
   goes through, without comments. Modules of features the run does not use
   are not included. `src/train.py` and `src/model.py` are the scripts that

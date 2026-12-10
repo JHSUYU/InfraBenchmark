@@ -1,0 +1,13 @@
+{
+ "source_file": true,
+ "function": true,
+ "buffer": true,
+ "handed_over": true,
+ "applied": true,
+ "notes": [],
+ "handed_over_graded_entries": 40,
+ "handed_over_graded_entries_right": 40,
+ "applied_graded_entries": 10,
+ "applied_graded_entries_right": 10,
+ "accepted": true
+}

@@ -59,8 +59,8 @@ between them, the recording does not tell which of them came first.
 - The first part of the recording. Each file has been cut off at a point in
   the middle of the run - not at the boundary of a training step, and not at
   the same point of the program for every rank. `seq` and all times count from the first
-  record of the file. The files continue to the end of
-  the program.
+  record of the file. The files continue until the training
+  loop has finished (what the script does after the last step is not recorded).
 - Any marker of where a training step begins or ends.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.

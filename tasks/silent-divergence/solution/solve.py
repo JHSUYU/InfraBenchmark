@@ -110,10 +110,10 @@ def model_parameters():
     return ps + [("ln_f.weight", DIM), ("ln_f.bias", DIM)]
 
 
-def backward_order(linear_bias_first=True, norm_weight_first=True, in_proj_bias_first=True):
+def backward_order(linear_bias_first=True, norm_weight_first=True, in_proj_bias_first=True, out_proj_bias_first=True):
     """Order in which the gradients are complete during backward.
 
-    The three switches exist only so that the task authors can try the orders that differ from the real
+    The four switches exist only so that the task authors can try the orders that differ from the real
     one in which of a module's two parameters comes first (taskgen/build_task.py, taskgen/test_grader.py)."""
 
     def pair(first, second, first_first):
@@ -125,7 +125,7 @@ def backward_order(linear_bias_first=True, norm_weight_first=True, in_proj_bias_
         for m in ("fc2", "fc1"):
             names += pair(b + m + ".bias", b + m + ".weight", linear_bias_first)
         names += pair(b + "ln2.weight", b + "ln2.bias", norm_weight_first)
-        names += pair(b + "attn.out_proj.bias", b + "attn.out_proj.weight", linear_bias_first)
+        names += pair(b + "attn.out_proj.bias", b + "attn.out_proj.weight", out_proj_bias_first)
         names += pair(b + "attn.in_proj_bias", b + "attn.in_proj_weight", in_proj_bias_first)
         names += pair(b + "ln1.weight", b + "ln1.bias", norm_weight_first)
     return names + ["pos", "tok.weight"]
