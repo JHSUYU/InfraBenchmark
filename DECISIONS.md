@@ -98,3 +98,49 @@
     并把通信操作的位置移到"NCCL stream 等完调用方之后、记录结束 event 之前"。
 - 每步有 3 次 `aten::copy_`（rank 自己的桶做 `buf.copy_(synced)`，源和目的是同一段内存）
   没有任何 GPU 活动，所以不在 trace 里。
+
+## 2026-12-10 题目设计（tasks/deepspeed-silent-divergence，Harbor 格式）
+
+- agent 看到的（`environment/data/` → 容器内 `/app`）：
+  - `logs/reference.log`（关 overlap）、`logs/suspect.log`（有 bug，且就是被录 trace 的那次运行）
+  - `trace/rank0..3.jsonl`：生产版 trace，只有操作名、stream、提交/开始/结束时间、内核名、
+    event 的 record/wait、host 同步、step 标记。无内存地址、无 buffer 编号、无代码位置。
+  - `src/deepspeed/`（安装的 0.14.2 的 527 个 .py，去掉写版本号的那个文件）、`src/train.py`（去掉录制代码）、`src/model.py`
+- 题目说明只写症状；程序自动检查说明里没有 race / synchronize / wait_stream / ipg_ 等字样，
+  agent 可见文件里没有用户名、主机名、路径、版本号。
+- agent 要交 `/app/answer.json`：源文件、函数、被破坏的 buffer 的属性名、trace 里的一对操作（rank + 两个 seq）。
+- 评分（`tests/grade.py`，不联网）：四项全对才给 1 分。
+  - 操作对必须在 `tests/gold.json` 的 manifested 集合里。gold.json 由 `taskgen/build_task.py`
+    调用 `tracer/check.py` 从内部 trace 算出，不是手写。
+  - 源码位置是我按源码定的（这部分是人工判断）：文件 `runtime/zero/stage_1_and_2.py`；
+    函数接受 `average_tensor`（上游修复所在）、`reduce_independent_p_g_buckets_and_remove_grads`
+    （切换 buffer 并写入的地方）、`reduce_ipg_grads`；buffer 为 `ipg_buffer`。
+- 用户把范围收窄为"定位"，所以没有做"运行 agent 改过的代码 + 模拟 stream 环境"的评分。
+
+## 2026-12-10 最终录制与验证（job 7144202，affogato11）
+
+- 基线（关 overlap，录制）与不录制的基线逐位一致；有 bug + 录制：权重最大偏差 0.129。
+- 检查器：基线 4 个 rank 均 0 对；有 bug 732/780/840/888 对，manifested 12/254/542/255 对。
+- manifested 的时间余量最小 515 µs（远大于计时误差）；未 manifested 的最小间隔 47 µs。
+- 参考解（`solution/solve.py`）只读 `/app` 下的文件，按"源码里两块 buffer 轮流用 + trace 里的交接点"推出候选对：
+  四个 rank 共 896 个候选，全部在 gold 里（0 个误报）；gold 里参考解没列出的 167 对全是
+  "通信 stream 上的分段拷贝 vs 计算 stream 的拷贝"，是参考解有意不选的一类。
+  这是两条独立路线（内部 buffer 编号 vs 只看可见文件）的交叉验证。
+- 评分器测试（`taskgen/test_grader.py`）：6 种应接受、21 种应拒绝，全部判对。
+- 已知弱点：
+  - 套路猜测"随便一个 all_reduce + 同一步里时间上重叠的后续 copy_"在 rank 1–3 上有 21%–34% 命中率
+    （不理解两块 buffer 轮流用也可能蒙对操作对；但还得答对函数和 buffer 名）。
+  - 登录节点没有 docker / Harbor，未构建镜像，未用 Harbor 跑参考解。
+  - 容器默认可联网，agent 可能搜到上游 issue；是否断网由 `task.toml` 的 network_mode 决定，目前未设。
+  - 第 0 步的 NCCL 首次通信特别慢（约 0.3–0.5 秒，真实现象），所以第 0 步错得最厉害；后面各步也有。
+  - 只在 2080 Ti、单节点 4 卡、这一个小模型上录过。
+
+## 复现命令
+
+    sbatch repro/step1.sbatch                         # 第 1 步：关 overlap ×2，有 bug ×3
+    OUT=runs/final sbatch --export=ALL,OUT=runs/final --output=runs/final/slurm-%j.out repro/step2.sbatch
+    python tracer/join.py runs/final/buggy_traced/trace   # 合并（off_traced 同理）
+    python tracer/check.py runs/final/buggy_traced/trace/rank1.trace.json
+    python taskgen/build_task.py                      # 生成 tasks/deepspeed-silent-divergence
+    python taskgen/test_grader.py                     # 测评分器
+    python tracer/test_check.py                       # 检查器单元测试（手写小例子，非 GPU trace）

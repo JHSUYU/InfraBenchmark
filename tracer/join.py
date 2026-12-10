@@ -245,7 +245,7 @@ def join_rank(base):
                 "t_submit_us": min(g["submit"] for g in acts),
                 "t_start_us": min(g["ts"] for g in acts),
                 "t_end_us": max(g["ts"] + g["dur"] for g in acts),
-                "kernels": [g["name"].split("(")[0].split("<")[0][:80] for g in acts],
+                "kernels": [g["name"].split("(")[0].split("<")[0].strip()[:80] for g in acts],
                 "step": e["step"],
                 "reads": [x[:3] for x in e["reads"]],
                 "writes": [x[:3] for x in e["writes"]],

@@ -22,7 +22,7 @@ export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
 # keep DeepSpeed caches inside this directory
 export TRITON_CACHE_DIR=$PWD/.cache/triton
-OUT=runs/step2
+OUT=${OUT:-runs/step2}
 STEPS=${STEPS:-6}
 LR=${LR:-8}
 

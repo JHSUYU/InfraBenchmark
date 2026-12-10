@@ -1,0 +1,50 @@
+# Trace format
+
+One file per process (= per GPU = per rank): `rank<N>.jsonl`. Each line is one
+JSON record. Records appear in the order in which the program issued them;
+`seq` numbers them from 0 within a file. `seq` values of different files are
+unrelated.
+
+All times are in microseconds since the start of the recording of that file.
+Host-side times and GPU-side times are on the same clock.
+
+## Record types
+
+`op` — a framework call that did work on the GPU.
+
+| field | meaning |
+|---|---|
+| `name` | operator name. `aten::*` are PyTorch operators; `nccl::*` are collective communication calls |
+| `stream` | id of the CUDA stream on which the GPU work ran |
+| `t_submit_us` | when the host issued the work to CUDA |
+| `t_start_us`, `t_end_us` | when the GPU started and finished executing it |
+| `kernels` | names of the GPU kernels / memory copies the call launched |
+
+`event_record` — `{event, stream, t_us}`. A CUDA event was recorded on the
+stream (`cudaEventRecord`). The event completes when all work issued to that
+stream before this point has finished.
+
+`event_wait` — `{event, stream, t_us}`. The stream was told to wait for the
+event (`cudaStreamWaitEvent`): work issued to this stream after this point does
+not start before the event has completed. The host does not block.
+
+`sync_stream` — `{stream, t_us}`. The host blocked until all work issued so far
+to that stream had finished (`cudaStreamSynchronize`).
+
+`sync_device` — `{t_us}`. The host blocked until all work issued so far to
+every stream had finished (`cudaDeviceSynchronize`).
+
+`sync_event` — `{event, t_us}`. The host blocked until the event had completed
+(`cudaEventSynchronize`).
+
+`step_begin` — `{step, t_us}`. Marker written by the training loop at the start
+of each training step.
+
+## What is not in the trace
+
+- Calls that did no GPU work (views, shape manipulation, CPU-only work).
+- Memory addresses and source code locations.
+- The internal streams and events of the communication library itself.
+
+The recorder slows the host side of the program down. It adds no waits or
+synchronisation of its own.

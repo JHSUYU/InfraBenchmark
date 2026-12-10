@@ -31,9 +31,12 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=8.0)
     ap.add_argument("--out", required=True, help="output directory for this run")
+    # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
+    # <<< recorder
     args = ap.parse_args()
 
+    # >>> recorder
     recorder = None
     if args.trace:
         # Must be installed before the distributed backend is created.
@@ -41,6 +44,7 @@ def main():
         from tracer.recorder import Recorder
         recorder = Recorder(int(os.environ.get("RANK", "0")))
         recorder.install()
+    # <<< recorder
 
     torch.use_deterministic_algorithms(True)
     deepspeed.init_distributed(dist_backend="nccl")
@@ -87,14 +91,18 @@ def main():
 
         emit(f"config: world_size={world} layers={args.layers} dim={args.dim} batch={args.batch} "
              f"lr={args.lr} zero_stage=1 overlap_comm={bool(args.overlap)} "
-             f"contiguous_gradients=True reduce_bucket_size={bucket} traced={bool(args.trace)}")
+             f"contiguous_gradients=True reduce_bucket_size={bucket}")
 
+    # >>> recorder
     if recorder is not None:
         recorder.start()
+    # <<< recorder
 
     for step in range(args.steps):
+        # >>> recorder
         if recorder is not None:
             recorder.mark_step(step)
+        # <<< recorder
         loss = engine(xs[step], ys[step])
         engine.backward(loss)
         engine.step()
@@ -102,9 +110,11 @@ def main():
             norms = " ".join(f"{blk.weight.detach().double().norm().item():.6f}" for blk in model.blocks)
             emit(f"step {step:03d} | loss {loss.item():.9f} | weight_norm_per_block {norms}")
 
+    # >>> recorder
     if recorder is not None:
         recorder.stop()
         recorder.save(os.path.join(args.out, "trace"))
+    # <<< recorder
 
     if rank == 0:
         state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
