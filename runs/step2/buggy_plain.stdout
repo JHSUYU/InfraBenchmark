@@ -12,10 +12,10 @@ Setting OMP_NUM_THREADS environment variable for each process to be 1 in default
   import pynvml  # type: ignore[import]
 /u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
   import pynvml  # type: ignore[import]
-[2026-12-10 12:01:33,694] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
-[2026-12-10 12:01:33,767] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
-[2026-12-10 12:01:33,768] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
-[2026-12-10 12:01:33,852] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+[2026-12-10 12:12:19,968] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+[2026-12-10 12:12:20,002] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+[2026-12-10 12:12:20,021] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+[2026-12-10 12:12:20,034] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
 Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.triton/autotune, appears to be on an NFS system. While this is generally acceptable, if you experience slowdowns or hanging when DeepSpeed exits, it is recommended to set the TRITON_CACHE_DIR environment variable to a non-NFS path.
 Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.triton/autotune, appears to be on an NFS system. While this is generally acceptable, if you experience slowdowns or hanging when DeepSpeed exits, it is recommended to set the TRITON_CACHE_DIR environment variable to a non-NFS path.
 Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.triton/autotune, appears to be on an NFS system. While this is generally acceptable, if you experience slowdowns or hanging when DeepSpeed exits, it is recommended to set the TRITON_CACHE_DIR environment variable to a non-NFS path.
@@ -25,50 +25,50 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
 [93m [WARNING] [0m Please specify the CUTLASS repo directory as environment variable $CUTLASS_PATH
 [93m [WARNING] [0m Please specify the CUTLASS repo directory as environment variable $CUTLASS_PATH
 [93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
+[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
+[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
+[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
+[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
+[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
+[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
 [93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
 [93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
 [93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
 [93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
 [93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
-[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
-[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
-[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
-[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
-[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
-[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
-[2026-12-10 12:01:34,891] [INFO] [comm.py:637:init_distributed] cdb=None
-[2026-12-10 12:01:34,891] [INFO] [comm.py:668:init_distributed] Initializing TorchBackend in DeepSpeed with backend nccl
-[2026-12-10 12:01:34,907] [INFO] [comm.py:637:init_distributed] cdb=None
-[2026-12-10 12:01:34,981] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed info: version=0.14.2, git-hash=unknown, git-branch=unknown
-[2026-12-10 12:01:35,004] [INFO] [comm.py:637:init_distributed] cdb=None
-[2026-12-10 12:01:35,048] [INFO] [comm.py:637:init_distributed] cdb=None
-[2026-12-10 12:01:36,558] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Flops Profiler Enabled: False
-[2026-12-10 12:01:36,558] [INFO] [logging.py:96:log_dist] [Rank 0] Using client Optimizer as basic optimizer
-[2026-12-10 12:01:36,558] [INFO] [logging.py:96:log_dist] [Rank 0] Removing param_group that has no 'params' in the basic Optimizer
-[2026-12-10 12:01:36,559] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Basic Optimizer = SGD
-[2026-12-10 12:01:36,559] [INFO] [utils.py:56:is_zero_supported_optimizer] Checking ZeRO support for optimizer=SGD type=<class 'torch.optim.sgd.SGD'>
-[2026-12-10 12:01:36,559] [WARNING] [engine.py:1188:_do_optimizer_sanity_check] **** You are using ZeRO with an untested optimizer, proceed with caution *****
-[2026-12-10 12:01:36,559] [INFO] [logging.py:96:log_dist] [Rank 0] Creating torch.float32 ZeRO stage 1 optimizer
-[2026-12-10 12:01:36,559] [INFO] [stage_1_and_2.py:148:__init__] Reduce bucket size 262656
-[2026-12-10 12:01:36,559] [INFO] [stage_1_and_2.py:149:__init__] Allgather bucket size 500,000,000
-[2026-12-10 12:01:36,559] [INFO] [stage_1_and_2.py:150:__init__] CPU Offload: False
-[2026-12-10 12:01:36,559] [INFO] [stage_1_and_2.py:151:__init__] Round robin gradient partitioning: False
-[2026-12-10 12:01:36,724] [INFO] [utils.py:779:see_memory_usage] Before initializing optimizer states
-[2026-12-10 12:01:36,725] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.01 GB         CA 0.04 GB         Max_CA 0 GB 
-[2026-12-10 12:01:36,725] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 5.3 GB, percent = 4.2%
-[2026-12-10 12:01:36,824] [INFO] [utils.py:779:see_memory_usage] After initializing optimizer states
-[2026-12-10 12:01:36,825] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.02 GB         CA 0.04 GB         Max_CA 0 GB 
-[2026-12-10 12:01:36,825] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 5.42 GB, percent = 4.3%
-[2026-12-10 12:01:36,825] [INFO] [stage_1_and_2.py:543:__init__] optimizer state initialized
-[2026-12-10 12:01:36,924] [INFO] [utils.py:779:see_memory_usage] After initializing ZeRO optimizer
-[2026-12-10 12:01:36,925] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.01 GB         CA 0.04 GB         Max_CA 0 GB 
-[2026-12-10 12:01:36,926] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 5.42 GB, percent = 4.3%
-[2026-12-10 12:01:36,926] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Final Optimizer = SGD
-[2026-12-10 12:01:36,926] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed using client LR scheduler
-[2026-12-10 12:01:36,926] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed LR Scheduler = None
-[2026-12-10 12:01:36,926] [INFO] [logging.py:96:log_dist] [Rank 0] step=0, skipped=0, lr=[0.05], mom=[0]
-[2026-12-10 12:01:36,927] [INFO] [config.py:996:print] DeepSpeedEngine configuration:
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   activation_checkpointing_config  {
+[2026-12-10 12:12:21,029] [INFO] [comm.py:637:init_distributed] cdb=None
+[2026-12-10 12:12:21,084] [INFO] [comm.py:637:init_distributed] cdb=None
+[2026-12-10 12:12:21,212] [INFO] [comm.py:637:init_distributed] cdb=None
+[2026-12-10 12:12:21,212] [INFO] [comm.py:668:init_distributed] Initializing TorchBackend in DeepSpeed with backend nccl
+[2026-12-10 12:12:21,266] [INFO] [comm.py:637:init_distributed] cdb=None
+[2026-12-10 12:12:21,310] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed info: version=0.14.2, git-hash=unknown, git-branch=unknown
+[2026-12-10 12:12:22,590] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Flops Profiler Enabled: False
+[2026-12-10 12:12:22,592] [INFO] [logging.py:96:log_dist] [Rank 0] Using client Optimizer as basic optimizer
+[2026-12-10 12:12:22,592] [INFO] [logging.py:96:log_dist] [Rank 0] Removing param_group that has no 'params' in the basic Optimizer
+[2026-12-10 12:12:22,593] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Basic Optimizer = SGD
+[2026-12-10 12:12:22,593] [INFO] [utils.py:56:is_zero_supported_optimizer] Checking ZeRO support for optimizer=SGD type=<class 'torch.optim.sgd.SGD'>
+[2026-12-10 12:12:22,593] [WARNING] [engine.py:1188:_do_optimizer_sanity_check] **** You are using ZeRO with an untested optimizer, proceed with caution *****
+[2026-12-10 12:12:22,594] [INFO] [logging.py:96:log_dist] [Rank 0] Creating torch.float32 ZeRO stage 1 optimizer
+[2026-12-10 12:12:22,594] [INFO] [stage_1_and_2.py:148:__init__] Reduce bucket size 262656
+[2026-12-10 12:12:22,594] [INFO] [stage_1_and_2.py:149:__init__] Allgather bucket size 500,000,000
+[2026-12-10 12:12:22,594] [INFO] [stage_1_and_2.py:150:__init__] CPU Offload: False
+[2026-12-10 12:12:22,594] [INFO] [stage_1_and_2.py:151:__init__] Round robin gradient partitioning: False
+[2026-12-10 12:12:22,805] [INFO] [utils.py:779:see_memory_usage] Before initializing optimizer states
+[2026-12-10 12:12:22,807] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.01 GB         CA 0.04 GB         Max_CA 0 GB 
+[2026-12-10 12:12:22,807] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 4.73 GB, percent = 7.5%
+[2026-12-10 12:12:22,901] [INFO] [utils.py:779:see_memory_usage] After initializing optimizer states
+[2026-12-10 12:12:22,902] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.02 GB         CA 0.04 GB         Max_CA 0 GB 
+[2026-12-10 12:12:22,902] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 4.74 GB, percent = 7.6%
+[2026-12-10 12:12:22,902] [INFO] [stage_1_and_2.py:543:__init__] optimizer state initialized
+[2026-12-10 12:12:22,994] [INFO] [utils.py:779:see_memory_usage] After initializing ZeRO optimizer
+[2026-12-10 12:12:22,995] [INFO] [utils.py:780:see_memory_usage] MA 0.01 GB         Max_MA 0.01 GB         CA 0.04 GB         Max_CA 0 GB 
+[2026-12-10 12:12:22,995] [INFO] [utils.py:787:see_memory_usage] CPU Virtual Memory:  used = 4.74 GB, percent = 7.6%
+[2026-12-10 12:12:22,996] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed Final Optimizer = SGD
+[2026-12-10 12:12:22,996] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed using client LR scheduler
+[2026-12-10 12:12:22,996] [INFO] [logging.py:96:log_dist] [Rank 0] DeepSpeed LR Scheduler = None
+[2026-12-10 12:12:22,996] [INFO] [logging.py:96:log_dist] [Rank 0] step=0, skipped=0, lr=[8.0], mom=[0]
+[2026-12-10 12:12:22,996] [INFO] [config.py:996:print] DeepSpeedEngine configuration:
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   activation_checkpointing_config  {
     "partition_activations": false, 
     "contiguous_memory_optimization": false, 
     "cpu_checkpointing": false, 
@@ -76,10 +76,10 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
     "synchronize_checkpoint_boundary": false, 
     "profile": false
 }
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   aio_config ................... {'block_size': 1048576, 'queue_depth': 8, 'thread_count': 1, 'single_submit': False, 'overlap_events': True}
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   amp_enabled .................. False
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   amp_params ................... False
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   autotuning_config ............ {
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   aio_config ................... {'block_size': 1048576, 'queue_depth': 8, 'thread_count': 1, 'single_submit': False, 'overlap_events': True}
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   amp_enabled .................. False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   amp_params ................... False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   autotuning_config ............ {
     "enabled": false, 
     "start_step": null, 
     "end_step": null, 
@@ -104,33 +104,33 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
     "min_train_micro_batch_size_per_gpu": 1, 
     "num_tuning_micro_batch_sizes": 3
 }
-[2026-12-10 12:01:36,927] [INFO] [config.py:1000:print]   bfloat16_enabled ............. False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   bfloat16_immediate_grad_update  False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   checkpoint_parallel_write_pipeline  False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   checkpoint_tag_validation_enabled  True
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   checkpoint_tag_validation_fail  False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   comms_config ................. <deepspeed.comm.config.DeepSpeedCommsConfig object at 0x155323e6f350>
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   communication_data_type ...... None
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   compile_config ............... enabled=False backend='inductor' kwargs={}
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   compression_config ........... {'weight_quantization': {'shared_parameters': {'enabled': False, 'quantizer_kernel': False, 'schedule_offset': 0, 'quantize_groups': 1, 'quantize_verbose': False, 'quantization_type': 'symmetric', 'quantize_weight_in_forward': False, 'rounding': 'nearest', 'fp16_mixed_quantize': False, 'quantize_change_ratio': 0.001}, 'different_groups': {}}, 'activation_quantization': {'shared_parameters': {'enabled': False, 'quantization_type': 'symmetric', 'range_calibration': 'dynamic', 'schedule_offset': 1000}, 'different_groups': {}}, 'sparse_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'row_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'head_pruning': {'shared_parameters': {'enabled': False, 'method': 'topk', 'schedule_offset': 1000}, 'different_groups': {}}, 'channel_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'layer_reduction': {'enabled': False}}
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   curriculum_enabled_legacy .... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   curriculum_params_legacy ..... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   data_efficiency_config ....... {'enabled': False, 'seed': 1234, 'data_sampling': {'enabled': False, 'num_epochs': 1000, 'num_workers': 0, 'curriculum_learning': {'enabled': False}}, 'data_routing': {'enabled': False, 'random_ltd': {'enabled': False, 'layer_token_lr_schedule': {'enabled': False}}}}
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   data_efficiency_enabled ...... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   dataloader_drop_last ......... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   disable_allgather ............ False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   dump_state ................... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   dynamic_loss_scale_args ...... None
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_enabled ........... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_gas_boundary_resolution  1
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_layer_name ........ bert.encoder.layer
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_layer_num ......... 0
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_max_iter .......... 100
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_stability ......... 1e-06
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_tol ............... 0.01
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   eigenvalue_verbose ........... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   elasticity_enabled ........... False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   flops_profiler_config ........ {
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   bfloat16_enabled ............. False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   bfloat16_immediate_grad_update  False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   checkpoint_parallel_write_pipeline  False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   checkpoint_tag_validation_enabled  True
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   checkpoint_tag_validation_fail  False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   comms_config ................. <deepspeed.comm.config.DeepSpeedCommsConfig object at 0x1468194b3d50>
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   communication_data_type ...... None
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   compile_config ............... enabled=False backend='inductor' kwargs={}
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   compression_config ........... {'weight_quantization': {'shared_parameters': {'enabled': False, 'quantizer_kernel': False, 'schedule_offset': 0, 'quantize_groups': 1, 'quantize_verbose': False, 'quantization_type': 'symmetric', 'quantize_weight_in_forward': False, 'rounding': 'nearest', 'fp16_mixed_quantize': False, 'quantize_change_ratio': 0.001}, 'different_groups': {}}, 'activation_quantization': {'shared_parameters': {'enabled': False, 'quantization_type': 'symmetric', 'range_calibration': 'dynamic', 'schedule_offset': 1000}, 'different_groups': {}}, 'sparse_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'row_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'head_pruning': {'shared_parameters': {'enabled': False, 'method': 'topk', 'schedule_offset': 1000}, 'different_groups': {}}, 'channel_pruning': {'shared_parameters': {'enabled': False, 'method': 'l1', 'schedule_offset': 1000}, 'different_groups': {}}, 'layer_reduction': {'enabled': False}}
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   curriculum_enabled_legacy .... False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   curriculum_params_legacy ..... False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   data_efficiency_config ....... {'enabled': False, 'seed': 1234, 'data_sampling': {'enabled': False, 'num_epochs': 1000, 'num_workers': 0, 'curriculum_learning': {'enabled': False}}, 'data_routing': {'enabled': False, 'random_ltd': {'enabled': False, 'layer_token_lr_schedule': {'enabled': False}}}}
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   data_efficiency_enabled ...... False
+[2026-12-10 12:12:22,997] [INFO] [config.py:1000:print]   dataloader_drop_last ......... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   disable_allgather ............ False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   dump_state ................... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   dynamic_loss_scale_args ...... None
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_enabled ........... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_gas_boundary_resolution  1
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_layer_name ........ bert.encoder.layer
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_layer_num ......... 0
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_max_iter .......... 100
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_stability ......... 1e-06
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_tol ............... 0.01
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   eigenvalue_verbose ........... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   elasticity_enabled ........... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   flops_profiler_config ........ {
     "enabled": false, 
     "recompute_fwd_factor": 0.0, 
     "profile_step": 1, 
@@ -139,24 +139,24 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
     "detailed": true, 
     "output_file": null
 }
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   fp16_auto_cast ............... None
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   fp16_enabled ................. False
-[2026-12-10 12:01:36,928] [INFO] [config.py:1000:print]   fp16_master_weights_and_gradients  False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   global_rank .................. 0
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   grad_accum_dtype ............. None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   gradient_accumulation_steps .. 1
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   gradient_clipping ............ 0.0
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   gradient_predivide_factor .... 1.0
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   graph_harvesting ............. False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   hybrid_engine ................ enabled=False max_out_tokens=512 inference_tp_size=1 release_inference_cache=False pin_parameters=True tp_gather_partition_size=8
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   initial_dynamic_scale ........ 65536
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   load_universal_checkpoint .... False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   loss_scale ................... 0
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   memory_breakdown ............. False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   mics_hierarchial_params_gather  False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   mics_shard_size .............. -1
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   monitor_config ............... tensorboard=TensorBoardConfig(enabled=False, output_path='', job_name='DeepSpeedJobName') wandb=WandbConfig(enabled=False, group=None, team=None, project='deepspeed') csv_monitor=CSVConfig(enabled=False, output_path='', job_name='DeepSpeedJobName') enabled=False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   nebula_config ................ {
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   fp16_auto_cast ............... None
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   fp16_enabled ................. False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   fp16_master_weights_and_gradients  False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   global_rank .................. 0
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   grad_accum_dtype ............. None
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   gradient_accumulation_steps .. 1
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   gradient_clipping ............ 0.0
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   gradient_predivide_factor .... 1.0
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   graph_harvesting ............. False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   hybrid_engine ................ enabled=False max_out_tokens=512 inference_tp_size=1 release_inference_cache=False pin_parameters=True tp_gather_partition_size=8
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   initial_dynamic_scale ........ 65536
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   load_universal_checkpoint .... False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   loss_scale ................... 0
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   memory_breakdown ............. False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   mics_hierarchial_params_gather  False
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   mics_shard_size .............. -1
+[2026-12-10 12:12:22,998] [INFO] [config.py:1000:print]   monitor_config ............... tensorboard=TensorBoardConfig(enabled=False, output_path='', job_name='DeepSpeedJobName') wandb=WandbConfig(enabled=False, group=None, team=None, project='deepspeed') csv_monitor=CSVConfig(enabled=False, output_path='', job_name='DeepSpeedJobName') enabled=False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   nebula_config ................ {
     "enabled": false, 
     "persistent_storage_path": null, 
     "persistent_time_interval": 100, 
@@ -164,32 +164,32 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
     "enable_nebula_load": true, 
     "load_path": null
 }
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   optimizer_legacy_fusion ...... False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   optimizer_name ............... None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   optimizer_params ............. None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   pipeline ..................... {'stages': 'auto', 'partition': 'best', 'seed_layers': False, 'activation_checkpoint_interval': 0, 'pipe_partitioned': True, 'grad_partitioned': True}
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   pld_enabled .................. False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   pld_params ................... False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   prescale_gradients ........... False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   scheduler_name ............... None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   scheduler_params ............. None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   seq_parallel_communication_data_type  torch.float32
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   sparse_attention ............. None
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   sparse_gradients_enabled ..... False
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   steps_per_print .............. 1000000000
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   train_batch_size ............. 32
-[2026-12-10 12:01:36,929] [INFO] [config.py:1000:print]   train_micro_batch_size_per_gpu  8
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   use_data_before_expert_parallel_  False
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   use_node_local_storage ....... False
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   wall_clock_breakdown ......... False
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   weight_quantization_config ... None
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   world_size ................... 4
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   zero_allow_untested_optimizer  True
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   zero_config .................. stage=1 contiguous_gradients=True reduce_scatter=True reduce_bucket_size=262656 use_multi_rank_bucket_allreduce=True allgather_partitions=True allgather_bucket_size=500,000,000 overlap_comm=True load_from_fp32_weights=True elastic_checkpoint=False offload_param=None offload_optimizer=None sub_group_size=1,000,000,000 cpu_offload_param=None cpu_offload_use_pin_memory=None cpu_offload=None prefetch_bucket_size=50,000,000 param_persistence_threshold=100,000 model_persistence_threshold=sys.maxsize max_live_parameters=1,000,000,000 max_reuse_distance=1,000,000,000 gather_16bit_weights_on_model_save=False stage3_gather_fp16_weights_on_model_save=False ignore_unused_parameters=True legacy_stage1=False round_robin_gradients=False zero_hpz_partition_size=1 zero_quantized_weights=False zero_quantized_nontrainable_weights=False zero_quantized_gradients=False mics_shard_size=-1 mics_hierarchical_params_gather=False memory_efficient_linear=True pipeline_loading_checkpoint=False override_module_apply=True
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   zero_enabled ................. True
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   zero_force_ds_cpu_optimizer .. True
-[2026-12-10 12:01:36,930] [INFO] [config.py:1000:print]   zero_optimization_stage ...... 1
-[2026-12-10 12:01:36,930] [INFO] [config.py:986:print_user_config]   json = {
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   optimizer_legacy_fusion ...... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   optimizer_name ............... None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   optimizer_params ............. None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   pipeline ..................... {'stages': 'auto', 'partition': 'best', 'seed_layers': False, 'activation_checkpoint_interval': 0, 'pipe_partitioned': True, 'grad_partitioned': True}
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   pld_enabled .................. False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   pld_params ................... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   prescale_gradients ........... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   scheduler_name ............... None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   scheduler_params ............. None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   seq_parallel_communication_data_type  torch.float32
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   sparse_attention ............. None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   sparse_gradients_enabled ..... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   steps_per_print .............. 1000000000
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   train_batch_size ............. 32
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   train_micro_batch_size_per_gpu  8
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   use_data_before_expert_parallel_  False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   use_node_local_storage ....... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   wall_clock_breakdown ......... False
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   weight_quantization_config ... None
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   world_size ................... 4
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   zero_allow_untested_optimizer  True
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   zero_config .................. stage=1 contiguous_gradients=True reduce_scatter=True reduce_bucket_size=262656 use_multi_rank_bucket_allreduce=True allgather_partitions=True allgather_bucket_size=500,000,000 overlap_comm=True load_from_fp32_weights=True elastic_checkpoint=False offload_param=None offload_optimizer=None sub_group_size=1,000,000,000 cpu_offload_param=None cpu_offload_use_pin_memory=None cpu_offload=None prefetch_bucket_size=50,000,000 param_persistence_threshold=100,000 model_persistence_threshold=sys.maxsize max_live_parameters=1,000,000,000 max_reuse_distance=1,000,000,000 gather_16bit_weights_on_model_save=False stage3_gather_fp16_weights_on_model_save=False ignore_unused_parameters=True legacy_stage1=False round_robin_gradients=False zero_hpz_partition_size=1 zero_quantized_weights=False zero_quantized_nontrainable_weights=False zero_quantized_gradients=False mics_shard_size=-1 mics_hierarchical_params_gather=False memory_efficient_linear=True pipeline_loading_checkpoint=False override_module_apply=True
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   zero_enabled ................. True
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   zero_force_ds_cpu_optimizer .. True
+[2026-12-10 12:12:22,999] [INFO] [config.py:1000:print]   zero_optimization_stage ...... 1
+[2026-12-10 12:12:22,999] [INFO] [config.py:986:print_user_config]   json = {
     "train_micro_batch_size_per_gpu": 8, 
     "gradient_accumulation_steps": 1, 
     "steps_per_print": 1.000000e+09, 
@@ -201,22 +201,22 @@ Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.t
         "reduce_bucket_size": 2.626560e+05
     }
 }
-config: world_size=4 layers=12 dim=512 batch=8 lr=0.05 zero_stage=1 overlap_comm=True contiguous_gradients=True reduce_bucket_size=262656 traced=False
-step 000 | loss 2.193116188 | weight_norm_per_block 22.659975 22.596058 22.644551 22.660384 22.597615 22.625990 22.632326 22.598657 22.717478 22.671139 22.652964 22.631297
-step 001 | loss 2.118833065 | weight_norm_per_block 22.659941 22.596012 22.644497 22.660289 22.597500 22.625794 22.632179 22.598448 22.717336 22.670879 22.652817 22.630745
-step 002 | loss 2.162384033 | weight_norm_per_block 22.659933 22.595985 22.644486 22.660216 22.597374 22.625608 22.632023 22.598054 22.716879 22.670299 22.652357 22.630218
-step 003 | loss 2.119984150 | weight_norm_per_block 22.659932 22.595970 22.644464 22.660185 22.597294 22.625477 22.631871 22.597809 22.716516 22.669860 22.651942 22.629692
-step 004 | loss 2.128391266 | weight_norm_per_block 22.659924 22.595944 22.644438 22.660115 22.597181 22.625381 22.631708 22.597568 22.716202 22.669403 22.651509 22.629090
-step 005 | loss 2.135364056 | weight_norm_per_block 22.659911 22.595923 22.644401 22.660049 22.597068 22.625190 22.631450 22.597187 22.715784 22.668857 22.651131 22.628591
-final block 00 weight_sha 82f144f5e8fd7f2c bias_sha 7c8d5da86736c2d9
-final block 01 weight_sha 3f4a77142a645034 bias_sha 01d174f6fbc076ce
-final block 02 weight_sha c8984c762627d960 bias_sha 8dbeb3b68f4f187e
-final block 03 weight_sha 9b2b40e4506b38d9 bias_sha f64372243a70174a
-final block 04 weight_sha 435d669a6697eb0f bias_sha 7e3ac09edb1f1034
-final block 05 weight_sha accbd69af10d0137 bias_sha 0f6b8e0ae754dd7c
-final block 06 weight_sha 61adfec7e437a950 bias_sha b266c8dfa26267fc
-final block 07 weight_sha 1efaace13969d6ce bias_sha e005f27b18fcb027
-final block 08 weight_sha 39de87c59b879cf5 bias_sha 7da8f91713501748
-final block 09 weight_sha 8ac68ccb4d838a08 bias_sha bd95cb94701c221c
-final block 10 weight_sha 4d96936e16a03fd8 bias_sha 3a473a16827265ac
-final block 11 weight_sha a479593ed4e53103 bias_sha 1260054735b7eda3
+config: world_size=4 layers=12 dim=512 batch=8 lr=8.0 zero_stage=1 overlap_comm=True contiguous_gradients=True reduce_bucket_size=262656 traced=False
+step 000 | loss 2.193116188 | weight_norm_per_block 22.690039 22.645028 22.687319 22.712896 22.639767 22.677625 22.668385 22.649023 22.735599 22.711850 22.657980 22.685290
+step 001 | loss 2.037210941 | weight_norm_per_block 22.714999 22.686201 22.725633 22.762371 22.678042 22.725916 22.700581 22.706989 22.753076 22.756740 22.662693 22.757239
+step 002 | loss 2.037924528 | weight_norm_per_block 22.720070 22.701935 22.736459 22.797877 22.710616 22.785667 22.776571 22.816311 22.860156 22.890307 22.808526 23.096194
+step 003 | loss 1.872647524 | weight_norm_per_block 22.724415 22.715080 22.743445 22.830834 22.735526 22.830322 22.792555 22.833749 22.929634 22.981375 22.911426 23.387307
+step 004 | loss 1.802679539 | weight_norm_per_block 22.731260 22.726330 22.759626 22.858305 22.779194 22.875894 22.841322 22.918069 23.040019 23.183086 23.122679 23.653808
+step 005 | loss 1.749586344 | weight_norm_per_block 22.733667 22.738793 22.763840 22.871721 22.801803 22.965804 22.973659 23.083035 23.245903 23.380506 23.357440 23.887683
+final block 00 weight_sha a4901897a8e0526d bias_sha 005c7d0bef206f76
+final block 01 weight_sha 5e944a91711e71e3 bias_sha 9184d2a49b95409c
+final block 02 weight_sha b1fd069f71f2da5c bias_sha 53a9b56dbe73f373
+final block 03 weight_sha 29b3d1a2a48b02ed bias_sha 5068c38268a72ecc
+final block 04 weight_sha a560d522bfe7d68a bias_sha 0cb4557a8dc8d5de
+final block 05 weight_sha cf225e941692a96a bias_sha 6215e7bce97c79e3
+final block 06 weight_sha 65bec5f6e098e0ea bias_sha f3f41679bc0856bb
+final block 07 weight_sha 3a847b6c465b52ee bias_sha f3f59990fbf761eb
+final block 08 weight_sha fd7b9d61c80c7bc0 bias_sha a29ff7f1bd42c704
+final block 09 weight_sha 966dcd8556ea0959 bias_sha 9d1efc09a87da565
+final block 10 weight_sha aebac04db8035d14 bias_sha 899175c9750494b6
+final block 11 weight_sha 0af299423ae27350 bias_sha 68750c83133e5966

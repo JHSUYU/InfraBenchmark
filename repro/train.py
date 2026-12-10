@@ -29,7 +29,7 @@ def main():
     ap.add_argument("--layers", type=int, default=12)
     ap.add_argument("--dim", type=int, default=512)
     ap.add_argument("--batch", type=int, default=8)
-    ap.add_argument("--lr", type=float, default=0.05)
+    ap.add_argument("--lr", type=float, default=8.0)
     ap.add_argument("--out", required=True, help="output directory for this run")
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
     args = ap.parse_args()

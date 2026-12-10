@@ -3,7 +3,8 @@
 usage: check.py TRACE.json [--pairs-out FILE] [--quiet]
 
 Two GPU operations form a *conflict pair* when
-  1. they touch overlapping bytes of GPU memory,
+  1. they touch overlapping bytes of the same GPU buffer (buffers are
+     identified by the serial numbers the recorder assigned, not by address),
   2. at least one of them writes, and
   3. nothing in the trace guarantees that one finishes before the other starts.
 
@@ -38,6 +39,7 @@ def find_pairs(records):
     clocks = collections.defaultdict(dict)  # stream -> {stream: last seq known finished-before}
     events = {}  # event id -> clock snapshot
     n_acc = sum(len(r.get("reads", ())) + len(r.get("writes", ())) for r in records if r["type"] == "op")
+    bf = np.zeros(n_acc, dtype=np.int64)
     lo = np.zeros(n_acc, dtype=np.int64)
     hi = np.zeros(n_acc, dtype=np.int64)
     wr = np.zeros(n_acc, dtype=bool)
@@ -53,15 +55,19 @@ def find_pairs(records):
 
     for r in records:
         t = r["type"]
+        if t in ("op", "event_wait", "event_record") and r["stream"] not in clocks:
+            # First time this stream is used: whatever the host already waited for is finished.
+            clocks[r["stream"]] = dict(clocks.get("__host__", {}))
         if t == "op":
             s = r["stream"]
             clk = clocks[s]
             idx = len(ops)
             found = {}
-            mine = [(a, l, False) for a, l in r.get("reads", ())] + [(a, l, True) for a, l in r.get("writes", ())]
-            for a, l, w in mine:
+            mine = [(b, a, l, False) for b, a, l in r.get("reads", ())] + \
+                   [(b, a, l, True) for b, a, l in r.get("writes", ())]
+            for b, a, l, w in mine:
                 if n:
-                    m = (lo[:n] < a + l) & (hi[:n] > a)
+                    m = (bf[:n] == b) & (lo[:n] < a + l) & (hi[:n] > a)
                     if not w:
                         m &= wr[:n]
                     for j in np.nonzero(m)[0]:
@@ -74,15 +80,15 @@ def find_pairs(records):
                         key = owner[j]
                         kind = ("W" if wr[j] else "R") + ("W" if w else "R")
                         if key not in found:
-                            found[key] = {"lo": o_lo, "hi": o_hi, "kinds": {kind}}
+                            found[key] = {"buf": b, "lo": o_lo, "hi": o_hi, "kinds": {kind}}
                         else:
                             f = found[key]
                             f["lo"], f["hi"] = min(f["lo"], o_lo), max(f["hi"], o_hi)
                             f["kinds"].add(kind)
             for key, f in found.items():
                 pairs.append((ops[key], r, f))
-            for a, l, w in mine:
-                lo[n], hi[n], wr[n], owner[n] = a, a + l, w, idx
+            for b, a, l, w in mine:
+                bf[n], lo[n], hi[n], wr[n], owner[n] = b, a, a + l, w, idx
                 n += 1
             ops.append(r)
             clk[s] = r["seq"]
@@ -93,30 +99,22 @@ def find_pairs(records):
                 merge(clocks[r["stream"]], events[r["event"]])
         elif t == "sync_stream":
             src = dict(clocks[r["stream"]])
+            clocks.setdefault("__host__", {})
             for s in list(clocks):
                 merge(clocks[s], src)
-            clocks["__host__"] = clocks.get("__host__", {})
-            merge(clocks["__host__"], src)
         elif t == "sync_event":
             if r["event"] in events:
                 src = events[r["event"]]
+                clocks.setdefault("__host__", {})
                 for s in list(clocks):
                     merge(clocks[s], src)
-                merge(clocks["__host__"], src)
         elif t == "sync_device":
+            clocks.setdefault("__host__", {})
             allc = {}
             for s in list(clocks):
                 merge(allc, clocks[s])
             for s in list(clocks):
                 merge(clocks[s], allc)
-            merge(clocks["__host__"], allc)
-        elif t == "stream_create":
-            # A stream created now can only receive work submitted from now on,
-            # which is after every host-side wait that already happened.
-            merge(clocks[r["stream"]], clocks.get("__host__", {}))
-        # A stream first seen later than a host wait must also inherit it.
-        if t == "op" and "__host__" in clocks:
-            pass
     return pairs
 
 
@@ -129,7 +127,8 @@ def describe(pairs):
             "second": b["seq"],
             "first_stream": a["stream"],
             "second_stream": b["stream"],
-            "overlap_addr": f["lo"],
+            "buffer": f["buf"],
+            "overlap_offset": f["lo"],
             "overlap_len": f["hi"] - f["lo"],
             "access": sorted(f["kinds"]),
             "manifested": bool(manifested),
@@ -153,12 +152,19 @@ def main():
     print(f"{args.trace}: gpu_ops={sum(r['type'] == 'op' for r in records)} "
           f"conflict_pairs={len(pairs)} manifested={n_man}")
     if not args.quiet and pairs:
+        names = trace.get("buf_names", {})
+
+        def site(r):
+            w = [x for x in r.get("where", []) if "/deepspeed/" in x]
+            return w[0].split("/deepspeed/")[-1] if w else "(no python frame)"
+
         groups = collections.Counter()
         for p in pairs:
             a, b = by_seq[p["first"]], by_seq[p["second"]]
-            groups[(a.get("name"), a["stream"], b.get("name"), b["stream"], p["manifested"])] += 1
-        for (an, as_, bn, bs, man), c in groups.most_common(30):
-            print(f"  {c:5d} x  first={an} on stream {as_}   second={bn} on stream {bs}   manifested={man}")
+            groups[(a.get("name"), a["stream"], site(a), b.get("name"), b["stream"], site(b),
+                    names.get(str(p["buffer"]), "buf"), p["manifested"])] += 1
+        for (an, as_, aw, bn, bs, bw, buf, man), c in sorted(groups.items(), key=lambda x: -x[1])[:40]:
+            print(f"  {c:5d} x  {buf}: first={an} stream {as_} [{aw}]  second={bn} stream {bs} [{bw}]  manifested={man}")
     if args.pairs_out:
         json.dump(pairs, open(args.pairs_out, "w"), indent=0)
 

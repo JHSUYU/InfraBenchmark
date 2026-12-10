@@ -70,3 +70,31 @@
   - "哪一行代码读/写哪块 buffer"这张对照表是我按源码写的，有写错的风险。
     job 7144132 是改主意之前提交的，还带地址录制；只把它当一次性核对
     （按标签算 vs 按地址算，结论是否一致），核对后删除地址相关代码。
+
+## 2026-12-10 标准答案的算法（替换上面"按代码行对照表"的想法）
+
+- 不再用"哪一行代码读/写哪块 buffer"的手写对照表，也不做地址交叉核对。
+- 录制器给每次 GPU 内存分配发一个流水号（buffer 编号），每个操作记
+  "读/写了几号 buffer 的第几个字节到第几个字节"。输出里没有任何内存地址。
+- 检查器（`tracer/check.py`）：同一 buffer 字节范围重叠、至少一个写、且 trace 里的
+  event/wait/host 同步推不出先后 → 记为一对。再用实测 GPU 时间标出"后提交的先开始了"的，
+  称为 manifested（这次运行里真的乱序了）。
+- buffer 编号、代码位置只在内部 trace 里，用于算答案和人工解释；不发给 agent。
+
+## 2026-12-10 第 2、3 步结果（job 7144177，lynx10，4× RTX 2080 Ti，6 步，lr=8）
+
+- 录制不改变基线：关 overlap + 录制 与 关 overlap 不录制，最终权重逐位一致。
+- 录制时 bug 照常发生：有 bug + 录制，权重最大偏差 0.110（不录制的那次 0.116）。
+- 检查器：关 overlap 四个 rank 都是 0 对；有 bug 四个 rank 分别 732/780/840/888 对，
+  其中 manifested 118/329/201/393 对。全部在 ipg_buffer[0]/[1] 上，
+  全部是"通信侧操作（div_/all_reduce/copy_）先提交，计算 stream 的 copy_ 后提交"。
+- 合并时的核对：GPU 活动未归属 = 0；profiler 的 cudaStreamWaitEvent 次数 − 录制器的 event_wait
+  次数 = 168 = 每次 NCCL 通信 2 次 × 84 次（NCCL 库内部的等待，PyTorch 的钩子看不到，
+  只涉及 NCCL 自己的 stream）；stream 流水号与 profiler stream id 一一对应。
+- 两个特殊情况（都是查清后处理，不是过滤）：
+  - `torch.tensor(..., device=cuda)` 的内部构造不通知录制器，只有随后的 `aten::lift_fresh`；
+    合并时把无标签的 GPU 活动归到紧随其后的 lift_fresh 上（每个 rank 21 次），其余情况会报告。
+  - torch 2.2.2 里 all_reduce 也经过分发器（`c10d::allreduce_`），会重复记录；录制器跳过分发器那条，
+    并把通信操作的位置移到"NCCL stream 等完调用方之后、记录结束 event 之前"。
+- 每步有 3 次 `aten::copy_`（rank 自己的桶做 `buf.copy_(synced)`，源和目的是同一段内存）
+  没有任何 GPU 活动，所以不在 trace 里。
