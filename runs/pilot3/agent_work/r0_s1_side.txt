@@ -1,0 +1,120 @@
+36:   35 op  s7   sub=   65169.8 st=   65198.8 en=   65199.8 aten::empty                  void at::native::vectorized_elementwise_kernel
+37:   36 op  s7   sub=   66306.8 st=   66335.8 en=   66336.8 aten::empty                  void at::native::vectorized_elementwise_kernel
+55:   54 record s7   t=  105048.6 ev=164
+56:   55 wait   s20  t=  105082.8 ev=164
+57:   56 op  s20  sub=  106353.8 st=  106386.8 en=  106387.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+58:   57 record s20  t=  112952.6 ev=0
+59:   58 wait   s16  t=  112988.3 ev=0
+60:   59 op  s16  sub=  113078.8 st=  113109.8 en=  113540.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+61:   60 record s16  t=  113184.6 ev=165
+62:   61 record s16  t=  113250.3 ev=167
+63:   62 wait   s20  t=  113392.6 ev=165
+71:   70 record s7   t=  136037.8 ev=168
+72:   71 wait   s20  t=  136068.6 ev=168
+73:   72 op  s20  sub=  137271.8 st=  137301.8 en=  137303.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+74:   73 record s20  t=  143851.0 ev=0
+75:   74 wait   s16  t=  143888.3 ev=0
+76:   75 op  s16  sub=  143954.8 st=  143983.8 en=  144831.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+77:   76 record s16  t=  144058.8 ev=169
+78:   77 record s16  t=  144117.8 ev=171
+79:   78 wait   s20  t=  144255.3 ev=169
+89:   88 record s7   t=  173934.0 ev=172
+90:   89 wait   s20  t=  173970.6 ev=172
+91:   90 op  s20  sub=  175253.8 st=  175285.8 en=  175287.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+92:   91 record s20  t=  181892.3 ev=0
+93:   92 wait   s16  t=  181950.0 ev=0
+94:   93 op  s16  sub=  182018.8 st=  182048.8 en=  182443.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+95:   94 record s16  t=  182147.6 ev=173
+96:   95 record s16  t=  182218.0 ev=175
+97:   96 wait   s20  t=  182362.0 ev=173
+114:  113 record s7   t=  229108.8 ev=176
+115:  114 wait   s20  t=  229140.8 ev=176
+116:  115 op  s20  sub=  230462.8 st=  230494.8 en=  230496.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+117:  116 op  s20  sub=  239974.8 st=  240008.8 en=  240011.8 aten::cat                    void at::native::
+118:  117 record s20  t=  243934.3 ev=0
+119:  118 wait   s16  t=  243971.0 ev=0
+120:  119 op  s16  sub=  244037.8 st=  244068.8 en=  244721.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+121:  120 record s16  t=  244145.0 ev=177
+122:  121 record s16  t=  244217.8 ev=179
+123:  122 wait   s20  t=  244360.3 ev=177
+129:  128 record s7   t=  263182.0 ev=180
+130:  129 wait   s20  t=  263214.3 ev=180
+131:  130 op  s20  sub=  264426.8 st=  264457.8 en=  264461.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+132:  131 record s20  t=  272366.0 ev=0
+133:  132 wait   s16  t=  272403.6 ev=0
+134:  133 op  s16  sub=  272472.8 st=  272502.8 en=  280907.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+135:  134 record s16  t=  272580.3 ev=181
+136:  135 record s16  t=  272642.3 ev=183
+137:  136 wait   s20  t=  272785.8 ev=181
+138:  137 record s20  t=  282844.3 ev=0
+139:  138 wait   s16  t=  282879.3 ev=0
+140:  139 op  s16  sub=  282942.8 st=  282971.8 en=  290612.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+141:  140 record s16  t=  283042.6 ev=184
+142:  141 record s16  t=  283122.8 ev=186
+143:  142 wait   s20  t=  283256.8 ev=184
+145:  144 record s7   t=  295047.0 ev=187
+146:  145 wait   s20  t=  295078.0 ev=187
+147:  146 op  s20  sub=  296501.8 st=  296522.8 en=  296523.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+148:  147 record s20  t=  300441.6 ev=0
+149:  148 wait   s16  t=  300463.8 ev=0
+150:  149 op  s16  sub=  300503.8 st=  300522.8 en=  304770.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+151:  150 record s16  t=  300568.8 ev=188
+152:  151 record s16  t=  300604.8 ev=190
+153:  152 wait   s20  t=  300692.6 ev=188
+157:  156 record s7   t=  306378.0 ev=191
+158:  157 wait   s20  t=  306398.0 ev=191
+159:  158 op  s20  sub=  307140.8 st=  307160.8 en=  307163.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+160:  159 op  s20  sub=  311273.8 st=  311295.8 en=  311298.8 aten::cat                    void at::native::
+161:  160 record s20  t=  313611.6 ev=0
+162:  161 wait   s16  t=  313635.0 ev=0
+163:  162 op  s16  sub=  313674.8 st=  313693.8 en=  317648.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+164:  163 record s16  t=  313738.0 ev=192
+165:  164 record s16  t=  313773.3 ev=194
+166:  165 wait   s20  t=  313866.8 ev=192
+179:  178 record s7   t=  338368.3 ev=195
+180:  179 wait   s20  t=  338387.0 ev=195
+181:  180 op  s20  sub=  339146.8 st=  339166.8 en=  339167.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+182:  181 record s20  t=  342913.6 ev=0
+183:  182 wait   s16  t=  342935.3 ev=0
+184:  183 op  s16  sub=  342972.8 st=  342991.8 en=  350784.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+185:  184 record s16  t=  343035.0 ev=196
+186:  185 record s16  t=  343069.0 ev=198
+187:  186 wait   s20  t=  343150.6 ev=196
+197:  196 record s7   t=  360289.0 ev=199
+198:  197 wait   s20  t=  360307.0 ev=199
+199:  198 op  s20  sub=  361036.8 st=  361055.8 en=  361057.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+200:  199 op  s20  sub=  366478.8 st=  366498.8 en=  366500.8 aten::cat                    void at::native::
+201:  200 record s20  t=  368763.8 ev=0
+202:  201 wait   s16  t=  368785.0 ev=0
+203:  202 op  s16  sub=  368823.8 st=  368841.8 en=  392398.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+204:  203 record s16  t=  368884.3 ev=200
+205:  204 record s16  t=  368925.0 ev=202
+206:  205 wait   s20  t=  369007.0 ev=200
+207:  206 op  s20  sub=  375495.8 st=  392399.8 en=  392400.8 aten::copy_                  Memcpy DtoD
+208:  207 op  s20  sub=  376396.8 st=  392401.8 en=  392403.8 aten::empty                  void at::native::vectorized_elementwise_kernel
+209:  208 op  s20  sub=  379027.8 st=  392405.8 en=  392406.8 aten::copy_                  Memcpy DtoD
+215:  214 record s7   t=  385071.3 ev=203
+216:  215 wait   s20  t=  385089.0 ev=203
+217:  216 op  s20  sub=  385805.8 st=  392407.8 en=  392411.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+218:  217 op  s20  sub=  389759.8 st=  392412.8 en=  392415.8 aten::cat                    void at::native::
+219:  218 record s20  t=  392046.0 ev=0
+220:  219 wait   s16  t=  392067.3 ev=0
+221:  220 op  s16  sub=  392116.8 st=  392416.8 en=  419517.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+222:  221 record s16  t=  392179.6 ev=204
+223:  222 record s16  t=  392213.8 ev=206
+224:  223 wait   s20  t=  392296.6 ev=204
+225:  224 op  s20  sub=  397367.8 st=  419519.8 en=  419521.8 aten::copy_                  Memcpy DtoD
+226:  225 op  s20  sub=  400111.8 st=  419522.8 en=  419525.8 aten::copy_                  Memcpy DtoD
+228:  227 record s7   t=  405522.6 ev=207
+229:  228 wait   s20  t=  405540.8 ev=207
+230:  229 op  s20  sub=  406298.8 st=  419526.8 en=  419527.8 aten::div_                   void at::native::vectorized_elementwise_kernel
+231:  230 record s20  t=  410046.3 ev=0
+232:  231 wait   s16  t=  410068.0 ev=0
+233:  232 op  s16  sub=  410105.8 st=  419528.8 en=  437524.8 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+234:  233 record s16  t=  410167.0 ev=208
+235:  234 record s16  t=  410216.6 ev=210
+236:  235 wait   s20  t=  410302.8 ev=208
+237:  236 op  s20  sub=  416290.8 st=  437526.8 en=  437527.8 aten::copy_                  Memcpy DtoD
+241:  240 record s7   t=  420338.0 ev=211
+242:  241 wait   s20  t=  420356.3 ev=211
+243:  242 op  s20  sub=  421421.8 st=  437528.8 en=  437531.8 aten::div_                   void at::native::vectorized_elementwise_kernel

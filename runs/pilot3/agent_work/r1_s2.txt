@@ -1,0 +1,338 @@
+  336 step_begin {'seq': 336, 'type': 'step_begin', 'step': 2, 't_us': 743308.5}
+  337 SYNC_DEVICE t=  744086.7
+  338 op  s7   sub=  746206.7 st=  746227.7 en=  746231.7 aten::addmm                  void gemmSN_TN_kernel
+  339 op  s7   sub=  748349.7 st=  748369.7 en=  748373.7 aten::addmm                  void gemmSN_TN_kernel
+  340 op  s7   sub=  749311.7 st=  749330.7 en=  749331.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  341 op  s7   sub=  752182.7 st=  752201.7 en=  752203.7 aten::addmm                  void gemmSN_TN_kernel
+  342 op  s7   sub=  753183.7 st=  753202.7 en=  753203.7 aten::mul                    void at::native::elementwise_kernel
+  343 op  s7   sub=  754174.7 st=  754194.7 en=  754195.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  344 op  s7   sub=  756246.7 st=  756264.7 en=  756269.7 aten::addmm                  void gemmSN_TN_kernel
+  345 op  s7   sub=  757235.7 st=  757253.7 en=  757254.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  346 op  s7   sub=  760113.7 st=  760132.7 en=  760139.7 aten::addmm                  void gemmSN_TN_kernel
+  347 op  s7   sub=  761089.7 st=  761108.7 en=  761109.7 aten::mul                    void at::native::elementwise_kernel
+  348 op  s7   sub=  762060.7 st=  762079.7 en=  762080.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  349 op  s7   sub=  764134.7 st=  764152.7 en=  764156.7 aten::addmm                  void gemmSN_TN_kernel
+  350 op  s7   sub=  765105.7 st=  765123.7 en=  765124.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  351 op  s7   sub=  768020.7 st=  768038.7 en=  768042.7 aten::addmm                  void gemmSN_TN_kernel
+  352 op  s7   sub=  768999.7 st=  769018.7 en=  769019.7 aten::mul                    void at::native::elementwise_kernel
+  353 op  s7   sub=  769982.7 st=  770001.7 en=  770002.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  354 op  s7   sub=  772078.7 st=  772096.7 en=  772102.7 aten::addmm                  void gemmSN_TN_kernel
+  355 op  s7   sub=  773053.7 st=  773071.7 en=  773072.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  356 op  s7   sub=  776071.7 st=  776090.7 en=  776098.7 aten::addmm                  void gemmSN_TN_kernel
+  357 op  s7   sub=  777072.7 st=  777090.7 en=  777091.7 aten::mul                    void at::native::elementwise_kernel
+  358 op  s7   sub=  778103.7 st=  778122.7 en=  778123.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  359 op  s7   sub=  780158.7 st=  780176.7 en=  780180.7 aten::addmm                  void gemmSN_TN_kernel
+  360 op  s7   sub=  781118.7 st=  781137.7 en=  781138.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  361 op  s7   sub=  784054.7 st=  784073.7 en=  784076.7 aten::addmm                  void gemmSN_TN_kernel
+  362 op  s7   sub=  785047.7 st=  785067.7 en=  785068.7 aten::mul                    void at::native::elementwise_kernel
+  363 op  s7   sub=  786059.7 st=  786078.7 en=  786079.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  364 op  s7   sub=  788114.7 st=  788132.7 en=  788137.7 aten::addmm                  void gemmSN_TN_kernel
+  365 op  s7   sub=  789062.7 st=  789080.7 en=  789081.7 aten::tanh                   void at::native::vectorized_elementwise_kernel
+  366 op  s7   sub=  791942.7 st=  791960.7 en=  791965.7 aten::addmm                  void gemmSN_TN_kernel
+  367 op  s7   sub=  792999.7 st=  793018.7 en=  793019.7 aten::mul                    void at::native::elementwise_kernel
+  368 op  s7   sub=  793982.7 st=  794000.7 en=  794001.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  369 op  s7   sub=  796005.7 st=  796024.7 en=  796028.7 aten::addmm                  void gemmSN_TN_kernel
+  370 op  s7   sub=  797065.7 st=  797084.7 en=  797156.7 aten::mse_loss               void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::reduce_kernel
+  371 op  s7   sub=  798208.7 st=  798227.7 en=  798229.7 aten::mean                   void at::native::reduce_kernel
+  372 op  s7   sub=  800473.7 st=  800492.7 en=  800493.7 aten::empty                  void at::native::vectorized_elementwise_kernel
+  373 op  s7   sub=  801143.7 st=  801161.7 en=  801162.7 aten::empty                  void at::native::vectorized_elementwise_kernel
+  374 op  s7   sub=  801928.7 st=  801946.7 en=  801947.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  375 op  s7   sub=  802695.7 st=  802713.7 en=  802742.7 aten::ones_like              void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel
+  376 op  s7   sub=  803613.7 st=  803652.7 en=  803653.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  377 op  s7   sub=  804323.7 st=  804354.7 en=  804465.7 aten::mse_loss_backward      void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::elementwise_kernel
+  378 op  s7   sub=  805891.7 st=  805919.7 en=  805943.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  379 op  s7   sub=  807186.7 st=  807213.7 en=  807216.7 aten::mm                     volta_sgemm_32x32_sliced1x4_nt
+  380 op  s7   sub=  808215.7 st=  808246.7 en=  808250.7 aten::sum                    void at::native::reduce_kernel
+  381 op  s7   sub=  812216.7 st=  812261.7 en=  812262.7 aten::copy_                  Memcpy DtoD
+  382 op  s7   sub=  817899.7 st=  817940.7 en=  817941.7 aten::copy_                  Memcpy DtoD
+  383 op  s7   sub=  820550.7 st=  820581.7 en=  820582.7 aten::mul                    void at::native::elementwise_kernel
+  384 op  s7   sub=  821098.7 st=  821127.7 en=  821128.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  385 op  s7   sub=  821694.7 st=  821723.7 en=  821726.7 aten::sum                    void at::native::reduce_kernel
+  386 op  s7   sub=  825580.7 st=  825641.7 en=  825642.7 aten::copy_                  Memcpy DtoD
+  387 op  s7   sub=  828583.7 st=  828613.7 en=  828636.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  388 op  s7   sub=  829875.7 st=  829902.7 en=  829905.7 aten::mm                     volta_sgemm_128x32_nt
+  389 op  s7   sub=  830887.7 st=  830916.7 en=  830919.7 aten::sum                    void at::native::reduce_kernel
+  390 op  s7   sub=  834767.7 st=  834807.7 en=  834808.7 aten::copy_                  Memcpy DtoD
+  391 record s7   t=  839002.0 ev=225
+  392 wait   s20  t=  839035.3 ev=225
+  393 op  s20  sub=  840281.7 st=  840311.7 en=  840312.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  394 record s20  t=  846647.5 ev=0
+  395 wait   s16  t=  846684.3 ev=0
+  396 op  s16  sub=  846782.7 st=  846812.7 en=  849951.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  397 record s16  t=  846906.5 ev=226
+  398 record s16  t=  846968.0 ev=228
+  399 wait   s20  t=  847104.3 ev=226
+  400 op  s7   sub=  854392.7 st=  854434.7 en=  854436.7 aten::copy_                  Memcpy DtoD
+  401 op  s7   sub=  857072.7 st=  857103.7 en=  857104.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  402 op  s7   sub=  858445.7 st=  858474.7 en=  858502.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  403 op  s7   sub=  859784.7 st=  859811.7 en=  859814.7 aten::mm                     volta_sgemm_128x32_nt
+  404 op  s7   sub=  860780.7 st=  860810.7 en=  860814.7 aten::sum                    void at::native::reduce_kernel
+  405 op  s7   sub=  861878.7 st=  861908.7 en=  861909.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  406 op  s7   sub=  865389.7 st=  865430.7 en=  865431.7 aten::copy_                  Memcpy DtoD
+  407 record s7   t=  869679.3 ev=229
+  408 wait   s20  t=  869711.3 ev=229
+  409 op  s20  sub=  870950.7 st=  870979.7 en=  870980.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  410 record s20  t=  877328.3 ev=0
+  411 wait   s16  t=  877365.0 ev=0
+  412 op  s16  sub=  877452.7 st=  877481.7 en=  888822.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  413 record s16  t=  877559.5 ev=230
+  414 record s16  t=  877618.3 ev=232
+  415 wait   s20  t=  877754.5 ev=230
+  416 op  s7   sub=  884977.7 st=  885019.7 en=  885022.7 aten::copy_                  Memcpy DtoD
+  417 op  s7   sub=  887420.7 st=  887451.7 en=  887454.7 aten::mul                    void at::native::elementwise_kernel
+  418 op  s7   sub=  887966.7 st=  887994.7 en=  887997.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  419 op  s7   sub=  888565.7 st=  888595.7 en=  888600.7 aten::sum                    void at::native::reduce_kernel
+  420 op  s7   sub=  892847.7 st=  892889.7 en=  892890.7 aten::copy_                  Memcpy DtoD
+  421 op  s7   sub=  895930.7 st=  895962.7 en=  895988.7 aten::mm                     volta_sgemm_32x32_sliced1x4_nn|void splitKreduce_kernel
+  422 op  s7   sub=  897257.7 st=  897285.7 en=  897288.7 aten::mm                     volta_sgemm_128x32_nt
+  423 op  s7   sub=  898283.7 st=  898313.7 en=  898316.7 aten::sum                    void at::native::reduce_kernel
+  424 op  s7   sub=  902379.7 st=  902422.7 en=  902423.7 aten::copy_                  Memcpy DtoD
+  425 record s7   t=  906761.3 ev=233
+  426 wait   s20  t=  906793.3 ev=233
+  427 op  s20  sub=  908051.7 st=  908084.7 en=  908085.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  428 record s20  t=  914525.7 ev=0
+  429 wait   s16  t=  914563.0 ev=0
+  430 op  s16  sub=  914628.7 st=  914657.7 en=  945743.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  431 record s16  t=  914761.0 ev=234
+  432 record s16  t=  914843.5 ev=236
+  433 wait   s20  t=  914993.7 ev=234
+  434 op  s7   sub=  922363.7 st=  922407.7 en=  922410.7 aten::copy_                  Memcpy DtoD
+  435 op  s7   sub=  925374.7 st=  925407.7 en=  925409.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  436 op  s7   sub=  926853.7 st=  926885.7 en=  926912.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  437 op  s7   sub=  928268.7 st=  928297.7 en=  928301.7 aten::mm                     volta_sgemm_128x32_nt
+  438 op  s7   sub=  929336.7 st=  929369.7 en=  929373.7 aten::sum                    void at::native::reduce_kernel
+  439 op  s7   sub=  930496.7 st=  930527.7 en=  930530.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  440 op  s7   sub=  934175.7 st=  934217.7 en=  934219.7 aten::copy_                  Memcpy DtoD
+  441 op  s7   sub=  939937.7 st=  939979.7 en=  939982.7 aten::copy_                  Memcpy DtoD
+  442 op  s7   sub=  942468.7 st=  942501.7 en=  942504.7 aten::mul                    void at::native::elementwise_kernel
+  443 op  s7   sub=  943038.7 st=  943068.7 en=  943070.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  444 op  s7   sub=  943700.7 st=  943734.7 en=  943738.7 aten::sum                    void at::native::reduce_kernel
+  445 op  s7   sub=  946979.7 st=  947010.7 en=  947011.7 aten::copy_                  Memcpy DtoD
+  446 op  s7   sub=  949022.7 st=  949046.7 en=  949052.7 aten::mm                     void gemmSN_NN_kernel
+  447 op  s7   sub=  949948.7 st=  949969.7 en=  949973.7 aten::mm                     volta_sgemm_128x32_nt
+  448 op  s7   sub=  950667.7 st=  950690.7 en=  950693.7 aten::sum                    void at::native::reduce_kernel
+  449 op  s7   sub=  953386.7 st=  953416.7 en=  953417.7 aten::copy_                  Memcpy DtoD
+  450 record s7   t=  956262.3 ev=237
+  451 wait   s20  t=  956282.5 ev=237
+  452 op  s20  sub=  957079.7 st=  957101.7 en=  957102.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  453 op  s20  sub=  962905.7 st=  962928.7 en=  962930.7 aten::cat                    void at::native::
+  454 record s20  t=  965373.7 ev=0
+  455 wait   s16  t=  965397.7 ev=0
+  456 op  s16  sub=  965457.7 st=  965477.7 en= 1002529.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  457 record s16  t=  965529.0 ev=238
+  458 record s16  t=  965566.3 ev=240
+  459 wait   s20  t=  965661.0 ev=238
+  460 op  s20  sub=  972645.7 st= 1002531.7 en= 1002532.7 aten::copy_                  Memcpy DtoD
+  461 op  s20  sub=  973579.7 st= 1002532.7 en= 1002535.7 aten::empty                  void at::native::vectorized_elementwise_kernel
+  462 op  s20  sub=  976348.7 st= 1002536.7 en= 1002537.7 aten::copy_                  Memcpy DtoD
+  463 op  s7   sub=  978455.7 st=  978477.7 en=  978479.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  464 op  s7   sub=  979376.7 st=  979397.7 en=  979433.7 aten::mm                     volta_sgemm_64x32_sliced1x4_nn|void splitKreduce_kernel
+  465 op  s7   sub=  980256.7 st=  980276.7 en=  980282.7 aten::mm                     volta_sgemm_32x128_nt
+  466 op  s7   sub=  980925.7 st=  980945.7 en=  980951.7 aten::sum                    void at::native::reduce_kernel
+  467 op  s7   sub=  981652.7 st=  981672.7 en=  981674.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  468 record s7   t=  983079.7 ev=241
+  469 wait   s20  t=  983099.0 ev=241
+  470 op  s20  sub=  983826.7 st= 1002537.7 en= 1002543.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  471 record s20  t=  988347.7 ev=0
+  472 wait   s16  t=  988370.7 ev=0
+  473 op  s16  sub=  988411.7 st= 1002544.7 en= 1039228.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  474 record s16  t=  988492.0 ev=242
+  475 record s16  t=  988546.7 ev=244
+  476 wait   s20  t=  988639.0 ev=242
+  477 record s20  t=  994462.0 ev=0
+  478 wait   s16  t=  994484.5 ev=0
+  479 op  s16  sub=  994522.7 st= 1039230.7 en= 1045269.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  480 record s16  t=  994607.3 ev=245
+  481 record s16  t=  994655.5 ev=247
+  482 wait   s20  t=  994746.3 ev=245
+  483 op  s7   sub=  999103.7 st=  999131.7 en=  999133.7 aten::copy_                  Memcpy DtoD
+  484 record s7   t= 1001835.0 ev=248
+  485 wait   s20  t= 1001854.0 ev=248
+  486 op  s20  sub= 1002572.7 st= 1045271.7 en= 1045272.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  487 record s20  t= 1006441.3 ev=0
+  488 wait   s16  t= 1006463.7 ev=0
+  489 op  s16  sub= 1006501.7 st= 1045272.7 en= 1062841.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  490 record s16  t= 1006580.0 ev=249
+  491 record s16  t= 1006617.5 ev=251
+  492 wait   s20  t= 1006704.7 ev=249
+  493 op  s7   sub= 1009891.7 st= 1009912.7 en= 1009916.7 aten::mul                    void at::native::elementwise_kernel
+  494 op  s7   sub= 1010247.7 st= 1010266.7 en= 1010268.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  495 op  s7   sub= 1010628.7 st= 1010649.7 en= 1010654.7 aten::sum                    void at::native::reduce_kernel
+  496 record s7   t= 1012267.3 ev=252
+  497 wait   s20  t= 1012285.5 ev=252
+  498 op  s20  sub= 1013080.7 st= 1062843.7 en= 1062847.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  499 op  s20  sub= 1017016.7 st= 1062848.7 en= 1062851.7 aten::cat                    void at::native::
+  500 record s20  t= 1019307.0 ev=0
+  501 wait   s16  t= 1019329.5 ev=0
+  502 op  s16  sub= 1019367.7 st= 1062852.7 en= 1077148.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  503 record s16  t= 1019450.3 ev=253
+  504 record s16  t= 1019495.7 ev=255
+  505 wait   s20  t= 1019586.3 ev=253
+  506 op  s20  sub= 1024608.7 st= 1077150.7 en= 1077151.7 aten::copy_                  Memcpy DtoD
+  507 op  s20  sub= 1027408.7 st= 1077152.7 en= 1077153.7 aten::copy_                  Memcpy DtoD
+  508 op  s7   sub= 1030359.7 st= 1030385.7 en= 1030387.7 aten::copy_                  Memcpy DtoD
+  509 op  s7   sub= 1032224.7 st= 1032243.7 en= 1032260.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  510 op  s7   sub= 1033021.7 st= 1033038.7 en= 1033042.7 aten::mm                     volta_sgemm_128x32_nt
+  511 op  s7   sub= 1033659.7 st= 1033678.7 en= 1033683.7 aten::sum                    void at::native::reduce_kernel
+  512 op  s7   sub= 1036017.7 st= 1036043.7 en= 1036045.7 aten::copy_                  Memcpy DtoD
+  513 op  s7   sub= 1039527.7 st= 1039554.7 en= 1039557.7 aten::copy_                  Memcpy DtoD
+  514 op  s7   sub= 1041161.7 st= 1041181.7 en= 1041183.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  515 op  s7   sub= 1042038.7 st= 1042057.7 en= 1042074.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  516 op  s7   sub= 1042849.7 st= 1042866.7 en= 1042870.7 aten::mm                     volta_sgemm_128x32_nt
+  517 op  s7   sub= 1043473.7 st= 1043492.7 en= 1043496.7 aten::sum                    void at::native::reduce_kernel
+  518 op  s7   sub= 1044144.7 st= 1044163.7 en= 1044165.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  519 op  s7   sub= 1046264.7 st= 1046290.7 en= 1046292.7 aten::copy_                  Memcpy DtoD
+  520 record s7   t= 1048838.5 ev=256
+  521 wait   s20  t= 1048856.3 ev=256
+  522 op  s20  sub= 1049593.7 st= 1077155.7 en= 1077156.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  523 record s20  t= 1053322.5 ev=0
+  524 wait   s16  t= 1053344.0 ev=0
+  525 op  s16  sub= 1053393.7 st= 1077157.7 en= 1108490.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  526 record s16  t= 1053456.3 ev=257
+  527 record s16  t= 1053491.5 ev=259
+  528 wait   s20  t= 1053573.3 ev=257
+  529 op  s20  sub= 1059618.7 st= 1108491.7 en= 1108492.7 aten::copy_                  Memcpy DtoD
+  530 op  s20  sub= 1063465.7 st= 1108493.7 en= 1108494.7 aten::copy_                  Memcpy DtoD
+  531 op  s20  sub= 1067284.7 st= 1108495.7 en= 1108496.7 aten::copy_                  Memcpy DtoD
+  532 op  s20  sub= 1071477.7 st= 1108497.7 en= 1108498.7 aten::copy_                  Memcpy DtoD
+  533 op  s7   sub= 1074284.7 st= 1074309.7 en= 1074313.7 aten::copy_                  Memcpy DtoD
+  534 op  s7   sub= 1075723.7 st= 1075743.7 en= 1075746.7 aten::mul                    void at::native::elementwise_kernel
+  535 op  s7   sub= 1076074.7 st= 1076092.7 en= 1076094.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  536 op  s7   sub= 1076441.7 st= 1076459.7 en= 1076464.7 aten::sum                    void at::native::reduce_kernel
+  537 op  s7   sub= 1078774.7 st= 1078800.7 en= 1078802.7 aten::copy_                  Memcpy DtoD
+  538 op  s7   sub= 1080594.7 st= 1080612.7 en= 1080630.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  539 op  s7   sub= 1081377.7 st= 1081394.7 en= 1081399.7 aten::mm                     volta_sgemm_128x32_nt
+  540 op  s7   sub= 1081987.7 st= 1082019.7 en= 1082025.7 aten::sum                    void at::native::reduce_kernel
+  541 op  s7   sub= 1084324.7 st= 1084350.7 en= 1084352.7 aten::copy_                  Memcpy DtoD
+  542 record s7   t= 1086945.7 ev=260
+  543 wait   s20  t= 1086964.0 ev=260
+  544 op  s20  sub= 1087702.7 st= 1108498.7 en= 1108500.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  545 op  s20  sub= 1093053.7 st= 1108501.7 en= 1108503.7 aten::cat                    void at::native::
+  546 record s20  t= 1095380.5 ev=0
+  547 wait   s16  t= 1095418.0 ev=0
+  548 op  s16  sub= 1095456.7 st= 1108504.7 en= 1136204.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  549 record s16  t= 1095530.7 ev=261
+  550 record s16  t= 1095566.3 ev=263
+  551 wait   s20  t= 1095648.3 ev=261
+  552 op  s20  sub= 1102045.7 st= 1136206.7 en= 1136207.7 aten::copy_                  Memcpy DtoD
+  553 op  s20  sub= 1102877.7 st= 1136208.7 en= 1136209.7 aten::copy_                  Memcpy DtoD
+  554 op  s20  sub= 1105548.7 st= 1136210.7 en= 1136211.7 aten::copy_                  Memcpy DtoD
+  555 op  s20  sub= 1109319.7 st= 1136212.7 en= 1136213.7 aten::copy_                  Memcpy DtoD
+  556 op  s7   sub= 1111204.7 st= 1111224.7 en= 1111227.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  557 op  s7   sub= 1112056.7 st= 1112074.7 en= 1112092.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  558 op  s7   sub= 1112849.7 st= 1112866.7 en= 1112871.7 aten::mm                     volta_sgemm_128x32_nt
+  559 op  s7   sub= 1113478.7 st= 1113497.7 en= 1113503.7 aten::sum                    void at::native::reduce_kernel
+  560 op  s7   sub= 1114148.7 st= 1114166.7 en= 1114169.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  561 record s7   t= 1115456.0 ev=264
+  562 wait   s20  t= 1115475.5 ev=264
+  563 op  s20  sub= 1116178.7 st= 1136214.7 en= 1136217.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  564 op  s20  sub= 1120043.7 st= 1136218.7 en= 1136220.7 aten::cat                    void at::native::
+  565 record s20  t= 1122261.3 ev=0
+  566 wait   s16  t= 1122282.7 ev=0
+  567 op  s16  sub= 1122321.7 st= 1136221.7 en= 1155715.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  568 record s16  t= 1122384.3 ev=265
+  569 record s16  t= 1122419.0 ev=267
+  570 wait   s20  t= 1122502.3 ev=265
+  571 op  s20  sub= 1127465.7 st= 1155717.7 en= 1155718.7 aten::copy_                  Memcpy DtoD
+  572 op  s20  sub= 1130144.7 st= 1155720.7 en= 1155722.7 aten::copy_                  Memcpy DtoD
+  573 op  s7   sub= 1133002.7 st= 1133027.7 en= 1133029.7 aten::copy_                  Memcpy DtoD
+  574 record s7   t= 1135570.0 ev=268
+  575 wait   s20  t= 1135588.5 ev=268
+  576 op  s20  sub= 1136288.7 st= 1155722.7 en= 1155723.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  577 record s20  t= 1140074.7 ev=0
+  578 wait   s16  t= 1140095.7 ev=0
+  579 op  s16  sub= 1140132.7 st= 1155724.7 en= 1169619.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  580 record s16  t= 1140194.5 ev=269
+  581 record s16  t= 1140248.3 ev=271
+  582 wait   s20  t= 1140336.0 ev=269
+  583 op  s7   sub= 1143426.7 st= 1143445.7 en= 1143449.7 aten::mul                    void at::native::elementwise_kernel
+  584 op  s7   sub= 1143785.7 st= 1143803.7 en= 1143805.7 aten::mul                    void at::native::vectorized_elementwise_kernel
+  585 op  s7   sub= 1144150.7 st= 1144168.7 en= 1144173.7 aten::sum                    void at::native::reduce_kernel
+  586 record s7   t= 1145716.7 ev=272
+  587 wait   s20  t= 1145749.5 ev=272
+  588 op  s20  sub= 1146464.7 st= 1169621.7 en= 1169624.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  589 record s20  t= 1150199.7 ev=0
+  590 wait   s16  t= 1150221.0 ev=0
+  591 op  s16  sub= 1150258.7 st= 1169624.7 en= 1180817.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  592 record s16  t= 1150336.3 ev=273
+  593 record s16  t= 1150371.0 ev=275
+  594 wait   s20  t= 1150452.7 ev=273
+  595 op  s7   sub= 1154662.7 st= 1154687.7 en= 1154690.7 aten::copy_                  Memcpy DtoD
+  596 op  s7   sub= 1156526.7 st= 1156546.7 en= 1156564.7 aten::mm                     volta_sgemm_32x32_sliced1x4_nn|void splitKreduce_kernel
+  597 op  s7   sub= 1157303.7 st= 1157322.7 en= 1157326.7 aten::mm                     volta_sgemm_128x32_nt
+  598 op  s7   sub= 1157923.7 st= 1157942.7 en= 1157946.7 aten::sum                    void at::native::reduce_kernel
+  599 op  s7   sub= 1160255.7 st= 1160281.7 en= 1160283.7 aten::copy_                  Memcpy DtoD
+  600 op  s7   sub= 1163680.7 st= 1163706.7 en= 1163708.7 aten::copy_                  Memcpy DtoD
+  601 op  s7   sub= 1165298.7 st= 1165318.7 en= 1165320.7 aten::tanh_backward          void at::native::vectorized_elementwise_kernel
+  602 op  s7   sub= 1166157.7 st= 1166175.7 en= 1166193.7 aten::mm                     volta_sgemm_128x32_nn|void splitKreduce_kernel
+  603 op  s7   sub= 1166940.7 st= 1166957.7 en= 1166961.7 aten::mm                     volta_sgemm_128x32_nt
+  604 op  s7   sub= 1167620.7 st= 1167640.7 en= 1167644.7 aten::sum                    void at::native::reduce_kernel
+  605 op  s7   sub= 1168268.7 st= 1168287.7 en= 1168290.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  606 op  s7   sub= 1170392.7 st= 1170417.7 en= 1170419.7 aten::copy_                  Memcpy DtoD
+  607 op  s7   sub= 1173754.7 st= 1173790.7 en= 1173793.7 aten::copy_                  Memcpy DtoD
+  608 op  s7   sub= 1175544.7 st= 1175562.7 en= 1175567.7 aten::mm                     volta_sgemm_128x32_nt
+  609 op  s7   sub= 1176157.7 st= 1176176.7 en= 1176181.7 aten::sum                    void at::native::reduce_kernel
+  610 op  s7   sub= 1178497.7 st= 1178523.7 en= 1178526.7 aten::copy_                  Memcpy DtoD
+  611 op  s7   sub= 1181852.7 st= 1181878.7 en= 1181879.7 aten::copy_                  Memcpy DtoD
+  612 record s7   t= 1185499.3 ev=276
+  613 wait   s20  t= 1185532.0 ev=276
+  614 op  s20  sub= 1187458.7 st= 1187493.7 en= 1187494.7 aten::div_                   void at::native::vectorized_elementwise_kernel
+  615 record s20  t= 1196557.7 ev=0
+  616 wait   s16  t= 1196597.0 ev=0
+  617 op  s16  sub= 1196667.7 st= 1196698.7 en= 1229775.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  618 record s16  t= 1196774.3 ev=277
+  619 record s16  t= 1196833.7 ev=279
+  620 wait   s20  t= 1196986.3 ev=277
+  621 SYNC_DEVICE t= 1203553.7
+  622 op  s7   sub= 1241394.7 st= 1241428.7 en= 1241510.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  623 op  s7   sub= 1245261.7 st= 1245296.7 en= 1245333.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  624 op  s7   sub= 1247930.7 st= 1247963.7 en= 1248036.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  625 op  s7   sub= 1251701.7 st= 1251734.7 en= 1251737.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  626 op  s7   sub= 1254372.7 st= 1254403.7 en= 1254475.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  627 op  s7   sub= 1258057.7 st= 1258089.7 en= 1258092.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  628 op  s7   sub= 1260589.7 st= 1260620.7 en= 1260693.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  629 op  s7   sub= 1264325.7 st= 1264358.7 en= 1264385.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  630 op  s7   sub= 1266926.7 st= 1266957.7 en= 1267031.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  631 op  s7   sub= 1270660.7 st= 1270693.7 en= 1270695.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  632 op  s7   sub= 1273272.7 st= 1273304.7 en= 1273377.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  633 op  s7   sub= 1277016.7 st= 1277048.7 en= 1277075.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  634 op  s7   sub= 1279601.7 st= 1279633.7 en= 1279703.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  635 op  s7   sub= 1283263.7 st= 1283294.7 en= 1283297.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  636 op  s7   sub= 1285851.7 st= 1285885.7 en= 1285952.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  637 op  s7   sub= 1289659.7 st= 1289691.7 en= 1289694.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  638 op  s7   sub= 1292282.7 st= 1292315.7 en= 1292380.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  639 op  s7   sub= 1296038.7 st= 1296064.7 en= 1296108.7 aten::linalg_vector_norm     Memset|void at::native::reduce_kernel
+  640 op  s7   sub= 1297666.7 st= 1297698.7 en= 1297699.7 aten::stack                  void at::native::
+  641 op  s7   sub= 1299051.7 st= 1299083.7 en= 1299084.7 aten::pow                    void at::native::vectorized_elementwise_kernel
+  642 op  s7   sub= 1300417.7 st= 1300450.7 en= 1300453.7 aten::sum                    void at::native::reduce_kernel
+  643 op  s7   sub= 1301850.7 st= 1301884.7 en= 1301948.7 aten::_to_copy               void at::native::vectorized_elementwise_kernel|void at::native::unrolled_elementwise_kernel
+  644 record s7   t= 1305275.7 ev=0
+  645 wait   s16  t= 1305315.7 ev=0
+  646 op  s16  sub= 1305383.7 st= 1305413.7 en= 1339580.7 nccl::all_reduce             ncclDevKernel_AllReduce_Sum_f32_RING_LL
+  647 record s16  t= 1305500.0 ev=280
+  648 record s16  t= 1305560.5 ev=282
+  649 wait   s7   t= 1305705.3 ev=280
+  650 op  s7   sub= 1308556.7 st= 1339581.7 en= 1339582.7 aten::pow                    void at::native::vectorized_elementwise_kernel
+  651 op  s7   sub= 1310087.7 st= 1339583.7 en= 1339589.7 aten::isinf                  void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel
+  652 op  s7   sub= 1311684.7 st= 1339590.7 en= 1339591.7 aten::isnan                  void at::native::vectorized_elementwise_kernel
+  653 op  s7   sub= 1313116.7 st= 1339591.7 en= 1339595.7 aten::logical_or             void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel
+  654 SYNC_STREAM s7 t= 1313644.7
+  655 op  s7   sub= 1313559.7 st= 1339596.7 en= 1339598.7 aten::lift_fresh             void at::native::vectorized_elementwise_kernel|Memcpy HtoD
+  656 op  s7   sub= 1341103.7 st= 1341125.7 en= 1341126.7 aten::mul                    void at::native::unrolled_elementwise_kernel
+  657 op  s7   sub= 1342019.7 st= 1342040.7 en= 1342137.7 aten::logical_not            void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel|void at::native::vectorized_elementwise_kernel
+  658 op  s7   sub= 1342940.7 st= 1342960.7 en= 1342961.7 aten::mul                    void at::native::unrolled_elementwise_kernel
+  659 op  s7   sub= 1343785.7 st= 1343805.7 en= 1343806.7 aten::add                    void at::native::vectorized_elementwise_kernel
+  660 op  s7   sub= 1344718.7 st= 1344746.7 en= 1344747.7 aten::stack                  Memcpy DtoD
+  661 op  s7   sub= 1345505.7 st= 1345526.7 en= 1345529.7 aten::linalg_vector_norm     void at::native::reduce_kernel
+  662 op  s7   sub= 1346276.7 st= 1346296.7 en= 1346297.7 aten::div                    void at::native::vectorized_elementwise_kernel
+  663 op  s7   sub= 1352100.7 st= 1352122.7 en= 1352126.7 aten::cat                    void at::native::
+  664 op  s7   sub= 1353555.7 st= 1353576.7 en= 1353578.7 aten::mul_                   void at::native::vectorized_elementwise_kernel
+  665 op  s7   sub= 1355069.7 st= 1355090.7 en= 1355106.7 aten::_foreach_add_          void at::native::
+  666 op  s7   sub= 1357367.7 st= 1357396.7 en= 1357404.7 aten::copy_                  Memcpy DtoD
+  667 record s7   t= 1359467.3 ev=0
+  668 wait   s16  t= 1359490.5 ev=0
+  669 op  s16  sub= 1359531.7 st= 1359550.7 en= 1386164.7 nccl::all_gather_into_tensor ncclDevKernel_AllGather_RING_LL
+  670 record s16  t= 1359599.3 ev=283
+  671 record s16  t= 1359637.7 ev=285
+  672 wait   s7   t= 1359724.5 ev=283
+  673 SYNC_DEVICE t= 1443456.7
