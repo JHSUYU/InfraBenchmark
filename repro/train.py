@@ -33,6 +33,9 @@ def main():
     ap.add_argument("--out", required=True, help="output directory for this run")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
+    ap.add_argument("--validate", action="store_true",
+                    help="separate validation run: also save every rank's own gradients and the averaged "
+                    "gradients of every step into OUT/validate (adds GPU copies, so never used for the task's run)")
     # <<< recorder
     args = ap.parse_args()
 
@@ -56,6 +59,26 @@ def main():
     # Same initial weights on every rank; different data on every rank.
     model = ResidualStack(args.layers, args.dim)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
+    # >>> recorder
+    if recorder is not None:
+        recorder.param_names = {id(p): name for name, p in model.named_parameters()}
+    vstore = None
+    if args.validate:
+        # Keep a private copy of every gradient this rank computes. The hook has
+        # to run before DeepSpeed's own hook on the same autograd node, so the
+        # model is moved to the GPU here (DeepSpeed would do it a moment later)
+        # and the hooks are registered before DeepSpeed is initialised.
+        model.to(device)
+        vstore = {"cur": {}, "local": [], "averaged": [], "nodes": []}
+        for name, p in model.named_parameters():
+            node = p.expand_as(p).grad_fn.next_functions[0][0]
+
+            def keep(*_unused, name=name, p=p):
+                vstore["cur"][name] = p.grad.detach().clone()
+
+            node.register_hook(keep)
+            vstore["nodes"].append(node)
+    # <<< recorder
 
     # One block (weight + bias) per reduce bucket.
     bucket = args.dim * args.dim + args.dim
@@ -105,6 +128,16 @@ def main():
         # <<< recorder
         loss = engine(xs[step], ys[step])
         engine.backward(loss)
+        # >>> recorder
+        if vstore is not None:
+            opt = engine.optimizer
+            names = {id(p): name for name, p in model.named_parameters()}
+            owned = [names[id(p)] for p in opt.params_in_partition[0]]
+            assert len(owned) == len(opt.averaged_gradients[0])
+            vstore["averaged"].append({n: t.detach().cpu().clone() for n, t in zip(owned, opt.averaged_gradients[0])})
+            vstore["local"].append({n: t.cpu() for n, t in vstore["cur"].items()})
+            vstore["cur"] = {}
+        # <<< recorder
         engine.step()
         if rank == 0:
             norms = " ".join(f"{blk.weight.detach().double().norm().item():.6f}" for blk in model.blocks)
@@ -114,6 +147,10 @@ def main():
     if recorder is not None:
         recorder.stop()
         recorder.save(os.path.join(args.out, "trace"))
+    if vstore is not None:
+        os.makedirs(os.path.join(args.out, "validate"), exist_ok=True)
+        torch.save({"local": vstore["local"], "averaged": vstore["averaged"]},
+                   os.path.join(args.out, "validate", f"rank{rank}.pt"))
     # <<< recorder
 
     if rank == 0:

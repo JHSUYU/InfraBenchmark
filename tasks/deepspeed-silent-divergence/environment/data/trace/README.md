@@ -5,7 +5,7 @@ JSON record. Records appear in the order in which the program issued them;
 `seq` numbers them from 0 within a file. `seq` values of different files are
 unrelated.
 
-All times are in microseconds since the start of the recording of that file.
+All times are in microseconds since the first record of that file.
 Host-side times and GPU-side times are on the same clock.
 
 ## Record types
@@ -45,6 +45,8 @@ of each training step.
 
 ## What is not in the trace
 
+- Everything recorded before the `step_begin` of training step 1. The
+  files start with that record; `seq` and all times count from there.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.
 - Streams and events that the communication library creates internally.

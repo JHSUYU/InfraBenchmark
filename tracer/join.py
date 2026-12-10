@@ -252,6 +252,9 @@ def join_rank(base):
                 "inexact_ranges": any(not x[3] for x in e["reads"] + e["writes"]),
                 "where": e["where"],
             }
+            for key in ("fill_param", "bucket_params"):  # internal only
+                if key in e:
+                    r[key] = e[key]
         elif k in SYNC_KINDS:
             r = {"type": k, "t_us": e["host_us"], "step": e["step"]}
             if "event" in e:

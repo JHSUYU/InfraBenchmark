@@ -1,29 +1,26 @@
-# Training results silently change when communication overlap is enabled
+# Training on 4 GPUs gives different results every time
 
-A team trains a small residual MLP on 4 GPUs with DeepSpeed (ZeRO stage 1), one
-process per GPU. The training script is `src/train.py`, the model is
-`src/model.py`.
+A team trains a small residual MLP on 4 GPUs with DeepSpeed, one process (rank)
+per GPU. The training script is `src/train.py`, the model is `src/model.py`.
 
 ## Symptom
 
-With `"overlap_comm": false` the run is reproducible bit for bit. With
-`"overlap_comm": true` — an option that is only supposed to change *when*
-gradient communication is scheduled, not *what* is computed — the loss curve and
-the final weights differ from the reference run, and they also differ between
-repeated runs of the identical command. Nothing crashes. No error or warning is
-printed.
+All random seeds are fixed, every rank sees exactly the same data in every run,
+and `torch.use_deterministic_algorithms(True)` is set. Nevertheless two runs of
+the identical command on the same machine produce different loss curves and
+different final weights. Nothing crashes. No error or warning is printed.
 
 ## What you have
 
 Everything is under `/app`:
 
-- `logs/reference.log` — rank-0 training log with `overlap_comm=false`.
-- `logs/suspect.log` — rank-0 training log with `overlap_comm=true`.
-- `trace/rank0.jsonl` … `trace/rank3.jsonl` — GPU activity trace of the suspect
-  run (the very run that produced `logs/suspect.log`), one file per process.
-  After the wrong results were noticed, the suspect configuration was re-run
-  once on real hardware (4× RTX 2080 Ti) with a recorder attached; this is that
-  recording. The format is described in `trace/README.md`.
+- `logs/run_a.log`, `logs/run_b.log` — rank-0 training logs of two runs of the
+  identical command.
+- `trace/rank0.jsonl` … `trace/rank3.jsonl` — GPU activity trace of run B, one
+  file per rank. Run B was executed on real hardware (4× RTX 2080 Ti) with a
+  recorder attached; run A was executed without it. The files cover training
+  steps 1 to 7; step 0, which also contains one-time start-up work,
+  has been cut off. The format is described in `trace/README.md`.
 - `src/deepspeed/` — the Python source of the DeepSpeed library as installed for
   these runs. `src/train.py` and `src/model.py` are the scripts that were run
   (the lines that attach the recorder have been removed).
@@ -33,11 +30,22 @@ There is no GPU here and the training cannot be re-run.
 ## Your job
 
 1. Find the root cause in the library source.
-2. Point to one pair of GPU operations in the trace that shows the fault
-   actually happening in the recorded run: two `op` records from the same rank
-   whose execution on the GPU went wrong in the way your root cause predicts.
-   It is not enough that the two operations *could* go wrong; the recorded
-   times must show that, in this run, they did.
+2. Work out what it did in the recorded run to **rank 2 in training step
+   4**.
+
+   In every step each rank computes a gradient for each of the model's
+   24 parameter tensors (`blocks.0.weight`, `blocks.0.bias`, …,
+   `blocks.11.weight`, `blocks.11.bias`) and hands it over to
+   be averaged with the gradients of the other ranks. For each of the
+   24 tensors, state what rank 2 actually handed over for that
+   tensor in step 4:
+
+   - an integer `k` — it was the gradient that rank 2 computed in step
+     4 for the tensor of the same kind (weight or bias) of block `k`. If
+     everything went as it should, `k` is the tensor's own block;
+   - `"other"` — it was definitely something else, i.e. not a gradient that
+     rank 2 computed in step 4 for any single tensor;
+   - `"unknown"` — the recorded times do not decide it.
 
 Write your answer to `/app/answer.json`:
 
@@ -46,13 +54,21 @@ Write your answer to `/app/answer.json`:
   "source_file": "path relative to src/, for example deepspeed/runtime/engine.py",
   "function": "name of the function or method that contains the faulty logic",
   "buffer": "name of the attribute that holds the data that gets corrupted",
-  "trace_pair": {"rank": 0, "first_seq": 0, "second_seq": 0},
+  "contributed": {
+    "blocks.0.weight": 0,
+    "blocks.0.bias": "other",
+    "blocks.1.weight": "unknown",
+    "...": "one entry for each of the 24 tensors; the values shown here only illustrate the format"
+  },
   "explanation": "a few sentences; free text, not graded"
 }
 ```
 
-`first_seq` and `second_seq` are the `seq` values of the two `op` records in
-`trace/rank<rank>.jsonl`; their order does not matter.
+## How it is graded
 
 The answer is accepted only if the source location (`source_file`, `function`,
-`buffer`) and the trace pair are all correct.
+`buffer`) is correct and the `contributed` table is correct. For the table,
+every tensor for which the recording gives a definite answer must have exactly
+that answer (an integer or `"other"`). Tensors for which the recording does not
+decide are not graded, whatever you enter for them, but every one of the
+24 tensors must be present with a valid value.

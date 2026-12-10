@@ -6,11 +6,19 @@ The answer is accepted only if all four parts are right:
   source_file  the file with the faulty logic
   function     one of the functions where the fault can reasonably be located
   buffer       the attribute whose contents get corrupted
-  trace_pair   a pair of op records that the gold file lists for that rank
+  contributed  for the rank and step named in the task: what the rank handed
+               over for each parameter tensor. gold.json lists, per tensor,
+                   an integer   the block whose gradient it was
+                   "other"      definitely not a gradient of a single tensor
+                   null         the recording does not decide -> not graded
+               Every graded tensor must be exactly right. Every tensor must be
+               present with a valid value (integer block index, "other" or
+               "unknown").
 
-gold.json is produced by a program from the internal (unstripped) recording of
-the same run; nothing in it is written by hand except the accepted source
-location, which is stated here in the grader.
+gold.json is produced by a program (tracer/contrib.py) from the internal
+(unstripped) recording of the same run; nothing in it is written by hand. The
+only hand-written part of the grading is the accepted source location, which
+is stated here.
 """
 import json
 import os
@@ -65,35 +73,45 @@ def to_int(x):
     raise ValueError(f"not an integer: {x!r}")
 
 
+def norm_value(v, n_blocks):
+    """-> int block index, "other" or "unknown"; ValueError if it is none of these."""
+    if isinstance(v, str) and v.strip().lower() in ("other", "unknown"):
+        return v.strip().lower()
+    k = to_int(v)
+    if not 0 <= k < n_blocks:
+        raise ValueError(f"block index out of range: {k}")
+    return k
+
+
 def grade(answer, gold):
-    res = {"source_file": False, "function": False, "buffer": False, "trace_pair": False, "notes": []}
+    res = {"source_file": False, "function": False, "buffer": False, "contributed": False, "notes": []}
     if not isinstance(answer, dict):
         res["notes"].append("answer is not a JSON object")
         return res
     res["source_file"] = norm_file(answer.get("source_file", "")).endswith(SOURCE_FILE_SUFFIX)
     res["function"] = norm_function(answer.get("function", "")) in ACCEPTED_FUNCTIONS
     res["buffer"] = norm_buffer(answer.get("buffer", "")) == ACCEPTED_BUFFER
-    pair = answer.get("trace_pair")
-    try:
-        rank = str(to_int(pair["rank"]))
-        a, b = to_int(pair["first_seq"]), to_int(pair["second_seq"])
-    except Exception as e:  # missing or malformed
-        res["notes"].append(f"trace_pair malformed: {e}")
+    table = answer.get("contributed")
+    if not isinstance(table, dict):
+        res["notes"].append("contributed is missing or not an object")
         return res
-    g = gold["ranks"].get(rank)
-    if g is None:
-        res["notes"].append(f"no such rank: {rank}")
-        return res
-    key = [min(a, b), max(a, b)]
-    manifested = {tuple(p) for p in g["manifested"]}
-    possible = {tuple(p) for p in g["unordered_not_manifested"]}
-    if tuple(key) in manifested:
-        res["trace_pair"] = True
-    elif tuple(key) in possible:
-        res["notes"].append("these two operations are not ordered, but in this run the recorded times show "
-                            "the later one started after the earlier one finished")
-    else:
-        res["notes"].append("these two records are not a pair of operations that went wrong in this run")
+    expected = gold["expected"]
+    graded = right = 0
+    for name, want in expected.items():
+        if name not in table:
+            res["notes"].append(f"contributed has no entry for {name}")
+            return res
+        try:
+            got = norm_value(table[name], gold["n_blocks"])
+        except Exception as e:
+            res["notes"].append(f"invalid value for {name}: {e}")
+            return res
+        if want is not None:
+            graded += 1
+            right += got == want
+    res["graded_entries"] = graded
+    res["graded_entries_right"] = right
+    res["contributed"] = right == graded
     return res
 
 
@@ -105,7 +123,7 @@ def main():
         print(json.dumps({"accepted": False, "notes": [f"cannot read answer: {e}"]}))
         sys.exit(1)
     res = grade(answer, gold)
-    res["accepted"] = all(res[k] for k in ("source_file", "function", "buffer", "trace_pair"))
+    res["accepted"] = all(res[k] for k in ("source_file", "function", "buffer", "contributed"))
     print(json.dumps(res, indent=1))
     sys.exit(0 if res["accepted"] else 1)
 

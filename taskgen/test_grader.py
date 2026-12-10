@@ -1,10 +1,10 @@
 """Test the grader with answers that must be accepted and answers that must be rejected.
 
-usage: test_grader.py [--task tasks/deepspeed-silent-divergence] [--run runs/final]
+usage: test_grader.py [--task tasks/deepspeed-silent-divergence] [--run runs/v2]
 
-The answers are built from the internal trace of the real run (so that each one
-is wrong, or right, for a known reason) and then graded by running
-tests/grade.py exactly as the verifier does.
+The answers are built from the gold file and from the internal trace of the
+real run (so that each one is wrong, or right, for a known reason) and then
+graded by running tests/grade.py exactly as the verifier does.
 """
 import argparse
 import json
@@ -14,115 +14,128 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tracer"))
+from contrib import analyse, block_of  # noqa: E402
 
 GOOD_SRC = {"source_file": "deepspeed/runtime/zero/stage_1_and_2.py", "function": "average_tensor", "buffer": "ipg_buffer"}
-
-
-def load_internal(run, rank):
-    t = json.load(open(os.path.join(run, "buggy_traced", "trace", f"rank{rank}.trace.json")))
-    return t["records"], {int(k): v for k, v in t["buf_names"].items()}
-
-
-def ipg_of(r, names):
-    """Which ipg buffers (serial numbers) an op touches."""
-    return {b for b, _, _ in r["reads"] + r["writes"] if names.get(b, "").startswith("ipg_buffer")}
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default=os.path.join(ROOT, "tasks", "deepspeed-silent-divergence"))
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "final"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v2"))
     args = ap.parse_args()
     gold = json.load(open(os.path.join(args.task, "tests", "gold.json")))
     grade_py = os.path.join(args.task, "tests", "grade.py")
+    exp = gold["expected"]
+    names = list(exp)
+    own = {n: block_of(n)[0] for n in names}
+    graded = [n for n in names if exp[n] is not None]
+    ungraded = [n for n in names if exp[n] is None]
+    assert graded and ungraded
 
-    # choose the rank with most manifested pairs to draw examples from
-    rank = max(gold["ranks"], key=lambda k: len(gold["ranks"][k]["manifested"]))
-    R, names = load_internal(args.run, int(rank))
-    man = [tuple(p) for p in gold["ranks"][rank]["manifested"]]
-    rest = [tuple(p) for p in gold["ranks"][rank]["unordered_not_manifested"]]
-    allpairs = set(man) | set(rest)
+    def table(fill_ungraded):
+        return {n: (exp[n] if exp[n] is not None else fill_ungraded(n)) for n in names}
 
-    def first_with(name, stream):
-        return next(p for p in man if R[p[0]]["name"] == name and R[p[0]]["stream"] == stream)
+    right = table(lambda n: "unknown")
 
-    p_allreduce = first_with("nccl::all_reduce", 16)
-    p_div = first_with("aten::div_", 20)
-    p_copy = first_with("aten::copy_", 20)
-    other_rank = next(k for k in gold["ranks"] if k != rank and gold["ranks"][k]["manifested"])
-    p_other = tuple(gold["ranks"][other_rank]["manifested"][-1])
-
-    # --- building blocks for wrong answers
-    ops = [r for r in R if r["type"] == "op"]
-    fills = [r for r in ops if r["stream"] == 7 and r["name"] == "aten::copy_" and ipg_of(r, names)]
-    reduces = [r for r in ops if r["stream"] in (16, 20) and ipg_of(r, names)]
-    # W: a fill and the reduction of the SAME bucket (properly ordered by the library)
-    ordered = next((f["seq"], x["seq"]) for f in fills for x in reduces
-                   if x["seq"] > f["seq"] and ipg_of(f, names) == ipg_of(x, names) and
-                   (f["seq"], x["seq"]) not in allpairs and x["seq"] - f["seq"] < 40)
-    # W: reduction on one buffer and a later fill of the OTHER buffer, overlapping in time
-    other_buf = next((x["seq"], f["seq"]) for x in reduces for f in fills
-                     if f["seq"] > x["seq"] and f["step"] == x["step"] and not (ipg_of(f, names) & ipg_of(x, names))
-                     and f["t_start_us"] < x["t_end_us"])
-    # W: two fills of the same buffer from different buckets (same stream)
-    same_stream = next((a["seq"], b["seq"]) for a in fills for b in fills
-                       if b["seq"] > a["seq"] + 10 and ipg_of(a, names) == ipg_of(b, names) and a["step"] == b["step"])
-    # W: two all_reduce calls
-    ar = [r["seq"] for r in ops if r["name"] == "nccl::all_reduce"]
-    non_op = next(r["seq"] for r in R if r["type"] == "event_wait" and r["seq"] > p_allreduce[0])
-    wrong_rank = next(k for k in gold["ranks"]
-                      if k != rank and list(p_allreduce) not in gold["ranks"][k]["manifested"])
-
-    def ans(pair, rank_=rank, **over):
+    def ans(tab, **over):
         a = dict(GOOD_SRC)
-        a["trace_pair"] = {"rank": int(rank_), "first_seq": pair[0], "second_seq": pair[1]}
+        a["contributed"] = tab
         a["explanation"] = "test"
         a.update(over)
         return a
 
+    def changed(n, v):
+        t = dict(right)
+        t[n] = v
+        return t
+
+    # plausible wrong models, computed from the internal trace of the same rank and step
+    t = json.load(open(os.path.join(args.run, "buggy_traced", "trace", f"rank{gold['rank']}.trace.json")))
+    info = analyse(t["records"], t["buf_names"])[gold["step"]]
+    by_seq = {r["seq"]: r for r in t["records"]}
+
+    def fills_only(n):
+        """Wrong model: only later gradient copies count; results written back by other reductions are ignored."""
+        x = info[n]
+        div_start = by_seq[x["div_seq"]]["t_start_us"]
+        fills = [by_seq[q] for q in x["fill_seqs_on_these_bytes"]]
+        if any(f["t_end_us"] > div_start and f["t_start_us"] < x["allreduce_end_us"] for f in fills):
+            return "unknown"
+        before = [f for f in fills if f["t_end_us"] <= div_start]
+        return block_of(max(before, key=lambda f: f["t_end_us"])["fill_param"])[0]
+
+    wrong_fills_only = {n: fills_only(n) for n in names}
+    # the gold table of a different rank for the same step
+    other_rank = next(r for r in range(8) if r != gold["rank"])
+    t2 = json.load(open(os.path.join(args.run, "buggy_traced", "trace", f"rank{other_rank}.trace.json")))
+    info2 = analyse(t2["records"], t2["buf_names"])[gold["step"]]
+    other_table = {
+        n: (block_of(x["source"])[0] if x["state"] in ("own", "replaced") else "other" if x["state"] == "stale" else
+            "unknown") for n, x in info2.items()
+    }
+    a_block, a_other = next(n for n in graded if exp[n] != "other"), next(n for n in graded if exp[n] == "other")
+
     cases = [
         # ---------------- must be accepted
-        ("accept", "all_reduce vs the copy that overwrites its buffer", ans(p_allreduce)),
-        ("accept", "div_ on the reduction stream vs the overwriting copy; fault located at the buffer switch",
-         ans(p_div, function="reduce_independent_p_g_buckets_and_remove_grads")),
-        ("accept", "partition copy on the reduction stream vs the overwriting copy; fault located in reduce_ipg_grads",
-         ans(p_copy, function="reduce_ipg_grads")),
-        ("accept", "pair given in the opposite order", ans((p_allreduce[1], p_allreduce[0]))),
-        ("accept", "a pair from a different rank", ans(p_other, rank_=other_rank)),
-        ("accept", "decorated spellings: absolute path, Class.method(), self.attr[index], numbers as strings", {
+        ("accept", "gold table, 'unknown' for the tensors the recording does not decide", ans(right)),
+        ("accept", "same, but the undecided tensors answered with their own block", ans(table(lambda n: own[n]))),
+        ("accept", "same, but the undecided tensors answered with 'other'", ans(table(lambda n: "other"))),
+        ("accept", "fault located at the buffer switch",
+         ans(right, function="reduce_independent_p_g_buckets_and_remove_grads")),
+        ("accept", "fault located in reduce_ipg_grads", ans(right, function="reduce_ipg_grads")),
+        ("accept", "decorated spellings: absolute path, Class.method(), self.attr[index], numbers as strings, capitals", {
             "source_file": "/app/src/deepspeed/runtime/zero/stage_1_and_2.py",
             "function": "DeepSpeedZeroOptimizer.average_tensor()",
             "buffer": "self.ipg_buffer[self.ipg_index]",
-            "trace_pair": {"rank": str(rank), "first_seq": str(p_div[0]), "second_seq": str(p_div[1])},
+            "contributed": {n: (str(v) if isinstance(v, int) else v.upper()) for n, v in right.items()},
         }),
-        # ---------------- must be rejected
-        ("reject", "not ordered, but in this run the later op started after the earlier finished", ans(rest[0])),
-        ("reject", "a copy and the reduction of the same bucket (ordered by the library)", ans(ordered)),
-        ("reject", "reduction of one buffer and a concurrent copy into the OTHER buffer", ans(other_buf)),
-        ("reject", "two copies into the same buffer on the same stream", ans(same_stream)),
-        ("reject", "two all_reduce calls", ans((ar[3], ar[5]))),
-        ("reject", "right pair numbers but for the wrong rank", ans(p_allreduce, rank_=wrong_rank)),
-        ("reject", "one of the two records is not an op", ans((p_allreduce[0], non_op))),
-        ("reject", "the same op twice", ans((p_allreduce[0], p_allreduce[0]))),
-        ("reject", "right pair, wrong function (allreduce_bucket)", ans(p_allreduce, function="allreduce_bucket")),
-        ("reject", "right pair, wrong function (backward)", ans(p_allreduce, function="backward")),
-        ("reject", "right pair, wrong buffer (grads_in_partition)", ans(p_allreduce, buffer="grads_in_partition")),
-        ("reject", "right pair, wrong file (engine.py)", ans(p_allreduce,
-                                                           source_file="deepspeed/runtime/engine.py")),
-        ("reject", "right pair, wrong file (stage3.py)", ans(p_allreduce,
-                                                            source_file="deepspeed/runtime/zero/stage3.py")),
-        ("reject", "right source, no trace_pair", dict(GOOD_SRC)),
-        ("reject", "rank that does not exist", ans(p_allreduce, rank_=9)),
-        ("reject", "seq out of range", ans((10**7, 10**7 + 1))),
-        ("reject", "trace_pair fields are not numbers", {**GOOD_SRC, "trace_pair": {"rank": "zero", "first_seq": None, "second_seq": []}}),
+        ("accept", "extra keys in the table are ignored", ans({**right, "blocks.99.weight": 3})),
+        # ---------------- must be rejected: wrong table
+        ("reject", "every tensor answered with its own block (nothing went wrong)", ans(dict(own))),
+        ("reject", "wrong model: only later gradient copies considered, written-back results ignored",
+         ans(wrong_fills_only)),
+        ("reject", "gold table with the 'other' tensors answered as their own block",
+         ans({n: (own[n] if exp[n] == "other" else v) for n, v in right.items()})),
+        ("reject", "gold table with the replaced tensors answered as their own block",
+         ans({n: (own[n] if isinstance(exp[n], int) else v) for n, v in right.items()})),
+        ("reject", "every tensor 'unknown'", ans({n: "unknown" for n in names})),
+        ("reject", "every tensor 'other'", ans({n: "other" for n in names})),
+        ("reject", f"the correct table of a different rank (rank {other_rank}) for the same step", ans(other_table)),
+        ("reject", "one graded tensor answered 'unknown'", ans(changed(a_block, "unknown"))),
+        ("reject", "one tensor that must be a block index answered 'other'", ans(changed(a_block, "other"))),
+        ("reject", "one tensor that must be 'other' answered with a block index", ans(changed(a_other, own[a_other]))),
+        ("reject", "one block index off by two", ans(changed(a_block, (exp[a_block] + 2) % gold["n_blocks"]))),
+        # ---------------- must be rejected: malformed table
+        ("reject", "one tensor missing", ans({n: v for n, v in right.items() if n != ungraded[0]})),
+        ("reject", "block index out of range on an ungraded tensor", ans(changed(ungraded[0], 99))),
+        ("reject", "negative block index on an ungraded tensor", ans(changed(ungraded[0], -1))),
+        ("reject", "a value that is not an integer, 'other' or 'unknown'", ans(changed(ungraded[0], 3.5))),
+        ("reject", "a boolean as value", ans(changed(ungraded[0], True))),
+        ("reject", "table given as a list", ans([right[n] for n in names])),
+        ("reject", "right source, no table", dict(GOOD_SRC)),
+        # ---------------- must be rejected: wrong source location with the right table
+        ("reject", "right table, wrong function (allreduce_bucket)", ans(right, function="allreduce_bucket")),
+        ("reject", "right table, wrong function (backward)", ans(right, function="backward")),
+        ("reject", "right table, wrong buffer (grads_in_partition)", ans(right, buffer="grads_in_partition")),
+        ("reject", "right table, wrong file (engine.py)", ans(right, source_file="deepspeed/runtime/engine.py")),
+        ("reject", "right table, wrong file (stage3.py)", ans(right, source_file="deepspeed/runtime/zero/stage3.py")),
+        # ---------------- must be rejected: unreadable
         ("reject", "answer is a JSON list", [1, 2, 3]),
         ("reject", "answer file is not JSON", "the bug is in average_tensor"),
         ("reject", "answer file is empty", ""),
         ("reject", "answer file is missing", None),
     ]
+    # every graded tensor changed on its own, one at a time, must be rejected
+    for n in graded:
+        wrong = own[n] if exp[n] == "other" else "other"
+        cases.append(("reject", None, ans(changed(n, wrong))))
+    # sanity: the wrong models really differ from gold on a graded tensor (otherwise they would be right answers)
+    assert any(wrong_fills_only[n] != exp[n] for n in graded)
+    assert any(other_table[n] != exp[n] for n in graded)
 
-    bad = 0
-    n_acc = n_rej = 0
+    bad = n_acc = n_rej = n_single = 0
     with tempfile.TemporaryDirectory() as tmp:
         for i, (want, desc, answer) in enumerate(cases):
             path = os.path.join(tmp, f"answer_{i}.json")
@@ -136,9 +149,15 @@ def main():
             bad += not ok
             n_acc += want == "accept"
             n_rej += want == "reject"
+            if desc is None:
+                n_single += 1
+                if ok:
+                    continue
+                desc = "a single graded tensor changed"
             print(f"{'ok  ' if ok else 'FAIL'} expected {want:6s} got {got:6s} | {desc}")
             if not ok:
                 print(proc.stdout, proc.stderr)
+    print(f"(plus {n_single} answers with exactly one graded tensor changed, each expected to be rejected)")
     print(f"{n_acc} answers that must be accepted, {n_rej} that must be rejected: "
           f"{'ALL JUDGED CORRECTLY' if not bad else str(bad) + ' MISJUDGED'}")
     sys.exit(1 if bad else 0)

@@ -1,0 +1,49 @@
+#!/bin/bash
+#SBATCH --job-name=ds5545-rec2
+#SBATCH --partition=gpu
+#SBATCH --constraint=rtx_2080ti
+#SBATCH --nodes=1
+#SBATCH --gres=gpu:4
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=48G
+#SBATCH --time=00:30:00
+#SBATCH --output=runs/v2/slurm-%j.out
+
+# Second recording (task version 2): 8 steps.
+#   off_plain / off_traced      baseline, without and with the recorder
+#   buggy_plain                 "run A" of the task (no recorder)
+#   buggy_traced                "run B" of the task: the recording the agent gets
+#   buggy_validate              separate run with recorder AND gradient dumps,
+#                               used only to check the gold method against real numbers
+set -u
+cd "$SLURM_SUBMIT_DIR"
+PY=$PWD/.venv/bin/python
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# deepspeed 0.14.2 runs "nvcc -V" at import time on GPU machines; this is only for that check.
+export CUDA_HOME=$PWD/third_party/cuda_nvcc
+export PYTHONUNBUFFERED=1
+# keep DeepSpeed caches inside this directory
+export TRITON_CACHE_DIR=$PWD/.cache/triton
+OUT=${OUT:-runs/v2}
+STEPS=${STEPS:-8}
+LR=${LR:-8}
+
+echo "host class: $(nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c)"
+
+run() {  # run NAME OVERLAP [extra args]
+  name=$1; overlap=$2; shift 2
+  echo "=== $name (overlap_comm=$overlap $*) ==="
+  $PY -m torch.distributed.run --nproc_per_node=4 repro/train.py --overlap "$overlap" --steps "$STEPS" --lr "$LR" \
+      --out "$OUT/$name" "$@" > "$OUT/$name.stdout" 2>&1
+  echo "exit code $?"
+}
+
+run off_plain 0
+run buggy_plain 1
+run off_traced 0 --trace
+run buggy_traced 1 --trace
+run buggy_validate 1 --trace --validate
+
+echo "=== comparison against off_plain ==="
+$PY repro/compare.py $OUT/off_plain $OUT/buggy_plain $OUT/off_traced $OUT/buggy_traced $OUT/buggy_validate 2>&1 | grep -v "pynvml"
+ls -la $OUT/off_traced/trace $OUT/buggy_traced/trace $OUT/buggy_validate/trace $OUT/buggy_validate/validate
