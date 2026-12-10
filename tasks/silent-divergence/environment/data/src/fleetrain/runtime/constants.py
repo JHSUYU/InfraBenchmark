@@ -1,25 +1,13 @@
-
-
-
-
-
-#############################################
-# Routes
-#############################################
 ROUTE_TRAIN = "train"
 ROUTE_EVAL = "eval"
 ROUTE_PREDICT = "predict"
 ROUTE_ENCODE = "encode"
 
-#############################################
-# Batch size
-#############################################
+
 TRAIN_BATCH_SIZE = "train_batch_size"
 TRAIN_BATCH_SIZE_DEFAULT = None
 
-#############################################
-# Sparse attention
-#############################################
+
 SPARSE_ATTENTION = "sparse_attention"
 SPARSE_DENSE_MODE = "dense"
 SPARSE_FIXED_MODE = "fixed"
@@ -53,9 +41,7 @@ SPARSE_GLOBAL_BLOCK_END_INDICES_DEFAULT = None
 SPARSE_NUM_SLIDING_WINDOW_BLOCKS = "num_sliding_window_blocks"
 SPARSE_NUM_SLIDING_WINDOW_BLOCKS_DEFAULT = 3
 
-#############################################
-# Optimizer and lr scheduler
-#############################################
+
 OPTIMIZER = "optimizer"
 OPTIMIZER_TYPE_DEFAULT = None
 OPTIMIZER_PARAMS = "params"
@@ -67,25 +53,17 @@ SCHEDULER_TYPE_DEFAULT = None
 SCHEDULER_PARAMS = "params"
 MAX_GRAD_NORM = 'max_grad_norm'
 
-#############################################
-# Optimizer and lr scheduler
-#############################################
+
 SHARD_ALLOW_UNTESTED_OPTIMIZER = "shard_allow_untested_optimizer"
 SHARD_ALLOW_UNTESTED_OPTIMIZER_DEFAULT = False
 SHARD_FORCE_FT_CPU_OPTIMIZER = "shard_force_ft_cpu_optimizer"
 SHARD_FORCE_FT_CPU_OPTIMIZER_DEFAULT = True
 
-# Steps
+
 REPORT_EVERY_STEPS = "report_every_steps"
 REPORT_EVERY_STEPS_DEFAULT = 10
 
-#########################################
-# Training micro batch size per GPU
-#########################################
-# Batch size for one training step. This is used when the
-# TRAIN_BATCH_SIZE cannot fit in GPU memory to determine
-# the number of gradient accumulation steps. By default, this
-# is set to None. Users can configure in ft_config.json as below example:
+
 MICRO_BATCH_PER_DEVICE = '''
 MICRO_BATCH_PER_DEVICE is defined in this format:
 "micro_batch_per_device": 1
@@ -93,11 +71,7 @@ MICRO_BATCH_PER_DEVICE is defined in this format:
 MICRO_BATCH_PER_DEVICE = "micro_batch_per_device"
 MICRO_BATCH_PER_DEVICE_DEFAULT = None
 
-#########################################
-# Gradient Accumulation
-#########################################
-# Gradient accumulation feature. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 GRADIENT_ACCUMULATION_FORMAT = '''
 Gradient Accumulation should be of the format:
 "gradient_accumulation_steps": 1
@@ -105,15 +79,11 @@ Gradient Accumulation should be of the format:
 GRADIENT_ACCUMULATION_STEPS = "gradient_accumulation_steps"
 GRADIENT_ACCUMULATION_STEPS_DEFAULT = None
 
-# Fleetrain CSR gradient sparsity
+
 SPARSE_GRADIENTS = "sparse_gradients"
 SPARSE_GRADIENTS_DEFAULT = False
 
-#########################################
-# BFLOAT16 support
-#########################################
-# BFLOAT16 feature. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 BFLOAT16_FORMAT = '''
 BFLOAT16 parameters should be of the format:
 "bf16": {
@@ -121,20 +91,16 @@ BFLOAT16 parameters should be of the format:
 }
 '''
 BFLOAT16 = "bf16"
-BFLOAT16_OLD = "bfloat16"  # keeping for backwards compatibility
+BFLOAT16_OLD = "bfloat16"
 
 BFLOAT16_ENABLED = "enabled"
 BFLOAT16_ENABLED_DEFAULT = False
 
-# BFLOAT16 optimizer immediate gradient update
+
 BFLOAT16_IMMEDIATE_GRAD_UPDATE = "immediate_grad_update"
 BFLOAT16_IMMEDIATE_GRAD_UPDATE_DEFAULT = False
 
-#########################################
-# FP16 support
-#########################################
-# FP16 feature. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 FP16_FORMAT = '''
 FP16 parameters should be of the format:
 "fp16": {
@@ -153,42 +119,37 @@ FP16 = "fp16"
 FP16_ENABLED = "enabled"
 FP16_ENABLED_DEFAULT = False
 
-# FP16 loss scale, zero means using dynamic scaling
+
 FP16_LOSS_SCALE = "loss_scale"
 FP16_LOSS_SCALE_DEFAULT = 0
 
 FP16_AUTO_CAST = "auto_cast"
 FP16_AUTO_CAST_DEFAULT = False
 
-# FP16 initial dynamic scale loss power
+
 FP16_INITIAL_SCALE_POWER = "initial_scale_power"
 FP16_INITIAL_SCALE_POWER_DEFAULT = 16
 
-# FP16 loss scale window
+
 FP16_LOSS_SCALE_WINDOW = "loss_scale_window"
 FP16_LOSS_SCALE_WINDOW_DEFAULT = 1000
 
-# FP16 hysteresis
+
 FP16_HYSTERESIS = "hysteresis"
 FP16_HYSTERESIS_DEFAULT = 2
 
-# FP16 consecutive hysteresis
+
 FP16_CONSECUTIVE_HYSTERESIS = "consecutive_hysteresis"
 FP16_CONSECUTIVE_HYSTERESIS_DEFAULT = False
 
-# FP16 min loss scale
+
 FP16_MIN_LOSS_SCALE = "min_loss_scale"
 FP16_MIN_LOSS_SCALE_DEFAULT = 1
 
-# FP16 master and grads
+
 FP16_MASTER_WEIGHTS_AND_GRADS = "fp16_master_weights_and_grads"
 FP16_MASTER_WEIGHTS_AND_GRADS_DEFAULT = False
 
-#########################################
-# Apex AMP support
-#########################################
-# Use Apex AMP for mixed precision support, all parameters (other than 'enabled') will be passed to
-# amp.initialize(model, optimizer, **amp_params)
 
 AMP_FORMAT = '''
 "amp" {
@@ -202,11 +163,7 @@ AMP = "amp"
 AMP_ENABLED = "enabled"
 AMP_ENABLED_DEFAULT = False
 
-#########################################
-# Gradient clipping
-#########################################
-# Gradient clipping. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 GRADIENT_CLIPPING_FORMAT = '''
 Gradient clipping should be enabled as:
 "gradient_clipping": 1.0
@@ -214,11 +171,7 @@ Gradient clipping should be enabled as:
 GRADIENT_CLIPPING = 'gradient_clipping'
 GRADIENT_CLIPPING_DEFAULT = 0.
 
-#########################################
-# Capture graph for short kernels sequences
-#########################################
-# Graph harvesting. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 GRAPH_HARVESTING_FORMAT = '''
 Graph harvesting should be enabled as:
 "graph_harvesting": true
@@ -226,12 +179,7 @@ Graph harvesting should be enabled as:
 GRAPH_HARVESTING = 'graph_harvesting'
 GRAPH_HARVESTING_DEFAULT = False
 
-#########################################
-# Communication data type
-#########################################
-# Supported types: ['none', 'fp16', 'fp32']
-# By default, this feature is not enabled ('none' value)
-# Users can configure in ft_config.json as below example:
+
 COMMUNICATION_DATA_TYPE_FORMAT = '''
 Communication data type should be set as:
 "communication_data_type": "fp32"
@@ -239,12 +187,7 @@ Communication data type should be set as:
 COMMUNICATION_DATA_TYPE = "communication_data_type"
 COMMUNICATION_DATA_TYPE_DEFAULT = None
 
-###########################################################
-# Gradient communication data type for sequence parallelism
-###########################################################
-# Supported types: ['fp16', 'bf16','fp32']
-# Default value is fp32
-# Users can configure in ft_config.json as below example:
+
 SEQ_PARALLEL_COMMUNICATION_DATA_TYPE_FORMAT = '''
 Optional comm data type for seq paralleism should be set as:
 "seq_parallel_communication_data_type": "fp32"
@@ -252,11 +195,7 @@ Optional comm data type for seq paralleism should be set as:
 SEQ_PARALLEL_COMMUNICATION_DATA_TYPE = "seq_parallel_comm_data_type"
 SEQ_PARALLEL_COMMUNICATION_DATA_TYPE_DEFAULT = "fp32"
 
-#########################################
-# Scale/predivide gradients before allreduce
-#########################################
-# Prescale gradients. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 PRESCALE_GRADIENTS_FORMAT = '''
 Gradient prescaling should be enabled as:
 "prescale_gradients": true
@@ -271,11 +210,7 @@ Gradient predivide factor should be enabled as:
 GRADIENT_PREDIVIDE_FACTOR = "gradient_predivide_factor"
 GRADIENT_PREDIVIDE_FACTOR_DEFAULT = 1.0
 
-#########################################
-# Disable AllGather
-#########################################
-# Disable AllGather. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 DISABLE_ALLGATHER_FORMAT = '''
 Disable AllGather should be enabled as:
 "disable_allgather": true
@@ -283,11 +218,7 @@ Disable AllGather should be enabled as:
 DISABLE_ALLGATHER = "disable_allgather"
 DISABLE_ALLGATHER_DEFAULT = False
 
-#########################################
-# Dump Fleetrain state
-#########################################
-# Dump State. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 DUMP_STATE_FORMAT = '''
 Dump state should be enabled as:
 "dump_state": true
@@ -295,11 +226,7 @@ Dump state should be enabled as:
 DUMP_STATE = 'dump_state'
 DUMP_STATE_DEFAULT = False
 
-#########################################
-# Vocabulary size
-#########################################
-# Vocabulary size.
-# Users can configure in ft_config.json as below example:
+
 VOCABULARY_SIZE_FORMAT = '''
 Vocabulary size can be specified as:
 "vocabulary_size": 1024
@@ -307,11 +234,7 @@ Vocabulary size can be specified as:
 VOCABULARY_SIZE = 'vocabulary_size'
 VOCABULARY_SIZE_DEFAULT = None
 
-#########################################
-# Wall block breakdown
-#########################################
-# Wall clock breakdown. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 TIMING_BREAKDOWN_FORMAT = '''
 Wall block breakdown should be enabled as:
 "timing_breakdown": true
@@ -322,11 +245,7 @@ TIMING_BREAKDOWN_DEFAULT = False
 MEMORY_BREAKDOWN = 'memory_breakdown'
 MEMORY_BREAKDOWN_DEFAULT = False
 
-#########################################
-# Eigenvalue
-#########################################
-# Eigenvalue computation. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 EIGENVALUE_FORMAT = '''
 Tensorboard can be specified as:
 "eigenvalue": {
@@ -339,7 +258,7 @@ Tensorboard can be specified as:
 '''
 EIGENVALUE = "eigenvalue"
 
-# Tensorboard enable signal
+
 EIGENVALUE_ENABLED = "enabled"
 EIGENVALUE_ENABLED_DEFAULT = False
 
@@ -364,12 +283,10 @@ EIGENVALUE_LAYER_NAME_DEFAULT = "bert.encoder.layer"
 EIGENVALUE_LAYER_NUM = "layer_num"
 EIGENVALUE_LAYER_NUM_DEFAULT = 0
 
-#########################################
-# Progressive Layer Drop (PLD)
-#########################################
+
 PROGRESSIVE_LAYER_DROP = "progressive_layer_drop"
 
-# PLD enable signal
+
 PLD_ENABLED = "enabled"
 PLD_ENABLED_DEFAULT = False
 
@@ -380,26 +297,12 @@ PLD_GAMMA = "gamma"
 PLD_GAMMA_DEFAULT = 0.001
 
 
-#########################################
-# Validation modes
-#########################################
 class ValidationMode:
     WARN = "WARN"
     IGNORE = "IGNORE"
     FAIL = "FAIL"
 
 
-#########################################
-# Checkpoint config params
-#########################################
-# "checkpoint": {
-#   tag_validation=["Ignore"|"Warn"|"Fail"]
-#   load_universal=false
-#   use_node_local_storage=false
-#   parallel_write: {
-#     pipeline_stage: [True|False]
-#   }
-# }
 CHECKPOINT = "checkpoint"
 CHECKPOINT_TAG_VALIDATION = "tag_validation"
 CHECKPOINT_TAG_VALIDATION_DEFAULT = ValidationMode.WARN
@@ -415,23 +318,12 @@ CHECKPOINT_PARALLEL_WRITE = "parallel_write"
 CHECKPOINT_PARALLEL_WRITE_PIPELINE_STAGE = "pipeline_stage"
 CHECKPOINT_PARALLEL_WRITE_PIPELINE_STAGE_DEFAULT = False
 
-#########################################
-# Data types config params
-#########################################
-# "data_types": {
-#   grad_accum_dtype=["bf16"|"fp16"|"fp32"]
-#   }
-# }
 
 DATA_TYPES = "data_types"
 GRAD_ACCUM_DTYPE = "grad_accum_dtype"
 GRAD_ACCUM_DTYPE_DEFAULT = None
 
-#########################################
-# Drop the last incomplete Batch
-# #########################################
-# dataloader_drop_last. By default, this feature is not enabled.
-# Users can configure in ft_config.json as below example:
+
 DATALOADER_DROP_LAST_FORMAT = '''
 The last incomplete batch can be dropped by setting:
 "dataloader_drop_last": True
@@ -439,19 +331,13 @@ The last incomplete batch can be dropped by setting:
 DATALOADER_DROP_LAST = "dataloader_drop_last"
 DATALOADER_DROP_LAST_DEFAULT = False
 
-#########################################
-# PIPELINE PARALLELISM
-#########################################
+
 PIPE_REPLICATED = 'ft_pipe_replicated'
 
-#########################################
-# DATA PARALLELISM
-#########################################
+
 DATA_PARALLEL_GROUP = "data_parallel_group"
 GLOBAL_RANK = "global_rank"
 
-#########################################
-# EXPERT-DATA PARALLELISM TOPO Config
-#########################################
+
 USE_DATA_BEFORE_EXPERT_PARALLEL = "use_data_before_expert_parallelism"
 USE_DATA_BEFORE_EXPERT_PARALLEL_DEFAULT = False

@@ -1,12 +1,6 @@
-
-
-
-
-
-# For lazy import with printflock()
 fcntl = None
 
-# for debug purposes map module and param objects to their fully qualified names
+
 module_names = {}
 param_names = {}
 
@@ -19,10 +13,10 @@ def debug_clear_module_and_param_names():
 
 
 def debug_extract_module_and_param_names(model):
-    # extract the fully qualified names as soon as the model is acquired
+
     global module_names
     global param_names
-    # XXX: can probably make a map of param2module and vice-versa
+
     module_names = {module: name for name, module in model.named_modules()}
     param_names = {param: name for name, param in model.named_parameters()}
 
@@ -70,25 +64,8 @@ def debug_param2name_id_shape_status(param):
 
 
 def printflock(*msgs):
-    """
 
-    For printing messages for all concurrent gpus w/o getting interleaved text.
 
-    This is useful when debugging issues where multi-gpus don't sync.
-
-    1. Enable the force debug in say partitioning and shard3 files
-    2. Override the usual versions with ::
-
-        def print_rank_0(message, debug=False, force=False):
-            rank = fleetrain.comm.get_rank()
-            printflock(f"[{rank}] {message}")
-    3. run the program and you get both logs non-interleaved
-
-    But this makes it very difficult to make sense of the output, so the ``log_rank_file`` helper
-    function might be more useful, as it's easier to send each log stream into a separate file and
-    then compare those.
-
-    """
     global fcntl
     if fcntl is None:
         import fcntl
@@ -105,29 +82,8 @@ fh = None
 
 
 def log_rank_file(rank, *msgs):
-    """
-    Print to a log file of the given rank
 
-    This is useful for debugging hanging in sync processes. Here is a possible workflow:
 
-    1. Enable the force debug in say partitioning and shard3 files
-    2. Override the usual versions of print_rank_0 in those files with ::
-
-        def print_rank_0(message, debug=False, force=False):
-            rank = fleetrain.comm.get_rank()
-            log_rank_file(rank, message)
-
-    3. run the program
-    4. fix up the expected differences, e.g. different cuda numbers ::
-
-        perl -pi -e 's|cuda:1|cuda:0|' log_rank_*
-
-    5. now diff and see where names and ids diverge - you will find where the gpus don't do the same
-    work (e.g. when some layers get conditionally skipped on one gpu but not all)
-
-        diff -u log_rank_0.txt log_rank_1.txt | less
-
-    """
     global fh
     if fh is None:
         fh = open(f"log_rank_{rank}.txt", "w")

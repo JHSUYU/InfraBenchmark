@@ -1,26 +1,3 @@
-
-
-
-
-"""
-    Fleetrain Communication Package: fleetrain.comm
-    fleetrain.comm
-        -- import and use fleetrain.ops.comm
-        -- use torch.distributed directly if both this package and torch.distributed use the same NCCL version
-        -- use custom collectives
-            -- can either use torch.dist or ft.ops.comm?
-        Note: the old 1-bit compressed allreduce variants that resided in fleetrain.runtime.comm will be moved here as well.
-    fleetrain.comm API
-        -- must be kept fully compatible (same signatures) as torch.dist API to ensure backward/cross-framework compatibility.
-        -- e.g. if a client code used
-            from fleetrain import comm as dist
-            instead of
-            import torch.distributed as dist
-            The code should work without breaking any of the public torch.distributed functionality
-    Future:
-        -- fleetrain groups API should be brought into ft.comm
-"""
-
 import torch
 import os
 
@@ -37,22 +14,22 @@ from fleetrain.comm.torch import TorchBackend
 from fleetrain import utils
 from datetime import timedelta
 
-# Current fleetrain.comm backend (cdb) global object for simple access by client code
+
 cdb = None
 
-# Create global timer for ops
+
 timers = timer.SynchronizedWallClockTimer()
 timer_summary = {}
 
 comms_logger = CommsLogger()
 
-# Maintain objects of all initialized ft backends and assign them using the API functions in this file
+
 nccl_backend = None
 mpi_backend = None
 ccl_backend = None
 hccl_backend = None
 
-# This should be set here so all rank/size information from the launcher can be propagated
+
 from fleetrain.comm.utils import *
 
 
@@ -97,29 +74,28 @@ def configure(
         comms_logger.debug = debug
 
 
-# Logging wrapper for timing ops
 def timed_op(func):
 
     def log_wrapper(*args, **kwargs):
-        # Add enabled flag so that overhead to each comm op is two if conditions at most
+
         if comms_logger.enabled:
             if ('prof' in kwargs
                     and kwargs['prof']) or comms_logger.prof_all or ('log_name' in kwargs
                                                                      and kwargs['log_name'] in comms_logger.prof_ops):
-                # Need func args for their defaults
+
                 func_args = get_default_args(func)
                 func_args.update(kwargs)
                 msg_size = get_msg_size_from_args(func, *args, **kwargs)
                 log_name = get_debug_log_name(func_args, comms_logger.debug)
                 timers(log_name).start()
-        # Return the op, then stop the op's timer
+
         try:
             return func(*args, **kwargs)
         finally:
             if comms_logger.enabled:
-                # Need to make op blocking for accurate logging
+
                 get_accelerator().synchronize()
-                # If we're using MPI, we can't simply sync the stream
+
                 if cdb.using_mpi:
                     cdb.barrier()
                 if ('prof' in kwargs and kwargs['prof']) or comms_logger.prof_all or (
@@ -127,19 +103,13 @@ def timed_op(func):
                     log_name = get_debug_log_name(func_args, comms_logger.debug)
                     raw_name = func.__name__
                     timers(log_name).stop()
-                    # need temp var since 'elapsed' resets events
+
                     time_elapsed = timers(log_name).elapsed(reset=False)
                     comms_logger.append(raw_name, log_name, time_elapsed, msg_size)
 
     return log_wrapper
 
 
-# For compatibility with torch distributed's init_process_group, we shall retain the signature from PyTorch code.
-# Fleetrain NCCL/MPI backend may not need all these params as we will have our own implementation.
-
-
-
-# UNUSED: Future helper function to initialize FT backends
 def init_fleetrain_backend(ft_backend, timeout, init_method):
     global cdb
     global nccl_backend
@@ -166,7 +136,7 @@ def init_fleetrain_backend(ft_backend, timeout, init_method):
 
 
 def is_initialized():
-    #assert cdb is not None, 'Fleetrain backend not set, please initialize it using init_process_group()'
+
     if cdb is None:
         return False
     else:
@@ -187,11 +157,7 @@ def new_group(ranks):
 
 def is_available() -> bool:
 
-    # Returns ``True`` if the fleetrain comm package is available.
 
-    # TODO: load other ops. Clients including fleetrain itself should use fleetrain.comm to import
-    # any communication related primitives from this package.
-    # use hasattr(fleetrain.csrc.ops, "_comm") or something
     return True
 
 
@@ -456,7 +422,7 @@ def reduce_scatter(output,
 
 
 def has_all_reduce_coalesced():
-    """"""
+
     global cdb
     assert cdb is not None and cdb.is_initialized(
     ), 'Fleetrain backend not set, please initialize it using init_process_group()'
@@ -487,12 +453,10 @@ def all_reduce(tensor,
                prof=False,
                log_name='all_reduce',
                debug=get_caller_func()):
-    #if profile_comm:
-    # context of the timers?
-    # timers.start()
-    # TensorBoard logging for comm calls.?
+
+
     global cdb
-    #print(f'op = {op}, cdb= {cdb.name}')
+
     return cdb.all_reduce(tensor, op, group, async_op)
 
 
@@ -528,15 +492,8 @@ def get_world_group():
 
 
 def get_world_size(group=None) -> int:
-    """
-    Returns the number of processes in the current process group
-    Args:
-        group (ProcessGroup, optional): The process group to work on. If None,
-            the default process group will be used.
-    Returns:
-        The world size of the process group
-        -1, if not part of the group
-    """
+
+
     global cdb
 
     assert cdb is not None and cdb.is_initialized(
@@ -545,19 +502,8 @@ def get_world_size(group=None) -> int:
 
 
 def get_rank(group=None):
-    """
-    Returns the rank of the current process in the provided ``group`` or the
-    default group if none was provided.
-    Rank is a unique identifier assigned to each process within a distributed
-    process group. They are always consecutive integers ranging from 0 to
-    ``world_size``.
-    Args:
-        group (ProcessGroup, optional): The process group to work on. If None,
-            the default process group will be used.
-    Returns:
-        The rank of the process group
-        -1, if not part of the group
-    """
+
+
     global cdb
     assert cdb is not None and cdb.is_initialized(
     ), 'Fleetrain backend not set, please initialize it using init_process_group()'
@@ -565,13 +511,8 @@ def get_rank(group=None):
 
 
 def get_local_rank():
-    """
-        Helper function to get local rank after a backend has been set and initialized
-        Args:
-            None
-        Returns:
-            local rank (= GPU device ID)
-    """
+
+
     global cdb
     assert cdb is not None and cdb.is_initialized(
     ), 'Fleetrain backend not set, please initialize it using init_process_group()'
@@ -600,7 +541,6 @@ def get_all_ranks_from_group(group=None):
     return group_ranks
 
 
-# Main Fleetrain Comms. public API.
 def init_distributed(dist_backend=None,
                      auto_mpi_discovery=True,
                      distributed_port=TORCH_DISTRIBUTED_DEFAULT_PORT,
@@ -611,19 +551,8 @@ def init_distributed(dist_backend=None,
                      config=None,
                      rank=-1,
                      world_size=-1):
-    ''' Initialize dist backend, potentially performing MPI discovery if needed
 
-    Arguments:
-        dist_backend: Optional (str). torch distributed backend, e.g., nccl, mpi, gloo, hccl
-        auto_mpi_discovery Optional (bool). if distributed environment variables are not set, attempt to discover them from MPI
-        distributed_port: Optional (int). torch distributed backend port
-        verbose: Optional (bool). verbose logging
-        timeout: Optional (timedelta). Timeout for operations executed against the process group. Default value equals 30 minutes.
-        init_method: Optional (string). Torch distributed, URL specifying how to initialize the process group. Default is “env://” if no init_method or store is specified.
-        config: Optional (dict). Fleetrain configuration for setting up comms options (e.g. Comms profiling)
-        rank: Optional (int). The current manually specified rank. Some init_method like “tcp://” need the rank and world_size as well (see: (link removed))
-        world_size: Optional (int). Desired world_size for the TCP or Shared file-system initialization.
-    '''
+
     global cdb
 
     configure(fleetrain_config=config)
@@ -636,7 +565,7 @@ def init_distributed(dist_backend=None,
         set_backend()
         utils.logger.info(f'cdb={cdb}')
     if cdb is None and torch.distributed.is_initialized():
-        # The user initialized torch.dist themselves, create cdb and short-circuit
+
         cdb = TorchBackend(dist_backend, timeout, init_method)
         return
 
@@ -645,12 +574,12 @@ def init_distributed(dist_backend=None,
             cdb is not None and cdb.is_initialized() is True
         ), "Distributed backend is not initialized. Please set dist_init_required to True or initialize before calling fleetrain.initialize()"
     else:
-        # Initialize torch distributed if needed
+
         required_env = ["RANK", "WORLD_SIZE", "MASTER_ADDR", "MASTER_PORT", "LOCAL_RANK"]
         if auto_mpi_discovery and not all(map(lambda v: v in os.environ, required_env)):
             if verbose:
                 utils.logger.info("Not using the Fleetrain or dist launchers, attempting to detect MPI environment...")
-            if in_aml() and not in_dlts():
+            if in_managed_cluster() and not in_batch_service():
                 patch_aml_env_for_torch_nccl_backend(verbose=verbose)
             elif in_aws_sm():
                 patch_aws_sm_env_for_torch_nccl_backend(verbose=verbose)
@@ -666,14 +595,13 @@ def init_distributed(dist_backend=None,
                 dist_backend = get_accelerator().communication_backend_name()
             if int(os.getenv('RANK', '0')) == 0:
                 utils.logger.info('Initializing TorchBackend in Fleetrain with backend {}'.format(dist_backend))
-            # Create a torch backend object, initialize torch distributed, and assign to cdb
+
             cdb = TorchBackend(dist_backend, timeout, init_method, rank, world_size)
 
 
 def mpi_discovery(distributed_port=TORCH_DISTRIBUTED_DEFAULT_PORT, verbose=True):
-    '''
-    Discovery MPI environment via mpi4py and map to relevant dist state
-    '''
+
+
     from mpi4py import MPI
     import subprocess
     comm = MPI.COMM_WORLD
@@ -687,7 +615,7 @@ def mpi_discovery(distributed_port=TORCH_DISTRIBUTED_DEFAULT_PORT, verbose=True)
         master_addr = result.decode('utf-8').split()[0]
     master_addr = comm.bcast(master_addr, root=0)
 
-    # Determine local rank by assuming hostnames are unique
+
     proc_name = MPI.Get_processor_name()
     all_procs = comm.allgather(proc_name)
     local_rank = sum([i == proc_name for i in all_procs[:rank]])
@@ -710,26 +638,24 @@ def mpi_discovery(distributed_port=TORCH_DISTRIBUTED_DEFAULT_PORT, verbose=True)
             world_size, cdb.get_world_size())
 
 
-def in_aml():
+def in_managed_cluster():
 
-    return 'AZUREML_EXPERIMENT_ID' in os.environ
+    return 'CLUSTER_ENV' in os.environ
 
 
 def in_aws_sm():
-    # Are we running inside an AWS SageMaker environment?
+
     return 'SM_TRAINING_ENV' in os.environ
 
 
-def in_dlts():
-    # Are we running on a DLTS cluster?
-    return 'DLTS_JOB_ID' in os.environ
+def in_batch_service():
+
+    return 'CLUSTER_JOB_ID' in os.environ
 
 
 def patch_aml_env_for_torch_nccl_backend(master_port=6105, verbose=True):
-    """Helper routine to get and set environment variables.
-    This is adapted from Azure ML's documentation available from:
 
-    """
+
     os.environ["RANK"] = os.environ["OMPI_COMM_WORLD_RANK"]
     os.environ["WORLD_SIZE"] = os.environ["OMPI_COMM_WORLD_SIZE"]
     single_node = int(os.environ["OMPI_COMM_WORLD_LOCAL_SIZE"]) == int(os.environ["WORLD_SIZE"])
@@ -737,7 +663,7 @@ def patch_aml_env_for_torch_nccl_backend(master_port=6105, verbose=True):
     if not single_node:
         master_node_params = os.environ["AZ_BATCH_MASTER_NODE"].split(":")
         os.environ["MASTER_ADDR"] = master_node_params[0]
-        # Do not overwrite master port with that defined in AZ_BATCH_MASTER_NODE
+
         if "MASTER_PORT" not in os.environ:
             os.environ["MASTER_PORT"] = str(master_port)
     else:
@@ -752,14 +678,14 @@ def patch_aml_env_for_torch_nccl_backend(master_port=6105, verbose=True):
 
     if verbose:
         utils.logger.info(
-            "Discovered AzureML settings of world_rank={}, local_rank={}, world_size={}, master_addr={}, master_port={}"
+            "Discovered cluster settings of world_rank={}, local_rank={}, world_size={}, master_addr={}, master_port={}"
             .format(os.environ['RANK'], os.environ['LOCAL_RANK'], os.environ['WORLD_SIZE'], os.environ['MASTER_ADDR'],
                     os.environ['MASTER_PORT']))
 
 
 def patch_aws_sm_env_for_torch_nccl_backend(verbose=True):
-    """Helper routine to get and set environment variables when running inside an AWS SageMaker environment.
-    """
+
+
     os.environ["RANK"] = os.environ["OMPI_COMM_WORLD_RANK"]
     os.environ['LOCAL_RANK'] = os.environ["OMPI_COMM_WORLD_LOCAL_RANK"]
     os.environ["WORLD_SIZE"] = os.environ["OMPI_COMM_WORLD_SIZE"]

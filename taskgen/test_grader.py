@@ -40,25 +40,37 @@ def main():
     assert seen == ["logs", "questions.json", "src", "trace"], f"unexpected files in the agent's data folder: {seen}"
     gold = json.load(open(os.path.join(args.task, "tests", "gold.json")))
     questions = json.load(open(os.path.join(data, "questions.json")))
-    strip = lambda qs: [{k: v for k, v in q.items() if k != "accepted"} for q in qs]  # noqa: E731
+    strip = lambda qs: [{k: v for k, v in q.items() if k in ("rank", "step", "tensor")} for q in qs]  # noqa: E731
     assert strip(gold["handed_over"]) == questions["handed_over"] and strip(gold["applied"]) == questions["applied"]
     grade_py = os.path.join(args.task, "tests", "grade.py")
     grader = load(grade_py, "grade")
+    VALUES = grader.VALUES
     os.environ["APP_DIR"] = data
     solve = load(os.path.join(args.task, "solution", "solve.py"), "solve")
     src = gold["source"]
     good_src = {"source_file": src["source_file_suffix"], "function": src["functions"][0], "buffer": src["buffer"]}
     steps = gold["complete_steps"]
     ranks = sorted({q["rank"] for q in gold["handed_over"]})
-    flip = {"intact": "corrupted", "corrupted": "intact", "correct": "wrong", "wrong": "correct"}
-    n_graded = sum(len(q["accepted"]) == 1 for kind in ("handed_over", "applied") for q in gold[kind])
+    flip = {"intact": "corrupted", "corrupted": "intact", "correct": "wrong", "wrong": "correct",
+            "not_recorded": "unknown"}
+    n_graded = sum(q["graded"] for kind in ("handed_over", "applied") for q in gold[kind])
+    KEYS = ("rank", "step", "tensor")
 
-    def entries(kind, value):
-        """one answer entry per question; value(question) -> the value to give"""
-        return [dict({k: v for k, v in q.items() if k != "accepted"}, value=value(q)) for q in gold[kind]]
+    def entries(kind, answer_of):
+        """one answer entry per question; answer_of(question) -> the value, or a dict of fields"""
+        out = []
+        for q in gold[kind]:
+            a = answer_of(q)
+            out.append(dict({k: q[k] for k in KEYS if k in q}, **(a if isinstance(a, dict) else {"value": a})))
+        return out
+
+    def right_answer(q, fallback):
+        if not q["graded"]:
+            return fallback
+        return dict(value=q["accepted"][0], **({"bad_ranks": q["bad_ranks"]} if "bad_ranks" in q else {}))
 
     def right(kind, fallback="unknown"):
-        return entries(kind, lambda q: q["accepted"][0] if len(q["accepted"]) == 1 else fallback)
+        return entries(kind, lambda q: right_answer(q, fallback))
 
     def ans(h=None, a=None, **over):
         out = dict(good_src)
@@ -67,15 +79,28 @@ def main():
         out.update(over)
         return out
 
-    def from_tables(h, a, rank_of=lambda r: r, step_of=lambda s: s):
-        """answer lists read out of full tables h[rank][step][tensor], a[step][tensor]"""
-        return (entries("handed_over", lambda q: h[rank_of(q["rank"])][step_of(q["step"])][q["tensor"]]),
-                entries("applied", lambda q: a[step_of(q["step"])][q["tensor"]]))
+    def from_tables(h, a, rank_of=lambda r: r, step_of=lambda s: s, complete=steps):
+        """answer lists read out of full tables h[rank][step][tensor], a[step][tensor], the way the reference
+        solution does it"""
+        def applied_answer(q):
+            if q["step"] not in complete:
+                return "not_recorded"
+            s, n = step_of(q["step"]), q["tensor"]
+            if a[s][n] != "wrong":
+                return a[s][n]
+            return {"value": "wrong", "bad_ranks": [r for r in ranks if h[rank_of(r)][s][n] == "corrupted"]}
+
+        return (entries("handed_over", lambda q: h[rank_of(q["rank"])][step_of(q["step"])][q["tensor"]]
+                        if q["step"] in complete else "not_recorded"), entries("applied", applied_answer))
+
+    def is_right(x, q):
+        return not q["graded"] or (x["value"] in q["accepted"] and
+                                   ("bad_ranks" not in q or sorted(x.get("bad_ranks", [])) == q["bad_ranks"]))
 
     def wrong_somewhere(h, a):
         """the lists really differ from gold on a graded entry (otherwise they would be a right answer)"""
-        return (any(x["value"] not in q["accepted"] for x, q in zip(h, gold["handed_over"])) or
-                any(x["value"] not in q["accepted"] for x, q in zip(a, gold["applied"])))
+        return (not all(is_right(x, q) for x, q in zip(h, gold["handed_over"])) or
+                not all(is_right(x, q) for x, q in zip(a, gold["applied"])))
 
     # ---- full tables: the reference solution, and wrong but plausible models
     full_h, full_a = solve.solve()
@@ -93,18 +118,24 @@ def main():
             d = classify_replay(reps[s])
             copies_only[r][s] = {n: ("corrupted" if d[n]["other_gradient"] else "unknown" if d[n]["unknown"] else
                                      "intact") for n in d}
-    copies_only = from_tables(copies_only, full_a)[0]
+    copies_only = from_tables(copies_only, full_a)
     # (3) the steps counted wrongly: every step answered with the tables of the next / the previous step
     later = from_tables(full_h, full_a, step_of=lambda s: steps[(steps.index(s) + 1) % len(steps)])
     earlier = from_tables(full_h, full_a, step_of=lambda s: steps[(steps.index(s) - 1) % len(steps)])
     # (4) ranks mixed up
     rotated = from_tables(full_h, full_a, rank_of=lambda r: ranks[(ranks.index(r) + 1) % len(ranks)])
-    # (5) "applied" derived from the asked handed_over entries is not possible (other ranks are not asked);
-    #     from the full tables: wrong iff some rank handed over something corrupted
-    naive_a = entries("applied", lambda q: (
-        "wrong" if any(full_h[r][q["step"]][q["tensor"]] == "corrupted" for r in ranks) else
-        "unknown" if any(full_h[r][q["step"]][q["tensor"]] == "unknown" for r in ranks) else "correct"))
-    naive_is_enough = not wrong_somewhere(right("handed_over"), naive_a)
+    # (5) the step that is only partly in the trace taken for a complete one (answered like the step after it)
+    all_steps = gold["all_steps"]
+    partial = max(s for s in all_steps if s not in steps)
+    partly = from_tables(full_h, full_a, step_of=lambda s: steps[0] if s == partial else s, complete=steps + [partial])
+    # (6) the right tables, but the set of ranks at fault is not worked out
+    def with_sets(make):
+        return [dict(x, bad_ranks=make(x)) if x["value"] == "wrong" else x for x in right("applied")]
+    all_ranks_bad = with_sets(lambda x: list(ranks))
+    usual_ranks_bad = with_sets(lambda x: [1, 2, 3])
+    no_sets = [{k: v for k, v in x.items() if k != "bad_ranks"} for x in right("applied")]
+    naive_is_enough = all(("wrong" in q["accepted"]) == any(full_h[r][q["step"]][q["tensor"]] == "corrupted" for r in ranks)
+                          for q in gold["applied"] if q["graded"] and q["step"] in steps)
 
     def changed(lst, i, **kv):
         lst = copy.deepcopy(lst)
@@ -115,47 +146,57 @@ def main():
         return lst
 
     rh, ra = right("handed_over"), right("applied")
-    gi_h = next(i for i, q in enumerate(gold["handed_over"]) if len(q["accepted"]) == 1)
-    gi_a = next(i for i, q in enumerate(gold["applied"]) if len(q["accepted"]) == 1)
+    gi_h = next(i for i, q in enumerate(gold["handed_over"]) if q["graded"] and q["step"] in steps)
+    gi_a = next(i for i, q in enumerate(gold["applied"]) if q["graded"] and q["accepted"] == ["correct"])
     cases = [
         # ---------------- must be accepted
         ("accept", "gold values, 'unknown' where the recording does not decide", ans()),
         ("accept", "undecided entries answered 'intact' / 'correct'", ans(right("handed_over", "intact"),
                                                                            right("applied", "correct"))),
-        ("accept", "undecided entries answered 'corrupted' / 'wrong'", ans(right("handed_over", "corrupted"),
-                                                                            right("applied", "wrong"))),
+        ("accept", "undecided entries answered 'corrupted' / 'wrong' (without bad_ranks)",
+         ans(right("handed_over", "corrupted"), right("applied", "wrong"))),
         ("accept", "fault located in the second accepted function", ans(function=src["functions"][1])),
         ("accept", "fault located in the third accepted function", ans(function=src["functions"][2])),
         ("accept", "decorated spellings: absolute path, Class.method(), self.attr[index], capitals, numbers as strings",
          {"source_file": "/app/src/" + src["source_file_suffix"], "function": "SomeClass." + src["functions"][0] + "()",
           "buffer": "self." + src["buffer"] + "[self.index]",
           "handed_over": [dict(x, rank=str(x["rank"]), step=f" {x['step']} ", value=x["value"].upper()) for x in rh],
-          "applied": [dict(x, step=str(x["step"])) for x in ra]}),
-        ("accept", "extra entries that were not asked, a repeated entry with the same value, other order",
-         ans(rh[::-1] + [rh[0], {"rank": 0, "step": 1, "tensor": "pos", "value": "corrupted"}],
-             ra + [{"step": 0, "tensor": "blocks.9.x", "value": "wrong"}])),
+          "applied": [dict(x, step=str(x["step"]), **({"bad_ranks": [str(r) for r in x["bad_ranks"]][::-1]}
+                                                       if "bad_ranks" in x else {})) for x in ra]}),
+        ("accept", "extra entries that were not asked, a repeated entry with the same content, other order, "
+                   "empty bad_ranks on entries that are not 'wrong'",
+         ans(rh[::-1] + [rh[0], {"rank": 0, "step": 1, "tensor": "nothing", "value": "corrupted"}],
+             [dict(x, bad_ranks=[]) if x["value"] != "wrong" else x for x in ra] +
+             [{"step": 0, "tensor": "blocks.9.x", "value": "wrong"}])),
         # ---------------- must be rejected: wrong values
         ("reject", "everything 'intact' / 'correct' (nothing went wrong)",
          ans(entries("handed_over", lambda q: "intact"), entries("applied", lambda q: "correct"))),
-        ("reject", "everything 'corrupted' / 'wrong'",
-         ans(entries("handed_over", lambda q: "corrupted"), entries("applied", lambda q: "wrong"))),
+        ("reject", "everything 'corrupted' / 'wrong' with all ranks at fault",
+         ans(entries("handed_over", lambda q: "corrupted"),
+             entries("applied", lambda q: {"value": "wrong", "bad_ranks": list(ranks)}))),
         ("reject", "everything 'unknown'",
          ans(entries("handed_over", lambda q: "unknown"), entries("applied", lambda q: "unknown"))),
-        ("reject", "right handed_over, everything in applied 'wrong'", ans(a=entries("applied", lambda q: "wrong"))),
-        ("reject", "right applied, everything in handed_over 'corrupted'",
-         ans(h=entries("handed_over", lambda q: "corrupted"))),
+        ("reject", "everything 'not_recorded'",
+         ans(entries("handed_over", lambda q: "not_recorded"), entries("applied", lambda q: "not_recorded"))),
+        ("reject", "right, except that the steps outside the trace are answered 'unknown'",
+         ans([dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in rh],
+             [dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in ra])),
+        ("reject", "the step that is only partly in the trace taken for a complete one", ans(*partly)),
+        ("reject", "right values, but no bad_ranks", ans(a=no_sets)),
+        ("reject", "right values, bad_ranks always all four ranks", ans(a=all_ranks_bad)),
+        ("reject", "right values, bad_ranks always [1, 2, 3] (the most frequent set)", ans(a=usual_ranks_bad)),
         ("reject", "wrong model: one gradient buffer instead of two alternating ones", ans(*one_buffer)),
-        ("reject", "wrong model: only gradients copied over each other count (handed_over)", ans(h=copies_only)),
+        ("reject", "wrong model: only gradients copied over each other count", ans(*copies_only)),
         ("reject", "every step answered with the values of the next step", ans(*later)),
         ("reject", "every step answered with the values of the previous step", ans(*earlier)),
-        ("reject", "ranks mixed up (rotated)", ans(h=rotated[0])),
+        ("reject", "ranks mixed up (rotated)", ans(*rotated)),
         ("reject", "gold values inverted", ans([dict(x, value=flip.get(x["value"], x["value"])) for x in rh],
                                                 [dict(x, value=flip.get(x["value"], x["value"])) for x in ra])),
         # ---------------- must be rejected: malformed
         ("reject", "one asked handed_over entry missing", ans(h=changed(rh, gi_h))),
         ("reject", "one asked applied entry missing", ans(a=changed(ra, gi_a))),
         ("reject", "an undecided entry missing", ans(h=changed(rh, next(
-            i for i, q in enumerate(gold["handed_over"]) if len(q["accepted"]) == 3)))),
+            i for i, q in enumerate(gold["handed_over"]) if not q["graded"])))),
         ("reject", "one entry given twice with different values",
          ans(h=rh + [dict(rh[gi_h], value=flip[rh[gi_h]["value"]])])),
         ("reject", "a handed_over value from the other table's vocabulary", ans(h=changed(rh, gi_h, value="wrong"))),
@@ -180,21 +221,24 @@ def main():
         ("reject", "answer file is empty", ""),
         ("reject", "answer file is missing", None),
     ]
-    for label, (h, a) in (("one buffer", one_buffer), ("copies only", (copies_only, ra)), ("next step", later),
-                          ("previous step", earlier), ("ranks rotated", (rotated[0], ra))):
+    models = (("one buffer", one_buffer), ("copies only", copies_only), ("next step", later),
+              ("previous step", earlier), ("ranks rotated", rotated), ("partial step taken as complete", partly),
+              ("no bad_ranks", (rh, no_sets)), ("all ranks bad", (rh, all_ranks_bad)),
+              ("ranks 1-3 bad", (rh, usual_ranks_bad)))
+    for label, (h, a) in models:
         assert wrong_somewhere(h, a), f"the wrong answer '{label}' happens to be right on every graded entry"
-    print("applied == 'wrong iff some rank handed over something corrupted' on every asked graded entry:",
-          naive_is_enough)
+    print("applied is 'wrong' exactly when some rank handed over something corrupted, on every asked graded entry:",
+          naive_is_enough, "(the exact set of those ranks is asked as well)")
 
     def n_right(h, a):
         res = grader.grade(ans(h, a), gold)
         return (res["handed_over_graded_entries_right"] or 0) + (res["applied_graded_entries_right"] or 0)
 
-    print(f"graded entries: {n_graded}. Right by chance-like answers: all intact/correct "
+    print(f"graded entries: {n_graded}. Right on them: all intact/correct "
           f"{n_right(entries('handed_over', lambda q: 'intact'), entries('applied', lambda q: 'correct'))}, "
-          f"all corrupted/wrong {n_right(entries('handed_over', lambda q: 'corrupted'), entries('applied', lambda q: 'wrong'))}; "
-          f"wrong models: one buffer {n_right(*one_buffer)}, copies only {n_right(copies_only, ra)}, "
-          f"next step {n_right(*later)}, previous step {n_right(*earlier)}, ranks rotated {n_right(rotated[0], ra)}")
+          f"all corrupted/wrong(all ranks) "
+          f"{n_right(entries('handed_over', lambda q: 'corrupted'), entries('applied', lambda q: {'value': 'wrong', 'bad_ranks': list(ranks)}))}; "
+          + ", ".join(f"{label} {n_right(h, a)}" for label, (h, a) in models))
 
     bad = n_acc = n_rej = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -223,11 +267,20 @@ def main():
     n_single = n_single_bad = 0
     for kind, base in (("handed_over", rh), ("applied", ra)):
         for i, q in enumerate(gold[kind]):
-            if len(q["accepted"]) == 1:
-                for w in (flip[q["accepted"][0]], "unknown"):
+            if not q["graded"]:
+                continue
+            for w in VALUES[kind]:
+                if w not in q["accepted"]:  # every other allowed value
                     n_single += 1
-                    n_single_bad += accepted(ans(**{kind[0]: changed(base, i, value=w)}))
-    print(f"answers with exactly one graded entry changed (to the opposite value, or to 'unknown'): {n_single}, "
+                    n_single_bad += accepted(ans(**{kind[0]: changed(base, i, value=w, bad_ranks=q.get("bad_ranks", []))}))
+            if "bad_ranks" in q:  # the right value with another set of ranks
+                b = q["bad_ranks"]
+                for other in (b[1:], b[:-1], sorted(set(b) | {next(r for r in ranks if r not in b)}) if len(b) < len(ranks)
+                              else b[:1], [r for r in ranks if r not in b]):
+                    if other != b:
+                        n_single += 1
+                        n_single_bad += accepted(ans(**{kind[0]: changed(base, i, bad_ranks=other)}))
+    print(f"answers with exactly one graded entry changed (another allowed value, or another set of ranks): {n_single}, "
           f"wrongly accepted: {n_single_bad}")
     bad += n_single_bad
     assert sorted(os.listdir(data)) == seen, "the test left a file in the agent's data folder"

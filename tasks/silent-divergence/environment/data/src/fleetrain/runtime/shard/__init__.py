@@ -1,8 +1,3 @@
-
-
-
-
-
 from .param_slicing import ShardParamType
 from .param_slicing import ShardParamStatus
 from .param_slicing import Init
@@ -12,4 +7,4 @@ from .param_slicing import register_external_parameter
 from .tiling import TiledLinear
 from .tiling import TiledLinearReturnBias
 
-from .mics import MiCS_Init
+from .grouped import GroupedShardInit

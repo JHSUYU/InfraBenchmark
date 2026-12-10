@@ -1,8 +1,3 @@
-
-
-
-
-
 import sys
 from typing import Optional
 from enum import Enum
@@ -11,15 +6,14 @@ from fleetrain.runtime.config_utils import get_scalar_param, pp_int, FleetrainCo
 from fleetrain.utils import logger
 from .offload_config import FleetrainShardOffloadParamConfig, FleetrainShardOffloadOptimizerConfig, OffloadDeviceEnum
 
-# Shard optimization. By default, this optimization is not enabled.
-# Users have to configure the desired optimization (0 means disabled) in params.json as below example:
+
 SHARD_FORMAT = """
 Shard optimization should be enabled as:
 "session_params": {
   "shard_optimization": {
     "stage": [0|1|2],
-    "stage3_max_live_parameters" : 1000000000,
-    "stage3_max_reuse_distance" : 1000000000,
+    "ondemand_max_live_parameters" : 1000000000,
+    "ondemand_max_reuse_distance" : 1000000000,
     "gather_slices": [true|false],
     "merge_dest_ranks_per_chunk": [true|false],
     "gather_chunk_numel": 500000000,
@@ -36,7 +30,7 @@ Shard optimization should be enabled as:
     "offload_optimizer": {...},
     "ignore_unused_parameters": [true|false],
     "interleaved_gradients": [true|false],
-    "shard_hpz_partition_size": 1,
+    "shard_tier_partition_size": 1,
     "shard_quantized_weights": [true|false],
     "shard_quantized_nontrainable_weights": [true|false],
     "shard_quantized_gradients": [true|false],
@@ -71,7 +65,7 @@ def get_shard_config(param_dict):
 
 
 class ShardStageEnum(int, Enum):
-    """ Enum class for possible shard stages """
+
     disabled = 0
     optimizer_states = 1
     gradients = 2
@@ -80,9 +74,7 @@ class ShardStageEnum(int, Enum):
 
 
 class FleetrainShardConfig(FleetrainConfigModel):
-    """
-    Sets parameters for Shard optimizations.
-    """
+
 
     stage: ShardStageEnum = 0
     """
@@ -127,7 +119,7 @@ class FleetrainShardConfig(FleetrainConfigModel):
     the allgather for large model sizes
     """
 
-    async_grad_sync: bool = None  # None for dynamic default value (see validator `async_grad_sync_valid` below)
+    async_grad_sync: bool = None
     """
     Attempts to overlap the reduction of the gradients with backward computation
     """
@@ -164,7 +156,7 @@ class FleetrainShardConfig(FleetrainConfigModel):
     sub_group_size: int = Field(pp_int(1e9), ge=0)
     """
     Tile size for parameter processing to fit massive models (with trillions of
-    parameters). Used by Shard3-Offload and Shard-Infinity
+    parameters). Used by host-memory mode and disk mode
     """
 
     cpu_offload_param: bool = Field(
@@ -191,13 +183,13 @@ class FleetrainShardConfig(FleetrainConfigModel):
     )
     """ Deprecated, please use ``offload_optimizer`` """
 
-    prefetch_bucket_size: int = Field(pp_int(5e7), ge=0, alias="stage3_prefetch_bucket_size")
+    prefetch_bucket_size: int = Field(pp_int(5e7), ge=0, alias="ondemand_prefetch_bucket_size")
     """
     Maximum number of parameter elements to fetch ahead of use. Used by Shard3,
-    Shard3-Offload, Shard-Infinity, and Shard-Inference.
+    host-memory mode, disk mode, and Shard-Inference.
     """
 
-    param_persistence_threshold: int = Field(pp_int(1e5), ge=0, alias="stage3_param_persistence_threshold")
+    param_persistence_threshold: int = Field(pp_int(1e5), ge=0, alias="ondemand_param_persistence_threshold")
     """
     Do not partition parameters smaller than this threshold. Smaller values use
     less memory, but can greatly increase communication (especially
@@ -206,27 +198,27 @@ class FleetrainShardConfig(FleetrainConfigModel):
 
     model_persistence_threshold: int = Field(pp_int(sys.maxsize, "sys.maxsize"),
                                              ge=0,
-                                             alias="stage3_model_persistence_threshold")
+                                             alias="ondemand_model_persistence_threshold")
     """
     Maximum number of parameter elements that can be persisted in GPU and not
     partitioned. This imposes an upper bound on the number of unpartitioned
     parameters resulting from param_persistence_threshold setting. Used by
-    Shard3-Offload, Shard-Infinity and Shard-Inference.
+    host-memory mode, disk mode and Shard-Inference.
     """
 
-    max_live_parameters: int = Field(pp_int(1e9), ge=0, alias="stage3_max_live_parameters")
+    max_live_parameters: int = Field(pp_int(1e9), ge=0, alias="ondemand_max_live_parameters")
     """
     The maximum number of parameters resident per GPU before releasing. Smaller
     values use less memory, but perform more communication.
     """
 
-    max_reuse_distance: int = Field(pp_int(1e9), ge=0, alias="stage3_max_reuse_distance")
+    max_reuse_distance: int = Field(pp_int(1e9), ge=0, alias="ondemand_max_reuse_distance")
     """
     Do not release a parameter if it will be reused within this threshold of
     parameters. Smaller values use less memory, but perform more communication.
     """
 
-    gather_16bit_weights_on_model_save: bool = Field(False, alias="stage3_gather_16bit_weights_on_model_save")
+    gather_16bit_weights_on_model_save: bool = Field(False, alias="ondemand_gather_16bit_weights_on_model_save")
     """
     Consolidate the weights before saving the model by ``save_16bit_model()``.
     Since the weights are partitioned across GPUs, they aren’t part of
@@ -234,7 +226,7 @@ class FleetrainShardConfig(FleetrainConfigModel):
     this option is enabled and then saves the fp16 model weights.
     """
 
-    stage3_gather_fp16_weights_on_model_save: bool = Field(False,
+    ondemand_gather_fp16_weights_on_model_save: bool = Field(False,
                                                            deprecated=True,
                                                            new_param="gather_16bit_weights_on_model_save")
     """ Deprecated, please use ``gather_16bit_weights_on_model_save`` """
@@ -261,7 +253,7 @@ class FleetrainShardConfig(FleetrainConfigModel):
     Performance benefit grows with gradient accumulation steps (more copying
     between optimizer steps) or GPU count (increased parallelism).
     """
-    shard_hpz_partition_size: int = Field(1, ge=0)
+    shard_tier_partition_size: int = Field(1, ge=0)
     """
     Number of ranks in shard parameters partitioning secondary group
     """
@@ -283,9 +275,9 @@ class FleetrainShardConfig(FleetrainConfigModel):
     for efficient all_2_all_reduce comm
     """
 
-    mics_shard_size: int = Field(-1, new_param="mics_shard_size")
+    grouped_shard_size: int = Field(-1, new_param="grouped_shard_size")
 
-    mics_hierarchical_params_gather: bool = False
+    grouped_hierarchical_params_gather: bool = False
 
     memory_efficient_linear: bool = True
     """
@@ -301,7 +293,7 @@ class FleetrainShardConfig(FleetrainConfigModel):
     Override nn.Module apply function, for Stage 3.
     """
 
-    # Validators
+
     @validator("async_grad_sync")
     def async_grad_sync_valid(cls, field_value, values):
         if field_value is None:

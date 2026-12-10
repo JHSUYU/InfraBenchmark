@@ -499,12 +499,22 @@ def main():
         return
     questions = json.load(open(os.path.join(APP, "questions.json")))
     counts = collections.Counter(v for t in applied.values() for v in t.values())
+    answers_applied = []
+    for q in questions["applied"]:
+        if q["step"] not in applied:  # not completely contained in the trace of every rank
+            answers_applied.append(dict(q, value="not_recorded"))
+            continue
+        e = dict(q, value=applied[q["step"]][q["tensor"]])
+        if e["value"] == "wrong":
+            e["bad_ranks"] = [r for r in sorted(handed) if handed[r][q["step"]][q["tensor"]] == "corrupted"]
+        answers_applied.append(e)
     answer = {
         "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
         "function": "sync_flat_grads",
         "buffer": "grad_queue_buffers",
-        "handed_over": [dict(q, value=handed[q["rank"]][q["step"]][q["tensor"]]) for q in questions["handed_over"]],
-        "applied": [dict(q, value=applied[q["step"]][q["tensor"]]) for q in questions["applied"]],
+        "handed_over": [dict(q, value=handed[q["rank"]][q["step"]][q["tensor"]] if q["step"] in applied else
+                             "not_recorded") for q in questions["handed_over"]],
+        "applied": answers_applied,
         "explanation":
         ("With async_grad_sync the optimizer alternates between two gradient buffers (grad_queue_buffers[0], grad_queue_buffers[1]). "
          "sync_flat_grads() makes the reduction stream wait for the compute stream, but the compute stream never "

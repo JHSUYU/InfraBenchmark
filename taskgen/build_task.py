@@ -26,8 +26,10 @@ training step that is completely in the given trace:
     handed_over  per rank, step, tensor: "intact" | "corrupted" | "unknown"
     applied      per step, tensor:       "correct" | "wrong"    | "unknown"
 The task asks only for a short list of these entries (environment/data/questions.json, chosen by
-choose_questions(): N_GRADED graded ones, half of each value, from every rank and every complete step, plus a
-few that the recording does not decide). An entry is graded only if
+choose_questions(): 50 graded ones from every rank and every complete step, plus a few that the recording does
+not decide). For a "wrong" applied entry the answer must also name the exact set of ranks that handed over
+something corrupted. Entries of steps that are not completely in the trace are mixed in (expected answer
+"not_recorded"), so that the list does not tell which steps are complete. An entry is graded only if
   (1) it gets the same definite state when two unordered operations are called "simultaneous" within
       0, 50 and 500 microseconds (so it does not depend on where exactly one draws that line), and
   (2) it does not depend on which of a module's two parameters gets its gradient first, as far as the
@@ -37,7 +39,9 @@ Last step of the build: the reference solution, which reads only what the agent 
 three gaps and compared with tracer/replay.py entry by entry.
 """
 import argparse
+import ast
 import importlib.util
+import io
 import itertools
 import json
 import os
@@ -46,6 +50,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
@@ -57,10 +62,13 @@ STATIC = os.path.join(ROOT, "taskgen", "static")
 CUT_STEP = 1  # the given trace starts inside this training step
 CUT_AFTER_HANDOFF = (5, 17, 11, 24)  # per rank: the file starts right after this bucket hand-off of CUT_STEP
 GAPS_US = (0.0, 50.0, 500.0)
-# The questions: per rank PER_RANK graded handed_over entries of each of the two definite values and
-# UNDECIDED_PER_RANK undecided ones; APPLIED_EACH graded applied entries of each value and
-# APPLIED_UNDECIDED undecided ones.  4 * 2 * 5 + 2 * 5 = 50 graded entries.
-PER_RANK, UNDECIDED_PER_RANK, APPLIED_EACH, APPLIED_UNDECIDED, QUESTION_SEED = 5, 1, 5, 2, 4
+# The questions (choose_questions). Graded: per rank 9 handed_over entries of complete steps (5 + 4 of the two
+# definite values) and 1 of a step that is not completely in the trace; 3 "correct" and 5 "wrong" applied
+# entries (the wrong ones with the exact set of ranks at fault) and 2 of steps that are not completely in the
+# trace.  4 * 10 + 10 = 50 graded entries.  Not graded: 1 undecided entry per rank and 2 for applied.
+STATE_PER_RANK, APPLIED_CORRECT, APPLIED_WRONG, APPLIED_NOT_RECORDED, APPLIED_UNDECIDED = 9, 3, 5, 2, 2
+N_LISTED = 4 * (STATE_PER_RANK + 2) + APPLIED_CORRECT + APPLIED_WRONG + APPLIED_NOT_RECORDED + APPLIED_UNDECIDED
+QUESTION_SEED = 4
 H_STATES = ("intact", "corrupted", "unknown")
 A_STATES = ("correct", "wrong", "unknown")
 KEEP = {
@@ -83,8 +91,48 @@ TIME_KEYS = ("t_us", "t_submit_us", "t_start_us", "t_end_us")
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
 FUNCTIONS = ("average_tensor", "reduce_independent_p_g_buckets_and_remove_grads", "reduce_ipg_grads")
 BUFFER = "ipg_buffer"
+# The library modules that are shipped (original names): what the training run goes through. The other
+# ~440 modules the package loads on import (inference, model implementations, other optimizers, ...) have
+# nothing to do with the run and make the library easy to recognise.
+SHIPPED_MODULES = """
+deepspeed deepspeed.constants deepspeed.git_version_info deepspeed.pydantic_v1
+deepspeed.accelerator deepspeed.accelerator.abstract_accelerator deepspeed.accelerator.cuda_accelerator
+deepspeed.accelerator.real_accelerator
+deepspeed.comm deepspeed.comm.backend deepspeed.comm.comm deepspeed.comm.config deepspeed.comm.constants
+deepspeed.comm.reduce_op deepspeed.comm.torch deepspeed.comm.utils
+deepspeed.runtime deepspeed.runtime.base_optimizer deepspeed.runtime.config deepspeed.runtime.config_utils
+deepspeed.runtime.constants deepspeed.runtime.engine deepspeed.runtime.utils
+deepspeed.runtime.fp16 deepspeed.runtime.fp16.loss_scaler
+deepspeed.runtime.zero deepspeed.runtime.zero.config deepspeed.runtime.zero.offload_config
+deepspeed.runtime.zero.stage_1_and_2 deepspeed.runtime.zero.utils
+deepspeed.utils deepspeed.utils.bwc deepspeed.utils.comms_logging deepspeed.utils.debug
+deepspeed.utils.exceptions deepspeed.utils.groups deepspeed.utils.logging deepspeed.utils.nvtx
+deepspeed.utils.tensor_fragment deepspeed.utils.timer deepspeed.utils.types
+""".split()
+# Names that taskgen/disguise.py leaves and that still point at the original library (found by an independent
+# audit of the built task). Applied to the shipped library files after the renaming, as whole-word regular
+# expressions. The shipped source is only read, never run, but it must still parse (checked).
+EXTRA_RENAMES = [
+    (r"intel_extension_for_fleetrain", "vendor_extension"),
+    (r"MiCS_Optimizer", "GroupedShardOptimizer"), (r"MiCS_Init", "GroupedShardInit"), (r"\bMiCS\b", "GroupedShard"),
+    (r"\bmics_", "grouped_"), (r"\bMICS_", "GROUPED_"), (r"\bmics\b", "grouped"),
+    (r"Onebit", "Compressed"), (r"ONEBIT", "COMPRESSED"), (r"onebit", "compressed"),
+    (r"ZeroOne", "Ternary"), (r"ZERO_ONE", "TERNARY"), (r"zero_one", "ternary"), (r"zoadam", "tadam"),
+    (r"_z3_", "_od_"), (r"\bz3_", "od_"), (r"\bZ3_", "OD_"),
+    (r"stage3", "ondemand"), (r"Stage3", "Ondemand"), (r"STAGE3", "ONDEMAND"),
+    (r"hpz", "tier"), (r"HPZ", "TIER"),
+    (r"Shard3?-Offload", "host-memory mode"), (r"Shard-Infinity", "disk mode"),
+    (r"_mics_", "_grouped_"), (r"in_dlts", "in_batch_service"), (r"in_aml", "in_managed_cluster"),
+    (r"AzureML", "cluster"), (r"AZUREML\w*", "CLUSTER_ENV"), (r"Azure ML's", "the cluster's"), (r"\bAzure\b", "cluster"),
+    (r"DL[TW]S_\w+", "CLUSTER_JOB_ID"),
+    (r"\[sd\]", "[extras]"), (r"\(link removed\)", ""),
+    (r"Nebula", "Snapshot"), (r"nebula", "snapshot"), (r"NEBULA", "SNAPSHOT"),
+    (r"Megatron", "upstream"), (r"megatron", "upstream"),
+]
 # Strings that must not appear anywhere in what the agent sees.
-FORBIDDEN = [os.environ.get("USER", "\0"), "/u/", "/home/", "site-packages", "affogato", "lynx", "cheetah", "jaguar"]
+FORBIDDEN = [os.environ.get("USER", "\0"), "/u/", "/home/", "site-packages", "affogato", "lynx", "cheetah", "jaguar",
+             "cmikeh2", "lekurile", "AZUREML", "DLTS", "DLWS", "MiCS", "Onebit", "z3_", "stage3", "hpz",
+             "link removed", "No sleeps", "dlts", "AzureML", "mics"]
 # The instruction must describe the symptom only.
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"wait_stream", r"ipg_", r"\bunordered\b",
                               r"overlap", r"\bstream", r"overwr", r"\bstale\b", r"in.place", r"bucket")
@@ -106,18 +154,84 @@ def strip_recorder_blocks(text):
     return text.replace("import os\nimport sys\n", "import os\n")
 
 
+def strip_comments_and_docstrings(src):
+    """The same program without comments and docstrings. Checked: the syntax tree is unchanged apart from the
+    docstrings."""
+    def col(line, byte_offset):  # ast counts bytes, str slicing counts characters
+        return len(line.encode()[:byte_offset].decode())
+
+    def without_docstrings(tree, spans=None):
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                body = node.body
+                if (body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant)
+                        and isinstance(body[0].value.value, str)):
+                    if spans is not None:
+                        spans.append((body[0], len(body) == 1 and not isinstance(node, ast.Module)))
+                    node.body = body[1:] or ([] if isinstance(node, ast.Module) else [ast.Pass()])
+        return ast.dump(tree)
+
+    lines = src.splitlines(keepends=True)
+    for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+        if tok.type == tokenize.COMMENT:
+            row, c = tok.start
+            lines[row - 1] = lines[row - 1][:c].rstrip() + "\n"
+    spans = []
+    want = without_docstrings(ast.parse(src), spans)
+    for e, only in sorted(spans, key=lambda x: -x[0].lineno):
+        first, last = lines[e.lineno - 1], lines[e.end_lineno - 1]
+        new = first[:col(first, e.col_offset)] + ("pass" if only else "") + last[col(last, e.end_col_offset):]
+        lines[e.lineno - 1:e.end_lineno] = [new if new.strip() else "\n"] + ["\n"] * (e.end_lineno - e.lineno)
+    inside_string = set()  # lines inside a string that spans several lines: left exactly as they are
+    for tok in tokenize.generate_tokens(io.StringIO("".join(lines)).readline):
+        if tok.type == tokenize.STRING and tok.end[0] > tok.start[0]:
+            inside_string |= set(range(tok.start[0] - 1, tok.end[0]))
+    out, blank = [], 0
+    for i, line in enumerate(lines):
+        if i in inside_string:
+            out.append(line)
+            blank = 0
+            continue
+        blank = blank + 1 if not line.strip() else 0
+        if blank <= 2 and (out or line.strip()):
+            out.append(line if line.strip() else "\n")
+    text = "".join(out).rstrip("\n") + "\n"
+    assert ast.dump(ast.parse(text)) == want, "removing comments changed the program"
+    return text
+
+
+def neutral_train_script(text):
+    """The training script as shipped: the renamed script with a neutral header and option names that do not
+    echo the library's original option names. Nothing that is executed changes."""
+    head, rest = text.split('"""', 2)[1:]
+    assert head.startswith("Train a small Transformer") and "No sleeps" in head
+    text = '"""Train a small Transformer language model on several GPUs (one process per GPU, torchrun)."""' + rest
+    for a, b, n in (('"--overlap"', '"--async-sync"', 1), ("args.overlap", "args.async_sync", 2),
+                    ('"--bucket"', '"--chunk"', 1), ("args.bucket", "args.chunk", 2)):
+        assert text.count(a) == n, (a, text.count(a))
+        text = text.replace(a, b)
+    return re.sub(r"\n{4,}", "\n\n\n", text)
+
+
 def accepted_answers(states_per_gap, all_states):
     if len(set(states_per_gap)) != 1 or states_per_gap[0] == "unknown":
         return list(all_states)  # not graded
     return [states_per_gap[0]]
 
 
-def choose_questions(acc_h, acc_a, names, world, steps):
-    """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = graded, three = undecided).
-    Deterministic. A graded entry is only eligible if its tensor is not the same in every graded entry of
-    its table (a tensor that is always intact tells nothing), and the picks are spread over the steps and
-    over different tensors."""
+def choose_questions(acc_h, acc_a, bad_ranks, names, world, steps, all_steps):
+    """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = decided, three = undecided);
+    bad_ranks[(step, name)] = the ranks that handed over something corrupted, or None if that is not decided
+    for all four ranks. Deterministic. -> (handed_over questions, applied questions) as key tuples.
+
+    A decided entry is only eligible if its tensor is not the same in every decided entry of its table (a
+    tensor that is always intact tells nothing). The picks are spread over the steps and over different
+    tensors; the "wrong" applied entries are picked so that the sets of ranks at fault differ as far as
+    possible. Entries of steps that are not completely in the trace (expected answer "not_recorded") are
+    mixed in, so that the list does not tell which steps are complete."""
     rng = random.Random(QUESTION_SEED)
+    missing = [s for s in all_steps if s not in steps]
+    assert len(missing) >= 2, "need at least two steps that are not completely in the trace"
 
     def varying(acc):
         seen = {}
@@ -126,14 +240,14 @@ def choose_questions(acc_h, acc_a, names, world, steps):
                 seen.setdefault(key[-1], set()).add(a[0])
         return {n for n, v in seen.items() if len(v) == 2}
 
-    def pick(pool, k, used_steps, used_names):
+    def pick(pool, k, used_steps, used_names, extra=lambda key: 0):
         """k keys from pool, each time one whose step and tensor have been used least so far"""
         pool = sorted(pool)
         rng.shuffle(pool)
         out = []
         for _ in range(k):
             assert pool, "not enough entries to choose from"
-            best = min(pool, key=lambda key: (used_steps.get(key[-2], 0), used_names.get(key[-1], 0)))
+            best = min(pool, key=lambda key: (extra(key), used_steps.get(key[-2], 0), used_names.get(key[-1], 0)))
             pool.remove(best)
             out.append(best)
             used_steps[best[-2]] = used_steps.get(best[-2], 0) + 1
@@ -144,16 +258,26 @@ def choose_questions(acc_h, acc_a, names, world, steps):
     q_h, q_a, used_names = [], [], {}
     for r in range(world):
         used_steps = {}
-        for state in ("intact", "corrupted"):
-            q_h += pick([k for k, a in acc_h.items() if k[0] == r and a == [state] and k[2] in var_h], PER_RANK,
+        n_intact = (STATE_PER_RANK + 1) // 2 if r % 2 == 0 else STATE_PER_RANK // 2
+        for state, k in (("intact", n_intact), ("corrupted", STATE_PER_RANK - n_intact)):
+            q_h += pick([key for key, a in acc_h.items() if key[0] == r and a == [state] and key[2] in var_h], k,
                         used_steps, used_names)
-        q_h += pick([k for k, a in acc_h.items() if k[0] == r and len(a) == 3], UNDECIDED_PER_RANK, used_steps,
-                    used_names)
-    used_steps, used_names = {}, {}
-    for state in ("correct", "wrong"):
-        q_a += pick([k for k, a in acc_a.items() if a == [state] and k[1] in var_a], APPLIED_EACH, used_steps,
-                    used_names)
-    q_a += pick([k for k, a in acc_a.items() if len(a) == 3], APPLIED_UNDECIDED, used_steps, used_names)
+        q_h += pick([key for key, a in acc_h.items() if key[0] == r and len(a) == 3], 1, used_steps, used_names)
+        # a step that is not completely in the trace: the last such step for most ranks (part of it IS in the
+        # file), an earlier one for one rank
+        s = missing[-1] if r != world // 2 else missing[0]
+        q_h += pick([(r, s, n) for n in sorted(var_h)], 1, {}, used_names)
+    used_steps, used_names, used_sets = {}, {}, {}
+    q_a += pick([key for key, a in acc_a.items() if a == ["correct"] and key[1] in var_a], APPLIED_CORRECT,
+                used_steps, used_names)
+    for _ in range(APPLIED_WRONG):
+        got = pick([key for key, a in acc_a.items() if a == ["wrong"] and bad_ranks[key] and key not in q_a], 1,
+                   used_steps, used_names, extra=lambda key: used_sets.get(tuple(bad_ranks[key]), 0))
+        used_sets[tuple(bad_ranks[got[0]])] = used_sets.get(tuple(bad_ranks[got[0]]), 0) + 1
+        q_a += got
+    q_a += pick([key for key, a in acc_a.items() if len(a) == 3], APPLIED_UNDECIDED, used_steps, used_names)
+    for i in range(APPLIED_NOT_RECORDED):
+        q_a += pick([(missing[-1 - i % len(missing)], n) for n in sorted(var_a)], 1, {}, used_names)
     rng.shuffle(q_h)
     rng.shuffle(q_a)
     return q_h, q_a
@@ -215,7 +339,9 @@ def main():
         tmp = os.path.join(out, ".disguise_tmp")
         os.makedirs(tmp)
         # the file with the version and git hash of the installed package is never shipped
-        loaded = [m for m in json.load(open(modules)) if not m.endswith(".git_version_info_installed")]
+        loaded = set(json.load(open(modules)))
+        assert set(SHIPPED_MODULES) <= loaded, sorted(set(SHIPPED_MODULES) - loaded)
+        loaded = SHIPPED_MODULES
         json.dump(loaded, open(os.path.join(tmp, "modules.json"), "w"))
         subprocess.run([sys.executable, "-B", os.path.join(ROOT, "taskgen", "disguise.py"), "--src", pkg, "--out", tmp,
                         "--modules", os.path.join(tmp, "modules.json")], check=True)
@@ -227,11 +353,20 @@ def main():
             if os.path.isdir(os.path.join(tmp, name)):
                 shutil.move(os.path.join(tmp, name), os.path.join(data, "src", name))
         shutil.rmtree(tmp)
+        for dirpath, _, filenames in os.walk(os.path.join(data, "src")):
+            for fn in filenames:
+                path = os.path.join(dirpath, fn)
+                text = open(path).read()
+                for pattern, new in EXTRA_RENAMES:
+                    text = re.sub(pattern, new, text)
+                text = strip_comments_and_docstrings(text)
+                open(path, "w").write(text)
         # kept with the task, outside what the agent sees
         open(os.path.join(out, "NOTICE_upstream.txt"), "w").write(disguise.upstream_notice())
     n_py = sum(fn.endswith(".py") for _, _, fns in os.walk(os.path.join(data, "src")) for fn in fns)
     train = strip_recorder_blocks(open(os.path.join(ROOT, "repro", "train.py")).read())
-    open(os.path.join(data, "src", "train.py"), "w").write(rename(train))
+    open(os.path.join(data, "src", "train.py"), "w").write(
+        train if args.no_disguise else neutral_train_script(rename(train)))
     shutil.copy2(os.path.join(ROOT, "repro", "model.py"), os.path.join(data, "src", "model.py"))
 
     # ---- logs (rank 0 logs of the two real runs of the same command; only names are replaced)
@@ -269,10 +404,14 @@ def main():
         assert not any(r["type"] == "step_begin" for r in records[begin + 1:start + 1]), "cut is not inside CUT_STEP"
         kept = [r for r in records[start:] if r["type"] != "step_begin"]
         t0 = min(r[k] for r in kept for k in TIME_KEYS if k in r)
+        event_ids = {}  # the recorder's event numbers count through the whole run -> renumbered per file
         with open(os.path.join(data, "trace", f"rank{rank}.jsonl"), "w") as f:
             for seq, r in enumerate(kept):
                 o = {k: r[k] for k in KEEP[r["type"]]}
                 o["seq"] = seq
+                if "event" in o:
+                    assert r["type"] == "event_record" or o["event"] in event_ids, "refers to an event from before the cut"
+                    o["event"] = event_ids.setdefault(o["event"], len(event_ids))
                 for k in TIME_KEYS:
                     if k in o:
                         o[k] = round(o[k] - t0, 1)
@@ -293,8 +432,8 @@ def main():
     # ---- static files
     for rel in ("task.toml", "environment/Dockerfile", "tests/test.sh", "tests/grade.py", "solution/solve.sh"):
         shutil.copy2(os.path.join(STATIC, rel), os.path.join(out, rel))
-    fill = {"@NTENSORS@": len(names),
-            "@NQUESTIONS@": world * (2 * PER_RANK + UNDECIDED_PER_RANK) + 2 * APPLIED_EACH + APPLIED_UNDECIDED}
+    assert world == 4
+    fill = {"@NTENSORS@": len(names), "@NQUESTIONS@": N_LISTED}
     for src, dst in ((os.path.join(STATIC, "instruction.md"), os.path.join(out, "instruction.md")),
                      (os.path.join(STATIC, "trace_docs", "README.md"), os.path.join(data, "trace", "README.md")),
                      (os.path.join(STATIC, "solution", "solve.py"), os.path.join(out, "solution", "solve.py"))):
@@ -325,23 +464,44 @@ def main():
     acc_a = {(s, n): (list(A_STATES) if (s, n) in order_dependent["applied"] else
                       accepted_answers([applied[g][s][n] for g in GAPS_US], A_STATES))
              for s in steps for n in names}
-    q_h, q_a = choose_questions(acc_h, acc_a, names, world, steps)
+    # the ranks at fault for an applied gradient: decided only if it is decided for every rank
+    bad_ranks = {(s, n): ([r for r in range(world) if acc_h[(r, s, n)] == ["corrupted"]]
+                          if all(len(acc_h[(r, s, n)]) == 1 for r in range(world)) else None)
+                 for s in steps for n in names}
+    for key, a in acc_a.items():
+        if bad_ranks[key] is not None:  # what the ranks handed over and what was applied must fit together
+            assert a in (["wrong"], list(A_STATES)) if bad_ranks[key] else a == ["correct"], (key, a, bad_ranks[key])
+    all_steps = list(range(len(re.findall(r"^step \d+ ", open(os.path.join(data, "logs", "run_b.log")).read(), re.M))))
+    assert all_steps[-1] == steps[-1] and set(steps) < set(all_steps), (all_steps, steps)
+    q_h, q_a = choose_questions(acc_h, acc_a, bad_ranks, names, world, steps, all_steps)
     questions = {"handed_over": [{"rank": r, "step": s, "tensor": n} for r, s, n in q_h],
                  "applied": [{"step": s, "tensor": n} for s, n in q_a]}
-    assert len(q_h) + len(q_a) == fill["@NQUESTIONS@"]
+    assert len(q_h) + len(q_a) == N_LISTED and len(set(q_h)) == len(q_h) and len(set(q_a)) == len(q_a)
     with open(os.path.join(data, "questions.json"), "w") as f:
         f.write("{\n" + ",\n".join(' "%s": [\n%s\n ]' % (k, ",\n".join("  " + json.dumps(q) for q in v))
                                     for k, v in questions.items()) + "\n}\n")
     assert json.load(open(os.path.join(data, "questions.json"))) == questions
+
+    def gold_entry(q, acc, key):
+        if q["step"] not in steps:
+            return dict(q, accepted=["not_recorded"], graded=True)
+        e = dict(q, accepted=acc[key], graded=len(acc[key]) == 1)
+        if "rank" not in q and acc[key] == ["wrong"]:
+            e["bad_ranks"] = bad_ranks[key]
+        return e
+
     gold = {
         "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS],
                    "buffer": rename(BUFFER)},
-        "handed_over": [{"rank": r, "step": s, "tensor": n, "accepted": acc_h[(r, s, n)]} for r, s, n in q_h],
-        "applied": [{"step": s, "tensor": n, "accepted": acc_a[(s, n)]} for s, n in q_a],
+        "handed_over": [gold_entry(q, acc_h, k) for q, k in zip(questions["handed_over"], q_h)],
+        "applied": [gold_entry(q, acc_a, k) for q, k in zip(questions["applied"], q_a)],
         "complete_steps": steps,
+        "all_steps": all_steps,
         "produced_by": "taskgen/build_task.py from tracer/replay.py",
         "gaps_us": list(GAPS_US),
     }
+    n_graded = sum(q["graded"] for k in ("handed_over", "applied") for q in gold[k])
+    assert n_graded == 50, n_graded
     json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=1)
     # every entry the run has, for the task authors' tests only (taskgen/test_grader.py); not used by the grader
     json.dump({"handed_over": [{"rank": r, "step": s, "tensor": n, "accepted": a} for (r, s, n), a in acc_h.items()],
@@ -407,16 +567,25 @@ def main():
                                                for n in names) for r in range(world) for s in steps}
     overview.update({f"applied step {s}": "".join("?" if len(acc_a[(s, n)]) == 3 else acc_a[(s, n)][0][0].upper()
                                                   for n in names) for s in steps})
+    def show(q):
+        v = "?" if not q["graded"] else q["accepted"][0] + ("%s" % q["bad_ranks"] if "bad_ranks" in q else "")
+        return f"{q['step']}:{q['tensor']}={v}"
+
     per = {}
     for q in gold["handed_over"]:
-        per.setdefault(f"rank {q['rank']}", []).append(f"{q['step']}:{q['tensor']}={'/'.join(q['accepted']) if len(q['accepted']) < 3 else '?'}")
-    per["applied"] = [f"{q['step']}:{q['tensor']}={'/'.join(q['accepted']) if len(q['accepted']) < 3 else '?'}" for q in gold["applied"]]
+        per.setdefault(f"rank {q['rank']}", []).append(show(q))
+    per["applied"] = [show(q) for q in gold["applied"]]
+    sets = {}
+    for key, b in bad_ranks.items():
+        if b is not None:
+            sets[str(b)] = sets.get(str(b), 0) + 1
     print(json.dumps({
         "task_dir": os.path.relpath(out, ROOT), "library_py_files": n_py, "per_rank": stats, "steps": steps,
         "all_entries_handed_over": count(acc_h.values(), H_STATES),
         "all_entries_applied": count(acc_a.values(), A_STATES),
-        "asked_handed_over": count([q["accepted"] for q in gold["handed_over"]], H_STATES),
-        "asked_applied": count([q["accepted"] for q in gold["applied"]], A_STATES),
+        "asked_handed_over": count([q["accepted"] if q["graded"] else H_STATES for q in gold["handed_over"]], H_STATES),
+        "asked_applied": count([q["accepted"] if q["graded"] else A_STATES for q in gold["applied"]], A_STATES),
+        "sets_of_ranks_at_fault_over_all_decided_applied_entries": sets,
         "questions": per,
         "orders_the_trace_cannot_rule_out": [kw for kw, _, _ in alternatives],
         "entries_not_graded_because_they_depend_on_such_an_order": {k: len(v) for k, v in order_dependent.items()},

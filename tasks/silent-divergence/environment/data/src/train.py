@@ -1,10 +1,4 @@
-"""Train a small Transformer language model with Fleetrain Shard stage 1 on several GPUs.
-
-Launched with torchrun (one process per GPU). Rank 0 writes a text log and a
-file with the final weights so that separate runs can be compared bit by bit.
-
-No sleeps or artificial delays anywhere: timing is whatever the GPUs do.
-"""
+"""Train a small Transformer language model on several GPUs (one process per GPU, torchrun)."""
 import argparse
 import hashlib
 import os
@@ -23,11 +17,11 @@ def tensor_digest(t):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--overlap", type=int, required=True, choices=[0, 1])
+    ap.add_argument("--async-sync", type=int, required=True, choices=[0, 1])
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
-    ap.add_argument("--bucket", type=int, default=262144, help="sync_chunk_numel (elements)")
+    ap.add_argument("--chunk", type=int, default=262144, help="sync_chunk_numel (elements)")
     ap.add_argument("--out", required=True, help="output directory for this run")
     args = ap.parse_args()
 
@@ -50,9 +44,9 @@ def main():
         "shard_allow_untested_optimizer": True,
         "shard_optimization": {
             "stage": 1,
-            "async_grad_sync": bool(args.overlap),
+            "async_grad_sync": bool(args.async_sync),
             "packed_grads": True,
-            "sync_chunk_numel": args.bucket,
+            "sync_chunk_numel": args.chunk,
         },
     }
     engine, _, _, _ = fleetrain.initialize(model=model, optimizer=optimizer, config=ft_config)
@@ -77,8 +71,8 @@ def main():
             log.flush()
 
         emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
-             f"batch={args.batch} lr={args.lr} shard_stage=1 async_grad_sync={bool(args.overlap)} "
-             f"packed_grads=True sync_chunk_numel={args.bucket}")
+             f"batch={args.batch} lr={args.lr} shard_stage=1 async_grad_sync={bool(args.async_sync)} "
+             f"packed_grads=True sync_chunk_numel={args.chunk}")
 
 
     for step in range(args.steps):

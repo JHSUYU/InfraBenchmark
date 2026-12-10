@@ -1,9 +1,11 @@
 # Trace format
 
 One file per process (= per GPU = per rank): `rank<N>.jsonl`. Each line is one
-JSON record. Records appear in the order in which the program issued them;
-`seq` numbers them from 0 within a file. `seq` values of different files are
-unrelated.
+JSON record; its `type` is one of the record types below. Records appear in the
+order in which the recorder saw the program issue them; `seq` numbers them from
+0 within a file. (A call that itself waits for the GPU can be listed just
+before the wait it contains, so `t_us` / `t_submit_us` are not strictly
+increasing.) `seq` values and event numbers of different files are unrelated.
 
 All times are in microseconds since the first record of that file.
 Each file has its own zero point: times of different files cannot be compared
@@ -26,6 +28,9 @@ Host-side times and GPU-side times are on the same clock.
 stream (`cudaEventRecord`). The event completes when all work issued to that
 stream before this point has finished.
 
+The same event can be recorded again later; it then stands for the later point,
+and a wait refers to the most recent record before it.
+
 `event_wait` — `{event, stream, t_us}`. The stream was told to wait for the
 event (`cudaStreamWaitEvent`): work issued to this stream after this point does
 not start before the event has completed. The host does not block.
@@ -42,13 +47,19 @@ every stream had finished (`cudaDeviceSynchronize`).
 For the three `sync_*` records `t_us` is the time at which the host made the
 call. The host stayed blocked from then until the condition was met.
 
+## What the times of an `op` tell
+
+Between `t_start_us` and `t_end_us` the GPU read the op's inputs and wrote its
+outputs; when exactly within that interval is not recorded. If the intervals of
+two ops that touch the same memory intersect, and nothing forces an order
+between them, the recording does not tell which of them came first.
+
 ## What is not in the trace
 
 - The first part of the recording. Each file has been cut off at a point in
   the middle of the run - not at the boundary of a training step, and not at
   the same point of the program for every rank. `seq` and all times count from the first
-  record of the file. Records can refer to events (`event_wait`, `sync_event`)
-  that were recorded before the file starts. The files continue to the end of
+  record of the file. The files continue to the end of
   the program.
 - Any marker of where a training step begins or ends.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).

@@ -1,8 +1,2 @@
-
-
-
-
-
-
 class DeprecatedException(Exception):
     pass

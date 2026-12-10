@@ -1,8 +1,3 @@
-
-
-
-
-
 import os
 import re
 import stat
@@ -36,8 +31,8 @@ from fleetrain.runtime.fp16.unfused_optimizer import FP16_UnfusedOptimizer
 from fleetrain.runtime.bf16_optimizer import BF16_Optimizer
 
 from fleetrain.runtime.config import FLEETRAIN_OPTIMIZERS, \
-    ADAGRAD_OPTIMIZER, ADAM_OPTIMIZER, ADAMW_OPTIMIZER, LAMB_OPTIMIZER, ONEBIT_ADAM_OPTIMIZER, ONEBIT_LAMB_OPTIMIZER, \
-    TORCH_ADAM_PARAM, ADAM_W_MODE, ADAM_W_MODE_DEFAULT, ZERO_ONE_ADAM_OPTIMIZER, MUADAM_OPTIMIZER, MUADAMW_OPTIMIZER, \
+    ADAGRAD_OPTIMIZER, ADAM_OPTIMIZER, ADAMW_OPTIMIZER, LAMB_OPTIMIZER, COMPRESSED_ADAM_OPTIMIZER, COMPRESSED_LAMB_OPTIMIZER, \
+    TORCH_ADAM_PARAM, ADAM_W_MODE, ADAM_W_MODE_DEFAULT, TERNARY_ADAM_OPTIMIZER, MUADAM_OPTIMIZER, MUADAMW_OPTIMIZER, \
     MUSGD_OPTIMIZER, LION_OPTIMIZER
 
 from fleetrain.runtime.dataloader import FleetrainDataLoader
@@ -115,7 +110,7 @@ try:
     from apex import amp
     APEX_INSTALLED = True
 except ImportError:
-    # Fail silently so we don't spam logs unnecessarily if user isn't using amp
+
     APEX_INSTALLED = False
 
 
@@ -143,7 +138,7 @@ def group_by_tensor_type_sparse(tensors):
 
 
 class EngineTimers(object):
-    r"""Wallclock timers for FleetrainEngine"""
+
 
     def __init__(self, enable_micro_timers, enable_global_timers):
         self.forward_timers = []
@@ -178,7 +173,7 @@ class EngineTimers(object):
 
 
 class FleetrainEngine(Module):
-    r"""Fleetrain engine for training."""
+
 
     def __init__(self,
                  args,
@@ -224,7 +219,7 @@ class FleetrainEngine(Module):
         self.moe_layers = []
         self._step_applied = False
         self._global_grad_norm = None
-        self.use_ft_comm = False  # False --> Use torch.dist, True --> Use ft.comm backend.
+        self.use_ft_comm = False
 
         self.checkpoint_engine = None
 
@@ -232,7 +227,7 @@ class FleetrainEngine(Module):
         self.scale_wrt_gas = None
         self.losses = None
 
-        # for debug purposes - can then debug print: debug_get_module_name(module)
+
         debug_extract_module_and_param_names(model)
 
         self._do_args_sanity_check(args)
@@ -258,19 +253,19 @@ class FleetrainEngine(Module):
 
         self.pipeline_parallelism = isinstance(model, PipelineModule)
 
-        # Configure distributed model
+
         self._configure_distributed_model(model)
 
-        # needed for shard_to_fp32 weights reconstruction to remap nameless data to state_dict
+
         self.param_names = {param: name for name, param in model.named_parameters()}
 
         self._get_model_parameters()
 
         log_memory_snapshot(f"Fleetrain Engine: After configure distributed model")
 
-        # Configure wall clock timers
+
         self.timers = SynchronizedWallClockTimer()
-        # Throughput timer
+
         self.tput_timer = ThroughputTimer(
             batch_size=self.train_batch_size(),
             steps_per_output=self.report_every_steps(),
@@ -287,7 +282,7 @@ class FleetrainEngine(Module):
         else:
             self.training_dataloader = None
 
-        # Configure optimizer and scheduler
+
         self.optimizer = None
         self.basic_optimizer = None
         self.lr_scheduler = None
@@ -295,11 +290,11 @@ class FleetrainEngine(Module):
 
         if optimizer or self.optimizer_name():
             has_optimizer = True
-        # If no parameters given by init default to module parameters
+
         if model_parameters is None:
             model_parameters = self.module.parameters()
 
-        # Convert model parameters from generator to list
+
         if not isinstance(model_parameters, list):
             model_parameters = list(model_parameters)
 
@@ -308,20 +303,20 @@ class FleetrainEngine(Module):
             self._configure_lr_scheduler(lr_scheduler)
             self._report_progress(0)
         elif self.shard_optimization():
-            # no optim selected but shard is enabled
+
             self.optimizer = self._configure_shard_optimizer(optimizer=None)
         elif self.bfloat16_enabled():
             self.optimizer = self._configure_bf16_optimizer(optimizer=None)
 
-        # Hook optimizer for snip_momentum pruning
+
         if hasattr(model, 'pruners'):
             from ..compression.helper import rewrite_optimizer_step
             self.optimizer.pruners = model.pruners
             rewrite_optimizer_step(self.optimizer)
 
-        # Bookkeeping for sparse support
+
         self.sparse_tensor_module_names = set()
-        # if self.sparse_gradients_enabled():
+
         for name, module in self.module.named_modules():
             if isinstance(module, (torch.nn.Embedding, torch.nn.EmbeddingBag)) and self.sparse_gradients_enabled():
                 self.sparse_tensor_module_names.add(name + ".weight")
@@ -347,7 +342,6 @@ class FleetrainEngine(Module):
             random_ltd_config[RANDOM_LTD_MICRO_BATCH_SIZE] = self.micro_batch_per_device()
             self.random_ltd_scheduler = self._configure_random_ltd_scheduler(random_ltd_config)
 
-        # Engine timers
 
         self.engine_timers = EngineTimers(enable_micro_timers=self.timing_breakdown(),
                                           enable_global_timers=self.timing_breakdown()
@@ -358,7 +352,7 @@ class FleetrainEngine(Module):
             if self.dump_state():
                 print_configuration(self, "FleetrainEngine")
 
-        # Use torch (un)flatten ops
+
         self.flatten = _flatten_dense_tensors
         self.unflatten = _unflatten_dense_tensors
 
@@ -377,11 +371,11 @@ class FleetrainEngine(Module):
             trainable_num_params = 0
 
             for p in self.module.parameters():
-                # since user code might call fleetrain.shard.Init() before fleetrain.initialize(), need to check the attribute to check if the parameter is partitioned in shard 3 already or not
+
                 n = 0
-                if hasattr(p, "ft_tensor"):  # if the parameter is partitioned in shard 3
+                if hasattr(p, "ft_tensor"):
                     n += p.ft_numel
-                else:  # if the parameter is not partitioned in shard 3 yet
+                else:
                     n += p.numel()
                 num_params += n
                 if p.requires_grad:
@@ -393,15 +387,8 @@ class FleetrainEngine(Module):
             logger.info(f"model parameter = {num_params}")
 
     def get_batch_info(self):
-        """Get all training batch related settings.
-        Returns:
-            train_batch_size (int): The effective training batch size. This is the amount of data
-                samples that leads to one step of model update.
-            micro_batch_per_device (int): Batch size to be processed by one GPU in one
-                step (without gradient accumulation).
-            gradient_accumulation_steps (int): Number of training steps to accumulate gradients
-                before averaging and applying them.
-        """
+
+
         return (
             self.train_batch_size,
             self.micro_batch_per_device,
@@ -409,30 +396,19 @@ class FleetrainEngine(Module):
         )
 
     def set_train_batch_size(self, train_batch_size):
-        """Adjust the global batch size by increasing or decreasing the number of
-        micro-batches (i.e., gradient accumulation steps). The size of each micro-batch
-        (i.e., ``micro_batch_per_device``) is not changed.
-        Args:
-            train_batch_size (int): The new global batch size for training.
-        Raises:
-            ValueError: if ``train_batch_size`` is not divisible by the
-                configured micro-batch size and data parallelism.
-        """
+
+
         if train_batch_size % (self.micro_batch_per_device() * self.dp_world_size) != 0:
-            #print(f'{train_batch_size=} {self.micro_batch_per_device()=} {self.dp_world_size=}')
+
             raise ValueError(f'Train batch size must be divisible by micro-batch data parallelism')
         new_gas = train_batch_size // (self.micro_batch_per_device() * self.dp_world_size)
-        # overwrite config
+
         self._config.train_batch_size = train_batch_size
         self._config.gradient_accumulation_steps = new_gas
 
     def set_train_micro_batch_size(self, micro_batch_size):
-        """Adjust the micro batch size(i.e., the micro batch size in every data parallel group),
-        while keep the gradient accumulation steps the same.
-        Args:
-            micro_batch_size (int): The new micro batch size for training.
-        """
-        # overwrite config
+
+
         new_global_batch_size = micro_batch_size * self._config.gradient_accumulation_steps * self.dp_world_size
         self._config.train_batch_size = new_global_batch_size
         self._config.micro_batch_per_device = micro_batch_size
@@ -446,21 +422,12 @@ class FleetrainEngine(Module):
             self.training_dataloader.data_sampler.set_custom_curriculum_learning_schedule(schedule_func_dict)
 
     def get_global_grad_norm(self) -> float:
-        """Return the 2-norm of all gradients. If there is model parallelism,
-        the norm will be global.
-        The computed norm will be cached and reused until the next step() pass.
-        .. note::
-            In the presence of model parallelism, this is a collective call
-            and acts as a barrier among ``mpu.get_model_parallel_group()``.
-        Returns:
-            float: norm
-        """
+
+
         return self._global_grad_norm
 
     def __getattr__(self, name):
-        """
-        Pass through attributes defined in the model if they are not overridden by ft-engine.
-        """
+
 
         _module = {}
         if "module" in self.__dict__:
@@ -490,7 +457,7 @@ class FleetrainEngine(Module):
 
     def is_elastic_model_parallel_supported(self):
         if self.elasticity_enabled():
-            # Add code for finding number of GPUs per node automatically
+
             if self._config.num_gpus_per_node % self._config.elastic_model_parallel_size == 0:
                 return True
             else:
@@ -569,7 +536,7 @@ class FleetrainEngine(Module):
         count = 0
         for name, layer in self.module.named_modules():
             if isinstance(layer, RandomLayerTokenDrop):
-                if len(random_ltd_queue) != 0 and str(random_ltd_queue[0]) in name:  ###[1,2,3]
+                if len(random_ltd_queue) != 0 and str(random_ltd_queue[0]) in name:
                     layer.init_config(random_ltd_config, self.random_ltd_scheduler, count)
                     random_ltd_queue.popleft()
                     count += 1
@@ -581,7 +548,7 @@ class FleetrainEngine(Module):
         if random_ltd_config[RANDOM_LTD_LAYER_TOKEN_LR_SCHEDULE][RANDOM_LTD_LAYER_TOKEN_LR_ENABLED]:
             assert self.client_lr_scheduler is None
             raise ValueError(f'not yet support')
-            #self.lr_scheduler = lr_schedules.WarmupLayerTokenDecayLR(self.optimizer, self.random_ltd_scheduler)
+
 
     def timing_breakdown(self):
         return self._config.timing_breakdown
@@ -723,8 +690,8 @@ class FleetrainEngine(Module):
     def shard_optimization_stage(self):
         return self._config.shard_optimization_stage
 
-    def mics_shard_size(self):
-        return self._config.mics_shard_size
+    def grouped_shard_size(self):
+        return self._config.grouped_shard_size
 
     def shard_sync_chunk_numel(self):
         return self._config.shard_config.sync_chunk_numel
@@ -742,9 +709,9 @@ class FleetrainEngine(Module):
         return self.shard_optimization_stage() >= ShardStageEnum.weights
 
     def is_first_weights_partition_group(self):
-        ret = True if self.mics_shard_size() < 0 \
+        ret = True if self.grouped_shard_size() < 0 \
             and self.shard_optimization_partition_weights() else False
-        if self.mics_shard_size() > 0 and self.global_rank < self.mics_shard_size():
+        if self.grouped_shard_size() > 0 and self.global_rank < self.grouped_shard_size():
             ret = True
         return ret
 
@@ -855,8 +822,8 @@ class FleetrainEngine(Module):
     def shard_interleaved_gradients(self):
         return self._config.shard_config.interleaved_gradients
 
-    def shard_hpz_partition_size(self):
-        return self._config.shard_config.shard_hpz_partition_size
+    def shard_tier_partition_size(self):
+        return self._config.shard_config.shard_tier_partition_size
 
     def shard_quantized_weights(self):
         return self._config.shard_config.shard_quantized_weights
@@ -912,7 +879,7 @@ class FleetrainEngine(Module):
         return self.optimizer is not None and hasattr(self.optimizer, 'checkpoint_event_epilogue')
 
     def _configure_lr_scheduler(self, client_lr_scheduler):
-        # First check for scheduler in json configuration
+
         lr_scheduler = self._scheduler_from_config(self.optimizer)
         if lr_scheduler:
             log_dist(f"Fleetrain using configured LR scheduler = {self.scheduler_name()}", ranks=[0])
@@ -930,30 +897,27 @@ class FleetrainEngine(Module):
     def _configure_checkpointing(self, dist_init_required):
         self.checkpoint_engine = TorchCheckpointEngine()
 
-        if self._config is not None and self._config.nebula_config.enabled:
+        if self._config is not None and self._config.snapshot_config.enabled:
             try:
-                from fleetrain.runtime.checkpoint_engine.nebula_checkpoint_engine import \
-                    NebulaCheckpointEngine
-                self.checkpoint_engine = NebulaCheckpointEngine(config_params=self._config.nebula_config)
+                from fleetrain.runtime.checkpoint_engine.snapshot_checkpoint_engine import \
+                    SnapshotCheckpointEngine
+                self.checkpoint_engine = SnapshotCheckpointEngine(config_params=self._config.snapshot_config)
             except ImportError as err:
-                logger.error(f"No torch_nebula was found! Will fall back to torch.save. Details: {err}")
+                logger.error(f"No torch_snapshot was found! Will fall back to torch.save. Details: {err}")
                 self.checkpoint_engine = TorchCheckpointEngine()
 
         dp_rank = groups._get_sequence_data_parallel_rank()
 
         rank = self.local_rank if self.use_node_local_storage() else dp_rank
 
-        # only the first data parallel process needs to store the model checkpoint
-        # if you want to use node local storage this must be done by rank 0 on each
-        # node
+
         self.save_non_shard_checkpoint = (rank == 0) or (self.shard_optimization_partition_weights()
                                                         and self.is_first_weights_partition_group())
 
         if self.shard_optimization() or self.bfloat16_enabled():
             param_rank = dist.get_rank(group=self.optimizer.dp_process_group)
 
-            # Only the first parameter parallel process needs to store the
-            # optimizer state checkpoints for shard
+
             self.save_shard_checkpoint = param_rank == dp_rank
 
     def _scheduler_from_config(self, optimizer):
@@ -985,12 +949,9 @@ class FleetrainEngine(Module):
             self.global_rank = 0
             self.device = torch.device(get_accelerator().device_name())
 
-    # Configure based on command line arguments
+
     def _configure_with_arguments(self, args, mpu):
-        # After the distributed backend is initialized we are guaranteed the LOCAL_RANK
-        # environment variable is set. We must align args.local_rank to this value for
-        # backwards compatibility with scripts relying on [args|self].local_rank containing
-        # the correct local rank info. _do_args_sanity_check will ensure this is the case.
+
 
         if "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ:
             ompi_local_rank = os.environ.get("OMPI_COMM_WORLD_LOCAL_RANK")
@@ -1003,7 +964,7 @@ class FleetrainEngine(Module):
         if hasattr(args, 'local_rank'):
             args.local_rank = self.local_rank
 
-    # Validate command line arguments
+
     def _do_args_sanity_check(self, args):
         assert "LOCAL_RANK" in os.environ or "OMPI_COMM_WORLD_LOCAL_RANK" in os.environ, "Fleetrain requires the LOCAL_RANK environment " \
             "variable, it is set by the fleetrain launcher, fleetrain.init_distributed, or the torch's launcher. If using a " \
@@ -1030,11 +991,11 @@ class FleetrainEngine(Module):
 
         expected_optim_types = [Optimizer]
         if FairseqOptimizer:
-            # fairseq optims are not torch.optim objects
+
             expected_optim_types.append(FairseqOptimizer)
         return expected_optim_types
 
-    # Validate configuration based on command line arguments
+
     def _do_sanity_check(self):
         if self.fp16_enabled() and not get_accelerator().is_fp16_supported():
             raise ValueError("Type fp16 is not supported.")
@@ -1049,11 +1010,11 @@ class FleetrainEngine(Module):
                 assert self._is_supported_optimizer(
                     self.optimizer_name()), "{} is not a supported Fleetrain Optimizer".format(self.optimizer_name())
 
-        if (self.optimizer_name() == LAMB_OPTIMIZER or self.optimizer_name() == ONEBIT_LAMB_OPTIMIZER):
+        if (self.optimizer_name() == LAMB_OPTIMIZER or self.optimizer_name() == COMPRESSED_LAMB_OPTIMIZER):
             assert (self.dynamic_loss_scale()), "Fleetrain {} optimizer requires dynamic loss scaling".format(
                 self.optimizer_name())
 
-        # Detect invalid combinations of client optimizer and client scheduler
+
         if isinstance(self.client_lr_scheduler, _LRScheduler):
             assert isinstance(self.client_optimizer, Optimizer), \
                 f'Client Optimizer (type = {type(self.client_optimizer)} is not instantiated but Client LR Scheduler is instantiated'
@@ -1066,7 +1027,7 @@ class FleetrainEngine(Module):
             return True
 
         for p in self.module.parameters():
-            # Broadcast the model for different parameters
+
             if is_moe_param(p):
                 if torch.is_tensor(p) and is_replicated(p):
                     dist.broadcast(p.data,
@@ -1085,10 +1046,10 @@ class FleetrainEngine(Module):
                              f"{[(n, p.dtype) for n, p in model.named_parameters() if p.dtype != dtype]}")
 
     def _set_client_model(self, model):
-        # register client model in _modules so that nn.module methods work correctly
+
         modules = self.__dict__.get('_modules')
         modules['module'] = model
-        # register module attribute in engine but avoid getattr
+
         self.__dict__['module'] = model
 
     def _configure_distributed_model(self, model):
@@ -1107,11 +1068,11 @@ class FleetrainEngine(Module):
         else:
             self.__check_params(self.module, torch.float)
 
-        # shard.Init() handles device placement of model
+
         if not (self.dont_change_device or is_shard_init_model):
             self.module.to(self.device)
 
-        # MoE related initialization
+
         for _, module in self.module.named_modules():
             if isinstance(module, MoE):
                 self.has_moe_layers = True
@@ -1128,16 +1089,16 @@ class FleetrainEngine(Module):
                     if self.timing_breakdown():
                         module.timing_breakdown = True
 
-        # Pass the mpu from here to groups. For subsequent use, just query groups
+
         if self.mpu is not None:
             groups.mpu = self.mpu
 
-        # Set fleetrain parallelism spec. for the model including expert parallelism
+
         for _, module in self.module.named_modules():
             if hasattr(module, 'set_fleetrain_parallelism'):
                 module.set_fleetrain_parallelism(self._config.use_data_before_expert_parallel_)
 
-        # Query the groups module to get information about various parallel groups
+
         self.local_all_to_all_group = None
         if self.shard_quantized_gradients():
             log_dist("Using quantized gradients", ranks=[0])
@@ -1156,7 +1117,7 @@ class FleetrainEngine(Module):
         if not (self.amp_enabled() or is_shard_init_model):
             self._broadcast_model()
 
-    # check if parameters are duplicated in optimizer param_groups
+
     def _check_for_duplicates(self, optimizer):
         for name, param in self.module.named_parameters():
             param_id = id(param)
@@ -1174,7 +1135,7 @@ class FleetrainEngine(Module):
         model_dtype, grad_accum_dtype = self.get_data_types()
         shard_enabled = self.shard_optimization()
         amp_enabled = self.amp_enabled()
-        # config based assertions
+
         assert (
             not (amp_enabled and shard_enabled)
         ), "Amp and Shard are not currently compatible, please use (legacy) fp16 mode which performs similar to amp opt_mode=O2"
@@ -1199,10 +1160,10 @@ class FleetrainEngine(Module):
             try:
                 logger.info("Initializing Apex amp from: {}".format(amp.__path__))
             except NameError:
-                # If apex/amp is available it will be imported above
+
                 raise RuntimeError("Unable to import apex/amp, please make sure it is installed")
             return AMP
-        # data type checks
+
         elif model_dtype == grad_accum_dtype:
             if model_dtype == torch.bfloat16:
                 if self.pipeline_parallelism:
@@ -1216,7 +1177,7 @@ class FleetrainEngine(Module):
                     )
             if model_dtype == torch.float16:
                 return FP16
-            # else optimizer_wrapper = None
+
         elif model_dtype == torch.bfloat16 and grad_accum_dtype == torch.float32:
             return BFLOAT16
         else:
@@ -1224,7 +1185,7 @@ class FleetrainEngine(Module):
 
         return None
 
-    # Configure optimizer
+
     def _configure_optimizer(self, client_optimizer, model_parameters):
         if client_optimizer is None:
             if self.has_moe_layers:
@@ -1241,7 +1202,7 @@ class FleetrainEngine(Module):
 
             if self.shard_use_cpu_optimizer() and not isinstance(basic_optimizer, fleetrain.ops.adam.FleetrainCPUAdam):
                 if self.shard_force_ft_cpu_optimizer():
-                    msg = f'You are using Shard-Offload with a client provided optimizer ({type(basic_optimizer)}) which in most cases will yield poor performance. Please either use fleetrain.ops.adam.FleetrainCPUAdam or set an optimizer in your ft-config ((link removed)). If you really want to use a custom optimizer w. Shard-Offload and understand the performance impacts you can also set <"shard_force_ft_cpu_optimizer": false> in your configuration file.'
+                    msg = f'You are using host-memory mode with a client provided optimizer ({type(basic_optimizer)}) which in most cases will yield poor performance. Please either use fleetrain.ops.adam.FleetrainCPUAdam or set an optimizer in your ft-config (). If you really want to use a custom optimizer w. host-memory mode and understand the performance impacts you can also set <"shard_force_ft_cpu_optimizer": false> in your configuration file.'
                     raise ShardRuntimeException(msg)
 
         basic_optimizer.param_groups[:] = [pg for pg in basic_optimizer.param_groups if len(pg["params"]) != 0]
@@ -1262,7 +1223,7 @@ class FleetrainEngine(Module):
             model, self.optimizer = amp.initialize(self.module, basic_optimizer, **amp_params)
             self._set_client_model(model)
             self._broadcast_model()
-            # TODO: maybe need to broadcast experts differently?
+
         elif optimizer_wrapper == FP16:
             self.optimizer = self._configure_fp16_optimizer(basic_optimizer)
         elif optimizer_wrapper == BFLOAT16:
@@ -1279,17 +1240,17 @@ class FleetrainEngine(Module):
         optimizer_parameters = self.optimizer_params()
         if optimizer_parameters is None:
             optimizer_parameters = {}
-        # print(optimizer_parameters.keys())
+
         if "max_grad_norm" in optimizer_parameters.keys():
             raise ValueError(
-                "'max_grad_norm' is not supported as an optimizer parameter, please switch to using the fleetrain parameter 'gradient_clipping' see: (link removed) for more details"
+                "'max_grad_norm' is not supported as an optimizer parameter, please switch to using the fleetrain parameter 'gradient_clipping' see:  for more details"
             )
 
         if self.optimizer_name() in [ADAM_OPTIMIZER, ADAMW_OPTIMIZER]:
             torch_adam = optimizer_parameters.pop(TORCH_ADAM_PARAM, False)
             adam_w_mode = optimizer_parameters.pop(ADAM_W_MODE, ADAM_W_MODE_DEFAULT)
 
-            # Optimizer name of Adam forces AdamW logic unless adam_w_mode is explicitly set
+
             effective_adam_w_mode = self.optimizer_name() == ADAMW_OPTIMIZER or adam_w_mode
 
             if torch_adam:
@@ -1322,25 +1283,25 @@ class FleetrainEngine(Module):
             from fleetrain.ops.lamb import FusedLamb
 
             optimizer = FusedLamb(model_parameters, **optimizer_parameters)
-        elif self.optimizer_name() == ONEBIT_ADAM_OPTIMIZER:
+        elif self.optimizer_name() == COMPRESSED_ADAM_OPTIMIZER:
             assert not self.shard_optimization(), "1bit-Adam is not compatible with Shard"
-            from fleetrain.runtime.fp16.onebit.adam import OnebitAdam
+            from fleetrain.runtime.fp16.compressed.adam import CompressedAdam
 
-            optimizer = OnebitAdam(model_parameters, self, **optimizer_parameters)
+            optimizer = CompressedAdam(model_parameters, self, **optimizer_parameters)
             if not self.fp16_enabled():
                 logger.warning(f"Currently the convergence of 1-bit Adam is only verified under FP16")
-        elif self.optimizer_name() == ZERO_ONE_ADAM_OPTIMIZER:
+        elif self.optimizer_name() == TERNARY_ADAM_OPTIMIZER:
             assert not self.shard_optimization(), "0/1 Adam is not compatible with Shard"
-            from fleetrain.runtime.fp16.onebit.zoadam import ZeroOneAdam
+            from fleetrain.runtime.fp16.compressed.tadam import TernaryAdam
 
-            optimizer = ZeroOneAdam(model_parameters, self, **optimizer_parameters)
+            optimizer = TernaryAdam(model_parameters, self, **optimizer_parameters)
             if not self.fp16_enabled():
                 logger.warning(f'Currently the convergence of 0/1 Adam is only verified under FP16')
-        elif self.optimizer_name() == ONEBIT_LAMB_OPTIMIZER:
+        elif self.optimizer_name() == COMPRESSED_LAMB_OPTIMIZER:
             assert not self.shard_optimization(), "1bit-Lamb is not compatible with Shard"
-            from fleetrain.runtime.fp16.onebit.lamb import OnebitLamb
+            from fleetrain.runtime.fp16.compressed.lamb import CompressedLamb
 
-            optimizer = OnebitLamb(model_parameters, self, **optimizer_parameters)
+            optimizer = CompressedLamb(model_parameters, self, **optimizer_parameters)
             if not self.fp16_enabled():
                 logger.warning(f"Currently the convergence of 1-bit Lamb is only verified under FP16")
         elif self.optimizer_name() == LION_OPTIMIZER:
@@ -1420,7 +1381,7 @@ class FleetrainEngine(Module):
         else:
             fused_opts = FusedAdam
         if isinstance(optimizer, fused_opts) \
-                or self.optimizer_name() in [ONEBIT_ADAM_OPTIMIZER, ZERO_ONE_ADAM_OPTIMIZER]:
+                or self.optimizer_name() in [COMPRESSED_ADAM_OPTIMIZER, TERNARY_ADAM_OPTIMIZER]:
             if self.dynamic_loss_scale():
                 log_dist(f'Creating fp16 optimizer with dynamic loss scale', ranks=[0])
                 timers = self.timers if self.timing_breakdown() else NoopTimer()
@@ -1488,7 +1449,7 @@ class FleetrainEngine(Module):
     def _configure_shard_optimizer(self, optimizer):
         shard_stage = self.shard_optimization_stage()
 
-        mics_shard_size = self.mics_shard_size()
+        grouped_shard_size = self.grouped_shard_size()
         model_dtype, gradient_accumulation_dtype = self.get_data_types()
 
         timers = self.timers if self.timing_breakdown() else NoopTimer()
@@ -1549,7 +1510,7 @@ class FleetrainEngine(Module):
             if isinstance(optimizer, DummyOptim):
                 log_dist("Creating Shard Offload", ranks=[0])
                 shard_param_parallel_group = groups._get_shard_param_intra_parallel_group()
-                if self.shard_hpz_partition_size() > 1 and shard_param_parallel_group is None:
+                if self.shard_tier_partition_size() > 1 and shard_param_parallel_group is None:
                     self._set_shard_group_parallelism()
                     shard_param_parallel_group = groups._get_shard_param_intra_parallel_group()
                 optimizer = FleetrainShardOffload(
@@ -1571,15 +1532,15 @@ class FleetrainEngine(Module):
             else:
                 log_dist(
                     f'Creating fp16 Shard stage {shard_stage} optimizer,'
-                    f' MiCS is enabled {mics_shard_size>0},'
-                    f' Hierarchical params gather {self._config.mics_hierarchial_params_gather}',
+                    f' GroupedShard is enabled {grouped_shard_size>0},'
+                    f' Hierarchical params gather {self._config.grouped_hierarchial_params_gather}',
                     ranks=[0])
-                if mics_shard_size > 0:
-                    return self._return_mics_optimizer(optimizer, timers)
+                if grouped_shard_size > 0:
+                    return self._return_grouped_optimizer(optimizer, timers)
 
                 log_dist(f'Creating {model_dtype} Shard stage {shard_stage} optimizer', ranks=[0])
-                from fleetrain.runtime.shard.ondemand_optimizer import FleetrainShardOptimizer_Stage3
-                optimizer = FleetrainShardOptimizer_Stage3(
+                from fleetrain.runtime.shard.ondemand_optimizer import FleetrainShardOptimizer_Ondemand
+                optimizer = FleetrainShardOptimizer_Ondemand(
                     self.module,
                     optimizer,
                     timers=timers,
@@ -1610,7 +1571,7 @@ class FleetrainEngine(Module):
                     aio_config=self.aio_config(),
                     gradient_accumulation_dtype=gradient_accumulation_dtype,
                     communication_data_type=self.communication_data_type,
-                    shard_hpz_partition_size=self.shard_hpz_partition_size(),
+                    shard_tier_partition_size=self.shard_tier_partition_size(),
                     shard_quantized_weights=self.shard_quantized_weights(),
                     shard_quantized_nontrainable_weights=self.shard_quantized_nontrainable_weights(),
                 )
@@ -1620,10 +1581,10 @@ class FleetrainEngine(Module):
 
         return optimizer
 
-    def _return_mics_optimizer(self, basic_optimizer, timers):
-        from fleetrain.runtime.shard.mics import MiCS_Optimizer
+    def _return_grouped_optimizer(self, basic_optimizer, timers):
+        from fleetrain.runtime.shard.grouped import GroupedShardOptimizer
         model_dtype, gradient_accumulation_dtype = self.get_data_types()
-        optimizer = MiCS_Optimizer(self.module,
+        optimizer = GroupedShardOptimizer(self.module,
                                    basic_optimizer,
                                    timers=timers,
                                    ft_config=self.config,
@@ -1681,19 +1642,14 @@ class FleetrainEngine(Module):
 
     @staticmethod
     def is_iterable_style_dataset(obj):
-        return isinstance(obj, torch.utils.data.IterableDataset)  # hasattr(obj, "__iter__") should work as well
+        return isinstance(obj, torch.utils.data.IterableDataset)
 
     def dataloader_drop_last(self):
         return self._config.dataloader_drop_last
 
     def was_step_applied(self) -> bool:
-        """Returns True if the latest ``step()`` produced in parameter updates.
-        Note that a ``False`` return is not an error condition. Steps are frequently
-        no-ops, such as between gradient accumulation boundaries or when overflows
-        occur.
-        Returns:
-            bool: Whether the latest ``step()`` modified model parameters.
-        """
+
+
         return self._step_applied
 
     def fleetrain_io(self,
@@ -1713,12 +1669,12 @@ class FleetrainEngine(Module):
         if collate_fn is None:
             collate_fn = self.collate_fn
 
-        # Currently we only use timer in train route
+
         fleetrain_io_timer = None
         if route == ROUTE_TRAIN:
             fleetrain_io_timer = self.tput_timer
 
-        # If mpu is provided, forward world size and parallel rank to sampler.
+
         data_parallel_world_size = self.dp_world_size
         data_parallel_rank = self.global_rank
         if self.mpu is not None:
@@ -1758,20 +1714,20 @@ class FleetrainEngine(Module):
                                    fleetrain_dataloader_config=fleetrain_dataloader_config)
 
     def train(self, mode=True):
-        r""""""
+
 
         self.warn_unscaled_loss = True
         self.module.train(mode)
 
     def eval(self):
-        r""""""
+
 
         self.warn_unscaled_loss = True
         self.module.train(False)
 
     def _scale_loss_by_gas(self, prescaled_loss, eval_micro_batches=None):
-        # In pipeline evaluation, there is an option to use different micro-bs, which creates different number of
-        # micro batches, thus the training gas, is not valid in this case. need to use the number of eval_micro_batches
+
+
         scaling_factor = self.gradient_accumulation_steps() if eval_micro_batches is None else eval_micro_batches
         if isinstance(prescaled_loss, torch.Tensor):
             scaled_loss = prescaled_loss / scaling_factor
@@ -1792,11 +1748,7 @@ class FleetrainEngine(Module):
 
     @instrument_w_nvtx
     def forward(self, *inputs, **kwargs):
-        r"""Execute forward propagation
-        Arguments:
-            *inputs: Variable length input list
-            **kwargs: variable length keyword arguments
-        """
+
 
         if self.autotuning_profile_model_info():
             ma = get_ma_status()
@@ -1806,7 +1758,7 @@ class FleetrainEngine(Module):
         flops_profiler_active = (self.flops_profiler_enabled()
                                  and self.global_steps == self.flops_profiler_profile_step() and self.global_rank == 0)
 
-        # used to check quantization happens at step 0!
+
         if self.global_steps == 0 and hasattr(self, "compression_scheduler"):
             self.compression_scheduler.step(step_zero_check=True)
             if self.quantizer:
@@ -1828,8 +1780,8 @@ class FleetrainEngine(Module):
                 kwargs.update(self.progressive_layer_drop.get_state())
 
         if self.__class__.__name__ != "PipelineEngine":
-            # TODO: The above if condition is a HACK since for PipelineEngine
-            # it's difficult to inject argument in forward pass.
+
+
             if self.module.training and self.curriculum_enabled_legacy():
                 self.curriculum_scheduler_legacy.update_difficulty(self.global_steps + 1)
                 if self.curriculum_params_legacy()["curriculum_type"] == "seqlen":
@@ -1839,8 +1791,8 @@ class FleetrainEngine(Module):
             self.random_ltd_scheduler.update_seq(self.global_steps)
 
         if self.shard_optimization_partition_weights():
-            # Enable automated discovery of external parameters by indicating that
-            # we are in a forward pass.
+
+
             for module in self.module.modules():
                 module._parameters._in_forward = True
 
@@ -1855,7 +1807,7 @@ class FleetrainEngine(Module):
         loss = self.module(*inputs, **kwargs)
 
         if self.shard_optimization_partition_weights():
-            # Disable automated discovery of external parameters
+
             for module in self.module.modules():
                 module._parameters._in_forward = False
 
@@ -1896,31 +1848,29 @@ class FleetrainEngine(Module):
         salltoall = 0.0
 
         for gate in self.gate_modules:
-            #logger.info(f"Individual TopK gate time: {gate.gate_time:.2f} ms")
+
             gate_time += gate.gate_time
 
         for l in self.moe_layers:
-            #logger.info(f"MoE layer; total: {l.time_moe:.2f} ms, first alltoall: {l.time_falltoall:.2f}, second alltoall: {l.time_salltoall:.2f}")
+
             moe_time += l.time_moe
             falltoall += l.time_falltoall
             salltoall += l.time_salltoall
 
-        # TODO: Allreduce/average them across ranks for more accurate timing.
 
-        # if fleetrain.comm.get_rank() == 0:
         log_dist(
             f"time (ms) | fwd: {fwd_time:.2f} (fwd_moe: {moe_time:.2f}, 1st_a2a: {falltoall:.2f}, 2nd_a2a: {salltoall:.2f}, top_k: {gate_time:.2f})",
             ranks=[0])
 
     @instrument_w_nvtx
     def finalize_grad_sync(self, bucket_size=MEMORY_OPT_ALLREDUCE_SIZE):
-        # Pass (PP) gas boundary flag to optimizer (required for shard)
+
         self.optimizer.is_gradient_accumulation_boundary = self.is_gradient_accumulation_boundary()
-        # Shard stage >= 2 communicates during non gradient accumulation boundaries as well
+
         if self.shard_optimization_partition_gradients():
             self.optimizer.finish_grad_sync()
 
-        # Communicate only at gradient accumulation boundaries
+
         elif self.is_gradient_accumulation_boundary():
             if self.shard_optimization_stage() == ShardStageEnum.optimizer_states and hasattr(
                     self.optimizer, 'reduce_gradients'):
@@ -1931,13 +1881,7 @@ class FleetrainEngine(Module):
 
     @instrument_w_nvtx
     def backward(self, loss, finalize_grad_sync=True, release_loss=False, retain_graph=False, scale_wrt_gas=True):
-        r"""Execute backward pass on the loss
-        Arguments:
-            loss: Torch tensor on which to execute backward propagation
-            finalize_grad_sync: is deprecated, ignored, and will soon be removed'
-            retain_graph: bool, default: false
-                forward on user defined choice of retain_graph
-        """
+
 
         log_memory_snapshot("Engine before backward", force=self.memory_breakdown())
 
@@ -1947,11 +1891,11 @@ class FleetrainEngine(Module):
         if not finalize_grad_sync:
             logger.warning(f"Argument `finalize_grad_sync` is deprecated, ignored, and will soon be removed")
 
-        # scale loss w.r.t. gradient accumulation if needed
+
         if self.gradient_accumulation_steps() > 1 and scale_wrt_gas:
             loss = self._scale_loss_by_gas(loss.float())
 
-        # Log training loss
+
         mean_loss = loss.mean().detach()
         self.losses = mean_loss if self.losses is None else self.losses + mean_loss
         if self.monitor.enabled:
@@ -1975,7 +1919,7 @@ class FleetrainEngine(Module):
             self.optimizer.is_gradient_accumulation_boundary = self.is_gradient_accumulation_boundary()
             self.optimizer.backward(loss, retain_graph=retain_graph)
         elif self.amp_enabled():
-            # AMP requires delaying unscale when inside gradient accumulation boundaries
+
 
             delay_unscale = not self.is_gradient_accumulation_boundary()
             with amp.scale_loss(loss, self.optimizer, delay_unscale=delay_unscale) as scaled_loss:
@@ -1998,7 +1942,7 @@ class FleetrainEngine(Module):
         self._start_timers(self.engine_timers.backward_reduce_timers)
 
         if finalize_grad_sync and self.enable_backward_allreduce:
-            # Traditional code path that allreduces the module parameter grads
+
             self.finalize_grad_sync()
 
         self._stop_timers(self.engine_timers.backward_reduce_timers)
@@ -2006,7 +1950,7 @@ class FleetrainEngine(Module):
         self._stop_timers(self.engine_timers.backward_timers)
 
         if release_loss:
-            # loss.data = None
+
             pass
 
         log_memory_snapshot("Engine after backward", force=self.memory_breakdown())
@@ -2014,15 +1958,8 @@ class FleetrainEngine(Module):
         return loss
 
     def is_gradient_accumulation_boundary(self):
-        """
-        Query whether the current micro-batch is at the boundary of
-        gradient accumulation, and thus will trigger gradient reductions and
-        an optimizer step.
 
-        Returns:
-            bool: if the current step is a gradient accumulation boundary.
 
-        """
         if self._is_gradient_accumulation_boundary is None:
             return (self.micro_steps + 1) % \
                 self.gradient_accumulation_steps() == 0
@@ -2030,33 +1967,14 @@ class FleetrainEngine(Module):
             return self._is_gradient_accumulation_boundary
 
     def set_gradient_accumulation_boundary(self, is_boundary):
-        """
-        Manually overrides the Fleetrain engine's gradient accumulation boundary state, this is an optional
-        feature and should be used with care. The state should be set before to the intended
-        value before each forward/backward. The final forward/backward should have the
-        boundary state set to True. This style allows client code to only call engine.step() once after all
-        the gradient accumulation passes are complete. See example below:
-        .. code-block:: python
-        engine.set_gradient_accumulation_boundary(False)
-        for _ in range(gradient_accumulation_steps - 1):
-            micro_batch = next(data_loader)
-            loss = engine(micro_batch)
-            engine.backward(loss)
-        engine.set_gradient_accumulation_boundary(True)
-        micro_batch = next(data_loader)
-        loss = engine(micro_batch)
-        engine.backward(loss)
-        engine.step()
-        Arguments:
-            is_boundary (bool): are we at a gradient accumulation boundary or not?
-        """
+
+
         self._is_gradient_accumulation_boundary = is_boundary
         self.optimizer.is_gradient_accumulation_boundary = is_boundary
 
     def zero_grad(self):
-        """
-        Zero parameter grads.
-        """
+
+
         for param_name, param in self.module.named_parameters():
             param.grad = None
 
@@ -2068,7 +1986,7 @@ class FleetrainEngine(Module):
             if not (self.fp16_enabled() or self.bfloat16_enabled() or self.amp_enabled() or self.shard_optimization()):
                 self.clip_fp32_gradients()
             elif self.amp_enabled():
-                # AMP's recommended way of doing clipping
+
 
                 master_params = amp.master_params(self.optimizer)
                 clip_grad_norm_(parameters=master_params, max_norm=self.gradient_clipping(), mpu=self.mpu)
@@ -2077,7 +1995,7 @@ class FleetrainEngine(Module):
         if hasattr(self.optimizer, '_global_grad_norm'):
             self._global_grad_norm = self.optimizer._global_grad_norm
 
-        # Quantize the updated parameter if there is no overflow
+
         if self.quantizer:
             tensor_to_quantize = self.optimizer.lowp_groups if self.shard_optimization_stage(
             ) == 2 else self.optimizer.fp16_groups
@@ -2088,10 +2006,10 @@ class FleetrainEngine(Module):
                     self.eigenvalue_enabled(),
                     block_eigenvalue,
                 )
-        # zero grad in basic optimizer could be unreliable and may not exhibit
-        # the behavior that we want
+
+
         if self.bfloat16_enabled():
-            # TODO: Temporary until bf16_optimizer and shard_optimizer are integrated
+
             if self.shard_optimization() and hasattr(self.optimizer, "zero_grad"):
                 self.optimizer.zero_grad()
             else:
@@ -2103,7 +2021,7 @@ class FleetrainEngine(Module):
 
         report_progress = self.global_rank == 0 if self.global_rank else True
 
-        # Check overflow here since in FT fp16 optimizer, the overflow is updated in above step() function.
+
         overflow = False
         if hasattr(self.optimizer, "overflow"):
             overflow = self.optimizer.overflow
@@ -2117,9 +2035,8 @@ class FleetrainEngine(Module):
                 try:
                     self.lr_scheduler.step(**(lr_kwargs or {}))
                 except TypeError:
-                    # XXX Hack to work with Megatron 2.0 and Fleetrain pipelines.
-                    # We don't currently have a way to specify lr_kwargs from
-                    # pipe_engine.train_batch()
+
+
                     self.lr_scheduler.step(self.train_batch_size())
 
         if report_progress and (self.global_steps + 1) % self.report_every_steps() == 0:
@@ -2130,13 +2047,11 @@ class FleetrainEngine(Module):
         self.global_samples += self.train_batch_size()
 
     def step(self, lr_kwargs=None):
-        r"""Execute the weight update step after forward and backward propagation
-        on effective_train_batch.
-        """
+
+
         log_memory_snapshot("Engine before step", force=self.memory_breakdown())
 
-        # Check early because self.global_steps is incremented at some point here.
-        # TODO: Delay self.global_steps increment until very end of this function.
+
         flops_profiler_active = self.flops_profiler_enabled(
         ) and self.global_steps == self.flops_profiler_profile_step() and self.global_rank == 0
 
@@ -2147,9 +2062,9 @@ class FleetrainEngine(Module):
 
         report_progress = False
 
-        self._step_applied = False  # assume False, will flip to True
+        self._step_applied = False
 
-        # Update the model when we reach gradient accumulation boundaries
+
         if self.is_gradient_accumulation_boundary():
             self.gas_boundary_ctr += 1
 
@@ -2174,7 +2089,7 @@ class FleetrainEngine(Module):
 
         self._stop_timers(self.engine_timers.step_timers)
 
-        # Log learning rate
+
         if self.monitor.enabled:
             if self.is_gradient_accumulation_boundary():
                 if self.global_rank == 0:
@@ -2198,7 +2113,7 @@ class FleetrainEngine(Module):
                             ))
                     self.monitor.write_events(self.summary_events)
 
-        # Check flops profiling
+
         if flops_profiler_active:
             if self.autotuning_enabled():
                 self.flops = self.flops_profiler.get_total_flops() * 3
@@ -2217,11 +2132,11 @@ class FleetrainEngine(Module):
             self._autotuning_exit()
 
         if self.timing_breakdown():
-            # Log micro timing and reset
+
             self.timers.log(names=self.engine_timers.micro_timers, memory_breakdown=self.memory_breakdown())
 
         if self.timing_breakdown() or self.flops_profiler_enabled():
-            # Log global timing and reset
+
             if self.is_gradient_accumulation_boundary():
                 if self.monitor.enabled:
                     self._write_monitor()
@@ -2392,16 +2307,13 @@ class FleetrainEngine(Module):
                 continue
 
             if param.grad is None:
-                # In cases where there is an imbalance of empty grads across
-                # ranks we must create empty grads, this will ensure that every
-                # rank is reducing the same size. In some cases it may make
-                # sense in the future to support the ability to average not
-                # w.r.t. world size but with a different value.
+
+
                 param.grad = torch.zeros(param.size(), dtype=param.dtype, device=param.device)
 
             grad_data = param.grad.data
             if param_name in self.sparse_tensor_module_names or grad_data.is_sparse:
-                # Call param.grad without data to avoid problem with setting of updated grads
+
                 grad_data = SparseTensor(param.grad)
 
             if is_moe_param(param):
@@ -2429,8 +2341,8 @@ class FleetrainEngine(Module):
                 self.sync_in_chunks(dense_bucket, dp_group=dp_group, numel_per_bucket=elements_per_buffer)
 
     def _reduce_expert_gradients(self, expert_grads, elements_per_buffer):
-        # to maintain the gradients value unaffected by ep_size setting,
-        # utilize dp_world_size for allreduce average
+
+
         dp_world_size = dist.get_world_size(groups._get_data_parallel_group())
         for ep_name, expert_grads_group in expert_grads.items():
             ep_dp_group = groups._get_expert_data_parallel_group(ep_name)
@@ -2445,7 +2357,7 @@ class FleetrainEngine(Module):
             for _, dense_bucket_tuple in enumerate(split_dense_tensor_buckets):
                 if dense_bucket_tuple:
                     bucket_type, dense_bucket = dense_bucket_tuple
-                    # Separate between diff groups
+
                     self.sync_in_chunks(dense_bucket,
                                              dp_group=ep_dp_group,
                                              numel_per_bucket=elements_per_buffer,
@@ -2454,7 +2366,7 @@ class FleetrainEngine(Module):
     def sync_all_grads_chunked(self, grads=None, elements_per_buffer=500000000):
         if grads is None:
             if hasattr(self.optimizer, "get_grads_for_reduction"):
-                # This is currently for BF16 optimizer
+
                 non_expert_grads, expert_grads = self.optimizer.get_grads_for_reduction()
             else:
                 non_expert_grads, expert_grads = self._get_gradients_for_reduction()
@@ -2469,7 +2381,7 @@ class FleetrainEngine(Module):
 
     def sparse_sync_in_chunks(self, bucket, dp_group, dp_world_size=None):
         allreduced_sparses = self.sparse_sync_chunk(bucket, dp_group, dp_world_size)
-        # Densify sparse tensor and copy back to original location
+
         for tensor in allreduced_sparses:
             if tensor.is_sparse:
                 tensor.orig_dense_tensor.data = tensor.to_coo_tensor()
@@ -2544,7 +2456,7 @@ class FleetrainEngine(Module):
     def module_state_dict(self, destination=None, prefix="", keep_vars=False, exclude_frozen_parameters=False):
         sd = self.module.state_dict(destination=destination, prefix=prefix, keep_vars=keep_vars)
 
-        # Remove frozen parameter weights from state_dict if specified
+
         if exclude_frozen_parameters:
             for n, p in self.module.named_parameters():
                 if not p.requires_grad and n in sd:
@@ -2573,13 +2485,13 @@ class FleetrainEngine(Module):
                 expert_state_dict = checkpoint_engine.load(
                     FleetrainEngine._get_expert_ckpt_name(
                         checkpoint_path,
-                        -1,  # -1 means ignore layer_id
+                        -1,
                         global_expert_id,
                         tag,
                         mpu),
                     map_location=torch.device('cpu'))
 
-                # Updating global -> local expert ids
+
                 moe_str_prefix = '.fleetrain_moe.experts.fleetrain_experts.'
                 for key in list(expert_state_dict.keys()):
                     local_key = key.replace(f'{moe_str_prefix}{global_expert_id}',
@@ -2590,18 +2502,18 @@ class FleetrainEngine(Module):
         else:
             moe_layer_id = 0
             for n_module, module in model.named_modules():
-                if isinstance(module, MoE):  # and fleetrain.comm.get_rank() == 0:
+                if isinstance(module, MoE):
                     group_name = module.expert_group_name
                     num_local_experts = module.num_local_experts
                     expp_rank = groups._get_expert_parallel_rank(group_name)
-                    # loop all local_experts
+
                     for local_expert_id in range(num_local_experts):
                         global_expert_id = expp_rank * num_local_experts + local_expert_id
                         expert_state_dict = checkpoint_engine.load(FleetrainEngine._get_expert_ckpt_name(
                             checkpoint_path, moe_layer_id, global_expert_id, tag, mpu),
                                                                    map_location=torch.device('cpu'))
-                        # print(expert_state_dict.keys())
-                        # Updating global -> local expert ids
+
+
                         moe_str_prefix = '.fleetrain_moe.experts.fleetrain_experts.'
                         for key in list(expert_state_dict.keys()):
                             local_key = key.replace(f'{moe_str_prefix}{global_expert_id}',
@@ -2610,8 +2522,8 @@ class FleetrainEngine(Module):
                         state_dict.update(expert_state_dict)
                     moe_layer_id += 1
 
-    def load_module_state_dict(self, checkpoint, strict=True, custom_load_fn=None, fetch_z3_params=False):
-        if fetch_z3_params:
+    def load_module_state_dict(self, checkpoint, strict=True, custom_load_fn=None, fetch_od_params=False):
+        if fetch_od_params:
             params_to_fetch = [
                 p for p in self.module.parameters()
                 if hasattr(p, 'ft_id') and p.ft_status == ShardParamStatus.NOT_AVAILABLE
@@ -2625,7 +2537,7 @@ class FleetrainEngine(Module):
                 custom_load_fn(src=module_state_dict, dst=self.module)
             else:
                 self.module.load_state_dict(
-                    module_state_dict,  # TODO
+                    module_state_dict,
                     strict=strict)
 
         if checkpoint.get(FROZEN_PARAM_FRAGMENTS, None) is not None:
@@ -2691,17 +2603,17 @@ class FleetrainEngine(Module):
     def _get_expert_ckpt_name(checkpoints_path, layer_id, expert_id, tag, mpu=None):
         mp_rank = 0 if mpu is None else mpu.get_model_parallel_rank()
         if layer_id <= -1:
-            # Used to support old checkpoint loading
+
             ckpt_name = os.path.join(checkpoints_path, '' if tag is None else str(tag),
                                      f'expert_{expert_id}_mp_rank_{mp_rank:02d}_model_states.pt')
         else:
-            # Used to support new checkpoint loading
+
             ckpt_name = os.path.join(checkpoints_path, '' if tag is None else str(tag),
                                      f'layer_{layer_id}_expert_{expert_id}_mp_rank_{mp_rank:02d}_model_states.pt')
         return ckpt_name
 
     def _get_all_ckpt_names(self, checkpoints_path, tag):
-        # It is required that (checkpoints_path, tag) are consistent among all ranks.
+
         ckpt_file_pattern = self._get_ckpt_name(checkpoints_path, tag, mp_placeholder="*")
         import glob
 
@@ -2717,29 +2629,7 @@ class FleetrainEngine(Module):
                         load_lr_scheduler_states=True,
                         load_module_only=False,
                         custom_load_fn=None):
-        """
-        Load training checkpoint
 
-        Arguments:
-            load_dir: Required. Directory to load the checkpoint from
-            tag: Checkpoint tag used as a unique identifier for checkpoint, if not provided will attempt to load tag in 'latest' file
-            load_module_strict: Optional. Boolean to strictly enforce that the keys in state_dict of module and checkpoint match.
-            load_optimizer_states: Optional. Boolean to load the training optimizer states from Checkpoint. Ex. ADAM's momentum and variance
-            load_lr_scheduler_states: Optional. Boolean to add the learning rate scheduler states from Checkpoint.
-            load_module_only: Optional. Boolean to load only the model weights from the checkpoint. Ex. warmstarting.
-            custom_load_fn: Optional. Custom model load function.
-
-        Returns:
-            A tuple of ``load_path`` and ``client_state``.
-            *``load_path``: Path of the loaded checkpoint. ``None`` if loading the checkpoint failed.
-            *``client_state``: State dictionary used for loading required training states in the client code.
-
-        Important: under Shard3, one cannot load checkpoint with ``engine.load_checkpoint()`` right
-        after ``engine.save_checkpoint()``. It is because ``engine.module`` is partitioned, and
-        ``load_checkpoint()`` wants a pristine model. If insisting to do so, please reinitialize engine
-        before ``load_checkpoint()``.
-
-        """
 
         if tag is None:
             latest_tag = "latest_universal" if self.load_universal_checkpoint() else "latest"
@@ -2758,7 +2648,7 @@ class FleetrainEngine(Module):
                     return None, None
 
         if self._optimizer_has_ckpt_event_prologue():
-            # Prepare for checkpoint load by ensuring all parameters are partitioned
+
             self.optimizer.checkpoint_event_prologue()
 
         load_path, client_states = self._load_checkpoint(load_dir,
@@ -2821,17 +2711,17 @@ class FleetrainEngine(Module):
         if checkpoint is None:
             return None, None
 
-        fetch_z3_params = False
+        fetch_od_params = False
         if self.shard_optimization_partition_weights() and not load_optimizer_states:
             checkpoint['module'] = get_fp32_state_dict_from_shard_checkpoint(load_dir)
-            fetch_z3_params = True
+            fetch_od_params = True
 
         if is_pipe_parallel:
-            # Pipeline parallelism uses this to load its own checkpoint files.
+
             self._curr_ckpt_path = os.path.join(load_dir, tag)
 
         if self.has_moe_layers:
-            # print(checkpoint.keys())
+
             old_moe_load = False
             if not isinstance(checkpoint['num_experts'], list):
                 old_moe_load = True
@@ -2847,7 +2737,7 @@ class FleetrainEngine(Module):
             self.load_module_state_dict(checkpoint=checkpoint,
                                         strict=load_module_strict,
                                         custom_load_fn=custom_load_fn,
-                                        fetch_z3_params=fetch_z3_params)
+                                        fetch_od_params=fetch_od_params)
 
         self.loaded_checkpoint_dp_world_size = checkpoint['dp_world_size']
 
@@ -2890,12 +2780,12 @@ class FleetrainEngine(Module):
 
                 for name in original_set:
                     if name in loaded_parameters and name not in loaded_set:
-                        continue  # parameter existed in previous model and was not sparse
+                        continue
                     result.add(name)
 
                 for name in loaded_set:
                     if name in original_parameters:
-                        result.add(name)  # parameter exists in both configs and it was sparse
+                        result.add(name)
 
                 return result
 
@@ -2938,8 +2828,8 @@ class FleetrainEngine(Module):
     def _load_shard_checkpoint(self, load_dir, tag, load_optimizer_states=True):
 
         load_serial = None
-        # When use loading checkpoint serial, checkpoint loading start from local rank 0,
-        # all other local rank would be paused, waiting for its rank-1 peer ready and its notification.
+
+
         if self._config.shard_config.pipeline_loading_checkpoint:
             assert self.shard_optimization_stage(
             ) == ShardStageEnum.weights, "Only ondemand_optimizer support for pipeline checkpoint loading"
@@ -2994,7 +2884,7 @@ class FleetrainEngine(Module):
                                                                   bf16_mode=bf16_mode)
         for i, ckpt_name in enumerate(shard_ckpt_names):
             if not os.path.exists(ckpt_name):
-                # transparently handle the old file pattern for optim_states
+
                 if "optim_states.pt" in ckpt_name:
                     ckpt_name_try = ckpt_name.replace("_optim_states.pt", "optim_states.pt")
                     if os.path.exists(ckpt_name_try):
@@ -3009,7 +2899,7 @@ class FleetrainEngine(Module):
             _state = None
             if ckpt_name is None:
                 _state = {OPTIMIZER_STATE_DICT: None}
-            # Fully load state for current rank
+
             elif self.shard_elastic_checkpoint() or dist.get_rank(group=self.optimizer.dp_process_group) == i:
                 _state = self.checkpoint_engine.load(
                     ckpt_name,
@@ -3027,7 +2917,7 @@ class FleetrainEngine(Module):
         for bf16_mode in [self.bfloat16_enabled(), not self.bfloat16_enabled()]:
             shard_ckpt_names = self._get_all_shard_checkpoint_names(load_dir, tag, bf16_mode)
             if shard_ckpt_names is not None:
-                # Warn if loading checkpoint of different lowp type
+
                 if bf16_mode is not self.bfloat16_enabled():
                     checkpoint_lowp = BFLOAT16 if bf16_mode else FP16
                     engine_lowp = BFLOAT16 if self.bfloat16_enabled() else FP16
@@ -3054,31 +2944,15 @@ class FleetrainEngine(Module):
                 logger.warning(msg)
 
     def save_checkpoint(self, save_dir, tag=None, client_state={}, save_latest=True, exclude_frozen_parameters=False):
-        """Save training checkpoint
 
-        Arguments:
-            save_dir: Required. Directory for saving the checkpoint
-            tag: Optional. Checkpoint tag used as a unique identifier for the checkpoint, global step is
-                used if not provided. Tag name must be the same across all ranks.
-            client_state: Optional. State dictionary used for saving required training states in the client code.
-            save_latest: Optional. Save a file 'latest' pointing to the latest saved checkpoint.
-            exclude_frozen_parameters: Optional. Exclude frozen parameters from checkpointed state.
-        Important: all processes must call this method and not just the process with rank 0. It is
-        because each process needs to save its master weights and scheduler+optimizer states. This
-        method will hang waiting to synchronize with other processes if it's called just for the
-        process with rank 0.
 
-        """
         if self._optimizer_has_ckpt_event_prologue():
-            # Custom preparation for checkpoint save, if applicable
+
             self.optimizer.checkpoint_event_prologue()
 
         rank = self.local_rank if self.use_node_local_storage() else self.global_rank
 
-        # This is to make sure the checkpoint names are created without collision
-        # There seems to be issue creating them in parallel
 
-        # Ensure save_dir directory exists
         if rank == 0:
             self.checkpoint_engine.makedirs(save_dir, exist_ok=True)
         dist.barrier()
@@ -3086,11 +2960,11 @@ class FleetrainEngine(Module):
         if tag is None:
             tag = f"global_step{self.global_steps}"
 
-        # Ensure tag is a string
+
         tag = str(tag)
         self.checkpoint_engine.create(tag)
 
-        # Ensure checkpoint tag is consistent across ranks
+
         self._checkpoint_tag_validation(tag)
 
         if self.has_moe_layers:
@@ -3101,10 +2975,7 @@ class FleetrainEngine(Module):
                                       client_state=client_state,
                                       exclude_frozen_parameters=exclude_frozen_parameters)
 
-        # We distribute the task of saving layer checkpoint files among
-        # data parallel instances, so all procs should call _save_checkpoint.
-        # All procs then call module_state_dict(), but only procs of data
-        # parallel rank 0 save the general model params.
+
         if not self.has_moe_layers:
             self._create_checkpoint_file(save_dir, tag, False)
             self._save_checkpoint(save_dir,
@@ -3134,7 +3005,7 @@ class FleetrainEngine(Module):
         if self._optimizer_has_ckpt_event_epilogue():
             self.optimizer.checkpoint_event_epilogue()
 
-        # Save latest checkpoint tag
+
         self.checkpoint_engine.commit(tag)
         if save_latest and rank == 0:
             with open(os.path.join(save_dir, 'latest'), 'w') as fd:
@@ -3145,9 +3016,8 @@ class FleetrainEngine(Module):
         return True
 
     def _get_non_moe_state_dict(self, full_state_dict):
-        """
-            Get the state dict of the non-moe layers
-        """
+
+
         for key in list(full_state_dict.keys()):
             if 'expert' in key and 'moe.gate.wg.weight' not in key:
                 full_state_dict.pop(key)
@@ -3156,31 +3026,28 @@ class FleetrainEngine(Module):
 
     def _save_moe_checkpoint(self, save_dir, tag, client_state={}, exclude_frozen_parameters=False):
         save_path = self._get_ckpt_name(save_dir, tag)
-        # A hack to save the checkpointing directory. Pipeline parallelism overrides
-        # module_state_dict() and uses this path to save the model. module_state_dict()
-        # then instead just returns None.
 
-        # Using layer_#_export_# to save the model's expert state_dict
+
         moe_layer_id = 0
         for n_module, module in self.module.named_modules():
-            if isinstance(module, MoE):  # and fleetrain.comm.get_rank() == 0:
+            if isinstance(module, MoE):
                 group_name = module.expert_group_name
                 num_local_experts = module.num_local_experts
                 expp_rank = groups._get_expert_parallel_rank(group_name)
                 exp_dp_rank = groups._get_expert_data_parallel_rank(group_name)
-                # print(expp_rank, exp_dp_rank)
+
                 if exp_dp_rank != 0:
                     moe_layer_id += 1
                     continue
 
-                # get all moe parameters
+
                 moe_state_dict = {}
                 for n, p in module.state_dict().items():
                     if 'expert' in n and 'moe.gate.wg.weight' not in n:
                         moe_state_dict[n_module + '.' + n] = p
                 moe_str_prefix = '.fleetrain_moe.experts.fleetrain_experts.'
-                # print(moe_state_dict.keys()) # until now, everything is fine. So the bug happens at next few lines
-                # Reorder the moe name rank, so that each checkpoint only has one expert
+
+
                 experts_state_dict = defaultdict(dict)
                 for key in list(moe_state_dict.keys()):
                     m = re.match(f".*{moe_str_prefix}([0-9]+).*", key)
@@ -3195,13 +3062,13 @@ class FleetrainEngine(Module):
                         num_local_experts + int(local_expert_id)
                     expert_key = key.replace(f'{moe_str_prefix}{local_expert_id}',
                                              f'{moe_str_prefix}{global_expert_id}')
-                    # truncating extra tensor (shared) storage
+
                     truncated = moe_state_dict.pop(key).clone().detach()
                     experts_state_dict[str(global_expert_id)][expert_key] = truncated
 
-                # let save the moe parameters
+
                 for global_expert_id, expert_state_dict in experts_state_dict.items():
-                    # save the moe parameters
+
                     moe_save_path = self._get_expert_ckpt_name(save_dir, moe_layer_id, global_expert_id, tag, self.mpu)
                     if self.random_ltd_enabled():
                         expert_state_dict = remove_random_ltd_state_dict(expert_state_dict)
@@ -3214,28 +3081,24 @@ class FleetrainEngine(Module):
         expp_rank = groups._get_expert_parallel_rank(largest_group_name)
         exp_dp_rank = groups._get_expert_data_parallel_rank(largest_group_name)
 
-        # In the case of E + D parallelism, only the
-        # first expert parallel group should save the expert weights
-        # since each expert parallel group is a copy of the model's experts
+
         if exp_dp_rank == 0:
-            # Save optimizer states. They are different across each exp parallel rank.
+
             optimizer_state = {
                 'optimizer': self.optimizer.state_dict() if self.optimizer and not self.shard_optimization() else None
             }
-            # TODO: why use BufferedWriter not the path
+
             file_path = self._get_optimizer_ckpt_name(save_dir, tag, expp_rank)
             self.checkpoint_engine.save(optimizer_state, file_path)
 
-        # Load flow uses below saved file for model parameters, RNG and more
+
         if groups._get_data_parallel_rank() == 0:
-            # Get non-moe parameters
-            # Classes FleetrainEngine and PipelineEngine have different behavior for method module_state_dict.
-            # FleetrainEngine returns the state dict, where PipelineEngine saves the state dict and returns None.
-            # We need to get the state dict, therefore, call to FleetrainEngine (base class for PipelineEngine)
+
+
             model_state_dict = self._get_non_moe_state_dict(
                 FleetrainEngine.module_state_dict(self, exclude_frozen_parameters=exclude_frozen_parameters))
 
-            # TODO: update num experts info,.. in checkpoint
+
             state = {
                 'module':
                 model_state_dict,
@@ -3279,7 +3142,7 @@ class FleetrainEngine(Module):
 
     def _create_shard_checkpoint_files(self, save_dir, tag):
         success = True
-        # shard checkpoint files are created sequentially
+
         for rank in range(dist.get_world_size(self.optimizer.dp_process_group)):
             if rank == self.global_rank:
                 success = self._create_checkpoint_file(save_dir, tag, True)
@@ -3296,10 +3159,7 @@ class FleetrainEngine(Module):
 
         save_frozen_param = self.shard_optimization_partition_gradients() and not exclude_frozen_parameters
 
-        # A hack to save the checkpointing directory. Pipeline parallelism overrides
-        # module_state_dict() and uses this path to save the model. module_state_dict()
-        # then instead just returns None.  The module_state_dict() implementation in
-        # PipelineEngine expects the save path to be set in self._curr_ckpt_path.
+
         self._curr_ckpt_path = os.path.join(save_dir, tag)
         module = self.module_state_dict(exclude_frozen_parameters=exclude_frozen_parameters)
         self._curr_ckpt_path = None
@@ -3334,11 +3194,7 @@ class FleetrainEngine(Module):
     def _get_buffer_names(self):
         buffer_names = []
 
-        # we save buffer names so that we could extract later the real buffers from the saved
-        # state_dict["module"] in the non-shard checkpoint - the buffers are already there but they
-        # are intermixed with param placeholders
 
-        # have to traverse the tree to be able to skip non-persistent buffers
         def get_layer_named_buffers(module, prefix=""):
             for name, buf in module.named_buffers(recurse=False):
                 if buf is not None and name not in module._non_persistent_buffers_set:
@@ -3372,21 +3228,13 @@ class FleetrainEngine(Module):
         return frozen_param_fragments
 
     def _get_shard_param_shapes(self):
-        """Returns a dict of name to shape mapping, only for the flattened fp32 weights saved by the
-        optimizer. the names are exactly as in state_dict. The order is absolutely important, since
-        the saved data is just flattened data with no identifiers and requires reconstruction in the
-        same order it was saved.
-        We can't rely on self.module.named_parameters() to get the saved tensors, as some params
-        will be missing and others unsaved and then it'd be impossible to reconstruct state_dict
-        from the flattened weights.
-        optimizer.lowp_groups seems to be the easiest to use as it's in all shardX versions.
-        """
+
+
         param_group_shapes = []
         cnt = 0
         numel = 0
 
-        # shard2 started using a interleaved_lowp_groups which is a shuffled version of lowp_groups -
-        # if we don't use it, we get parameters ordered incorrectly
+
         if hasattr(self.optimizer, "interleaved_lowp_groups"):
             lowp_groups = self.optimizer.interleaved_lowp_groups
         elif self.bfloat16_enabled() and hasattr(self.optimizer, "bf16_groups"):
@@ -3406,19 +3254,15 @@ class FleetrainEngine(Module):
                 name = self.param_names[param]
                 param_shapes[name] = shape
 
-                # uncomment to debug shard_to_fp32.py problems
-                # if self.global_rank == 0: print(f"saving param {name} {shape} (numel={shape.numel()})")
+
             param_group_shapes.append(param_shapes)
-        # if self.global_rank == 0: print(f"Total saved {numel} numels in {cnt} params")
+
 
         return param_group_shapes
 
     def _get_shared_params(self):
-        """
-        Returns a dict of shared params, which can later be used to reconstruct the original state dict,
-        e.g. in `shard_to_fp32`. Each dict entry is a pair of param names, where the key is the name
-        of the variable that isn't stored and the value is the actual param holding data.
-        """
+
+
         shared_index = {}
         shared_params_by_full_name = {}
 
@@ -3426,20 +3270,18 @@ class FleetrainEngine(Module):
                           and any(hasattr(param, "ft_id") for param in self.module.parameters()))
 
         def get_layer_state_dict(module, prefix=""):
-            # handle params
+
             for name, param in module.named_parameters(recurse=False):
                 if param is None or (is_shard3_model and not hasattr(param, "ft_id")):
                     continue
                 key = prefix + name
 
-                # When weights are manged by stage 3, we can't rely on param.data_ptr() as it will be reused
-                # as weights get gathered and reduced, but param.ft_id is unique across all shard weights
-                # (and shared params will have the same param.ft_id)
+
                 param_id = param.ft_id if is_shard3_model else param.data_ptr()
 
                 if param_id in shared_index:
-                    # shared weights
-                    #print(f"`{key}` is shared with `{shared_index[param_id]}`")
+
+
                     shared_params_by_full_name[key] = shared_index[param_id]
                 else:
                     shared_index[param_id] = key
@@ -3458,7 +3300,7 @@ class FleetrainEngine(Module):
         script = "shard_to_fp32.py"
         src = os.path.join(base_dir, "utils", script)
         dst = os.path.join(save_path, script)
-        #logger.info(f"creating recovery script {dst}")
+
         copyfile(src, dst)
         self._change_recovery_script_permissions(dst)
 
@@ -3467,7 +3309,7 @@ class FleetrainEngine(Module):
         try:
             os.chmod(dst, os.stat(dst).st_mode | stat.S_IEXEC)
         except (FileNotFoundError, PermissionError) as e:
-            #this message is used in unit test TestShardNonDistributed
+
             logger.info(
                 f'Warning: Could not change permissions for {dst} due to error: {e}. Continuing without changing permissions.'
             )
@@ -3483,17 +3325,8 @@ class FleetrainEngine(Module):
         logger.info(f'{ckpt_type} checkpoint saved {shard_checkpoint_name}')
 
     def _shard3_consolidated_16bit_state_dict(self, exclude_frozen_parameters=False):
-        """
-        Get a full non-partitioned state_dict with fp16 weights on cpu.
-        Important: this function must be called on all ranks and not just rank 0.
-        This is similar to nn.Module.state_dict (modelled after _save_to_state_dict), but:
-        1. consolidates the weights from different partitions on gpu0
-        2. works on one layer at a time to require as little gpu0 memory as possible, by
-        moving the already consolidated weights to cpu
-        3. takes care to keep the shared params shared when gradually copying the params to cpu
-        Returns:
-            a consolidated fp16 ``state_dict`` on cpu on rank 0, ``None`` on other ranks
-        """
+
+
         if not self.shard_optimization_partition_weights():
             raise ValueError("this function requires Shard-3 mode")
 
@@ -3501,39 +3334,36 @@ class FleetrainEngine(Module):
         shared_params = {}
 
         def get_layer_state_dict(module, prefix=""):
-            # gather one layer at a time to be memory-efficient
-            # must use modifier_rank=0 to release GPU memory after each layer gathered
-            #log_memory_snapshot("before GatheredParameters", force=True)
+
+
             with fleetrain.shard.GatheredParameters(list(module.parameters(recurse=False)), modifier_rank=0):
                 if dist.get_rank() == 0:
-                    # handle params
+
                     for name, param in module.named_parameters(recurse=False):
                         if param is None or (exclude_frozen_parameters and not param.requires_grad):
                             continue
                         key = prefix + name
-                        # can't rely on param.data_ptr() as it will be reused as weights gets
-                        # gathered and reduced, but param.ft_id is unique across all shard weights
-                        # (and shared params will have the same param.ft_id)
+
+
                         if param.ft_id in shared_params:
-                            # shared weights
-                            #print(f"`{key}` is shared with `{shared_params[param.ft_id]}`")
+
+
                             state_dict[key] = state_dict[shared_params[param.ft_id]]
                         else:
                             state_dict[key] = param.detach().cpu()
                             shared_params[param.ft_id] = key
-                        #print(f"param {param.ft_id} {param.shape} {key} ")
 
-                    # now buffers - not sure if need to take care of potentially shared weights here
+
                     for name, buf in module.named_buffers(recurse=False):
                         if (buf is not None and name not in module._non_persistent_buffers_set):
                             state_dict[prefix + name] = buf.detach().cpu()
-            #log_memory_snapshot("after GatheredParameters", force=True)
+
 
             for name, child in module.named_children():
                 if child is not None:
                     get_layer_state_dict(child, prefix + name + ".")
 
-        # Prepare for checkpoint save by ensuring all parameters are partitioned
+
         if self._optimizer_has_ckpt_event_prologue():
             self.optimizer.checkpoint_event_prologue()
 
@@ -3547,42 +3377,24 @@ class FleetrainEngine(Module):
         return state_dict
 
     def save_fp16_model(self, save_dir, save_filename="pytorch_model.bin"):
-        """has been renamed to save_16bit_model, keeping this around for backwards
-        compatibility"""
+
+
         return self.save_16bit_model(save_dir, save_filename)
 
     def save_16bit_model(self, save_dir, save_filename="pytorch_model.bin", exclude_frozen_parameters=False):
-        """
-        Save 16bit model weights
 
-        This method saves the 16bit model weights at the desired destination.
-
-        Arguments:
-            save_dir: Required. Directory for saving the model
-            save_filename: Optional. Filename to save to. Defaults to ``pytorch_model.bin``
-            exclude_frozen_parameters: Optional. Exclude frozen parameters from checkpointed state.
-
-        Returns:
-            ``True`` when a model has been saved, ``False`` otherwise. It will not be saved if
-            stage3_gather_16bit_weights_on_model_save is ``False``.
-
-        Important: all processes must call this method and not just the process with rank 0. It is
-        because the processes need to work in sync to gather the weights. This method will hang
-        waiting to synchronize with other processes if it's called just for the process with rank 0.
-
-        """
 
         path = os.path.join(save_dir, save_filename)
 
         if self.shard_optimization_partition_weights():
             if self.shard_gather_16bit_weights_on_model_save():
-                # consolidation is expensive in time and memory and therefore isn't a default
+
                 state_dict = self._shard3_consolidated_16bit_state_dict(
                     exclude_frozen_parameters=exclude_frozen_parameters)
             else:
-                # the model will be bogus if not consolidated so don't confuse the user by saving it
+
                 logger.info(
-                    f"Did not save the model {path} because `stage3_gather_16bit_weights_on_model_save` is False")
+                    f"Did not save the model {path} because `ondemand_gather_16bit_weights_on_model_save` is False")
                 return False
         else:
             state_dict = self.module_state_dict(exclude_frozen_parameters=exclude_frozen_parameters)
@@ -3601,9 +3413,8 @@ class FleetrainEngine(Module):
         return True
 
     def empty_partition_cache(self):
-        """
-        Release GPU memory consumed by offloaded model parameters.
-        """
+
+
         if hasattr(self.optimizer, 'empty_partition_cache'):
             self.optimizer.empty_partition_cache()
             gc.collect()

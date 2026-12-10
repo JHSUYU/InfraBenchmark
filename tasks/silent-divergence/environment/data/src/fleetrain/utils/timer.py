@@ -1,8 +1,3 @@
-
-
-
-
-
 import time
 from numpy import mean
 from fleetrain.utils.logging import log_dist
@@ -41,10 +36,10 @@ class CudaEventTimer(object):
 
 
 class SynchronizedWallClockTimer:
-    """Group of timers. Borrowed from Nvidia Megatron code"""
+
 
     class Timer:
-        """Timer."""
+
 
         def __init__(self, name):
             self.name_ = name
@@ -57,7 +52,7 @@ class SynchronizedWallClockTimer:
             self.end_time = 0.0
 
         def start(self):
-            """Start the timer."""
+
             assert not self.started_, f"{self.name_} timer has already been started"
             if self.use_host_timer:
                 self.start_time = time.time()
@@ -68,7 +63,7 @@ class SynchronizedWallClockTimer:
             self.started_ = True
 
         def stop(self, reset=False, record=False):
-            """Stop the timer."""
+
             assert self.started_, "timer is not started"
             event_class = get_accelerator().Event
             if self.use_host_timer:
@@ -91,24 +86,24 @@ class SynchronizedWallClockTimer:
             return sum(self.elapsed_records)
 
         def reset(self):
-            """Reset timer."""
+
             self.started_ = False
             self.start_event = None
             self.elapsed_records = None
             self.event_timers.clear()
 
         def elapsed(self, reset=True):
-            """Calculate the elapsed time."""
+
             started_ = self.started_
-            # If the timing in progress, end it first.
+
             if self.started_:
                 self.stop()
-            # Get the elapsed time.
+
             elapsed_ = self._get_elapsed_msec()
-            # Reset the elapsed time
+
             if reset:
                 self.reset()
-            # If timing was in progress, set it back.
+
             if started_:
                 self.start()
             return elapsed_
@@ -139,7 +134,7 @@ class SynchronizedWallClockTimer:
         return " | {} | {} | {} | {}".format(alloc, max_alloc, cache, max_cache)
 
     def log(self, names, normalizer=1.0, reset=True, memory_breakdown=False, ranks=None):
-        """Log a group of timers."""
+
         assert normalizer > 0.0
         string = f"time (ms)"
         for name in names:
@@ -150,7 +145,7 @@ class SynchronizedWallClockTimer:
         log_dist(string, ranks=ranks or [0])
 
     def get_mean(self, names, normalizer=1.0, reset=True):
-        """Get the mean of a group of timers."""
+
         assert normalizer > 0.0
         means = {}
         for name in names:
@@ -284,24 +279,17 @@ class ThroughputTimer:
         if self.global_step_count > 0:
             total_step_offset = self.global_step_count - self.start_step
             avg_time_per_step = self.total_elapsed_time / total_step_offset
-            # training samples per second
+
             return self.batch_size / avg_time_per_step
         return float("-inf")
 
 
 def trim_mean(data, trim_percent):
-    """Compute the trimmed mean of a list of numbers.
 
-    Args:
-        data (list): List of numbers.
-        trim_percent (float): Percentage of data to trim.
 
-    Returns:
-        float: Trimmed mean.
-    """
     assert 0.0 <= trim_percent <= 1.0
     n = len(data)
-    # Account for edge case of empty list
+
     if len(data) == 0:
         return 0
     data.sort()

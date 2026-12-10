@@ -6,16 +6,19 @@ The answer is accepted only if all five parts are right:
   source_file  the file with the faulty logic
   function     one of the functions where the fault can reasonably be located
   buffer       the attribute whose contents get corrupted
-  handed_over  for every listed {rank, step, tensor}: "intact", "corrupted" or
-               "unknown"
-  applied      for every listed {step, tensor}: "correct", "wrong" or "unknown"
+  handed_over  for every listed {rank, step, tensor}: "intact", "corrupted",
+               "unknown" or "not_recorded"
+  applied      for every listed {step, tensor}: "correct", "wrong", "unknown" or
+               "not_recorded"; with "wrong" also bad_ranks, the ranks whose
+               contribution was not what it should have been
 
-gold.json lists the entries of /app/questions.json and, per entry, the answers
-that are accepted:
-    one value          the recording decides it -> graded
-    all three values   the recording does not decide -> not graded
+gold.json lists the entries of /app/questions.json and, per entry,
+    accepted   the values that are right
+    graded     false if the recording does not decide the entry: then any allowed
+               value is taken
+    bad_ranks  (graded "wrong" entries of applied) the exact set of ranks
 Every listed entry must be present exactly once (or several times with the same
-value) with one of the three allowed values. Entries that are not listed are
+content) with one of the allowed values. Entries that are not listed are
 ignored.
 
 gold.json is produced by a program (tracer/replay.py) from the internal
@@ -31,7 +34,8 @@ import sys
 ANSWER = os.environ.get("ANSWER_PATH", "/app/answer.json")
 GOLD = os.environ.get("GOLD_PATH", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gold.json"))
 
-VALUES = {"handed_over": ("intact", "corrupted", "unknown"), "applied": ("correct", "wrong", "unknown")}
+VALUES = {"handed_over": ("intact", "corrupted", "unknown", "not_recorded"),
+          "applied": ("correct", "wrong", "unknown", "not_recorded")}
 
 
 def norm_function(s):
@@ -61,8 +65,17 @@ def as_int(x):
     return None
 
 
+def rank_set(x):
+    """[1, "3"] -> (1, 3); None or [] -> (); anything else -> None"""
+    if x is None:
+        return ()
+    if not isinstance(x, list) or any(as_int(v) is None for v in x):
+        return None
+    return tuple(sorted({as_int(v) for v in x}))
+
+
 def collect(kind, entries, res):
-    """The answer's list for one table -> {(rank, step, tensor) or (step, tensor): set of values given}.
+    """The answer's list for one table -> {(rank, step, tensor) or (step, tensor): set of (value, bad_ranks)}.
     None if it is not a list of objects."""
     if not isinstance(entries, list):
         res["notes"].append(f"{kind}: missing or not a list")
@@ -76,7 +89,8 @@ def collect(kind, entries, res):
         if kind == "handed_over":
             key = (as_int(e.get("rank")),) + key
         v = e.get("value")
-        out.setdefault(key, set()).add(v.strip().lower() if isinstance(v, str) else None)
+        v = v.strip().lower() if isinstance(v, str) else None
+        out.setdefault(key, set()).add((v, rank_set(e.get("bad_ranks")) if kind == "applied" and v == "wrong" else ()))
     return out
 
 
@@ -103,13 +117,14 @@ def grade(answer, gold):
             if kind == "handed_over":
                 key = (q["rank"],) + key
             values = given.get(key, set())
-            if len(values) != 1 or next(iter(values)) not in VALUES[kind]:
-                res["notes"].append(f"{kind}: missing, invalid or contradictory value for {key}: {sorted(map(str, values))}")
+            if len(values) != 1 or next(iter(values))[0] not in VALUES[kind]:
+                res["notes"].append(f"{kind}: missing, invalid or contradictory answer for {key}")
                 ok = False
                 break
-            if len(q["accepted"]) < len(VALUES[kind]):
+            if q["graded"]:
+                value, bad_ranks = next(iter(values))
                 graded += 1
-                right += next(iter(values)) in q["accepted"]
+                right += value in q["accepted"] and ("bad_ranks" not in q or bad_ranks == tuple(q["bad_ranks"]))
         if ok:
             res[kind + "_graded_entries"] = graded
             res[kind + "_graded_entries_right"] = right

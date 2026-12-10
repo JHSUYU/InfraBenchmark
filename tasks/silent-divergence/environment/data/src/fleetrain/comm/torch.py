@@ -1,8 +1,3 @@
-
-
-
-
-
 import fleetrain
 from fleetrain import utils
 
@@ -47,8 +42,6 @@ def get_coalescing_manager(group, device, reqs, async_op):
         return torch.distributed.distributed_c10d._coalescing_manager(group, reqs)
 
 
-##Utilities to turn comm off
-##TODO: move to base comm (wrapper)
 def all_gather_comm_off(flag=False):
     global FT_COMM_ALL_GATHER_OFF
     FT_COMM_ALL_GATHER_OFF = flag
@@ -74,8 +67,6 @@ def reduce_comm_off(flag=False):
     FT_COMM_REDUCE_OFF = flag
 
 
-#assumption: all_gather and reduce scatter
-## are what we care about
 def backward_comm_off(flag=False):
     all_gather_comm_off(flag)
     reduce_scatter_comm_off(flag)
@@ -88,13 +79,7 @@ class Noop:
 
 
 class TorchBackend(Backend):
-    """
-        A light-weight wrapper class for torch.distributed API.
-        Only a subset of functions are wrapped. Once the init_process_group
-        is initialized, standard torch.distributed.* can be used directly
-        so no need to wrap all the functions. We can keep adding wrappers as
-        needed.
-    """
+
 
     def __init__(self, backend, timeout, init_method, rank=-1, world_size=-1, name='torch'):
         super(TorchBackend, self).__init__()
@@ -105,9 +90,8 @@ class TorchBackend(Backend):
         self.reduce_scatter_function = self.get_reduce_scatter_function()
         self.initialized = True
         self.name = name
-        # Future functionality to support ft.initialize() on a single GPU
-        # The idea is to fake that dist backend is initialized even when
-        # it is not so we can run on a single GPU without doing any init_process_group
+
+
         self.single_gpu_mode = True
         self.init_process_group(backend, timeout, init_method, rank, world_size)
         if self.shm_comm_op != None:
@@ -159,9 +143,8 @@ class TorchBackend(Backend):
 
     @compiler.disable
     def all_reduce_coalesced(self, tensors, op=torch.distributed.ReduceOp.SUM, group=None, async_op=False):
-        """ proxy func to torch.distributed.all_reduce_coalesced,
-        which is included in PyTorch 1.13 and above
-        """
+
+
         if not self.has_all_reduce_coalesced:
             raise RuntimeError(f"Current torch version does not have all_reduce_coalesced "
                                f"api (torch.__version__: {torch.__version__})")
@@ -235,10 +218,10 @@ class TorchBackend(Backend):
 
     @compiler.disable
     def all_gather_coalesced(self, output_tensors, input_tensors, group=None, async_op=False):
-        """"""
+
         assert len(output_tensors) == len(input_tensors), ""
         if hasattr(torch.distributed.distributed_c10d, '_all_gather_base_coalesced'):
-            # customized PyTorch
+
             return torch.distributed.distributed_c10d._all_gather_base_coalesced(output_tensors,
                                                                                  input_tensors,
                                                                                  group=group,
@@ -363,9 +346,8 @@ class TorchBackend(Backend):
         return torch.distributed.destroy_process_group(group=group)
 
     def _reduce_op(self, op):
-        '''
-            Helper function. If the op provided is not a torch.dist.ReduceOp, convert it and return
-        '''
+
+
         if not isinstance(op, torch.distributed.ReduceOp):
             if op == ReduceOp.SUM:
                 op = torch.distributed.ReduceOp.SUM
@@ -384,9 +366,3 @@ class TorchBackend(Backend):
             elif op == ReduceOp.BXOR:
                 op = torch.distributed.ReduceOp.BXOR
         return op
-
-
-# This will become a light-weight wrapper around torch.distributed functions
-# TODO: create some example to show how this wrapper can help profile communication
-# TODO: make sure there is no performance regression with this approach
-# TODO: explore monkey-patching if this does not work

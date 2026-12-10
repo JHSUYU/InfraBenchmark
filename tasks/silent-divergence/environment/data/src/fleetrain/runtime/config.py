@@ -1,8 +1,3 @@
-
-
-
-
-
 import os
 from typing import Union
 from enum import Enum
@@ -57,7 +52,7 @@ from ..elasticity.constants import (
 
 from ..profiling.config import FleetrainFlopsProfilerConfig
 from ..autotuning.config import FleetrainAutotuningConfig
-from ..nebula.config import FleetrainNebulaConfig
+from ..snapshot.config import FleetrainSnapshotConfig
 
 from ..compression.config import get_compression_config, get_quantize_enabled
 from ..compression.constants import *
@@ -72,22 +67,22 @@ ADAGRAD_OPTIMIZER = 'adagrad'
 ADAM_OPTIMIZER = 'adam'
 ADAMW_OPTIMIZER = 'adamw'
 LAMB_OPTIMIZER = 'lamb'
-ONEBIT_ADAM_OPTIMIZER = 'onebitadam'
-ZERO_ONE_ADAM_OPTIMIZER = 'zerooneadam'
-ONEBIT_LAMB_OPTIMIZER = 'onebitlamb'
+COMPRESSED_ADAM_OPTIMIZER = 'compressedadam'
+TERNARY_ADAM_OPTIMIZER = 'zerooneadam'
+COMPRESSED_LAMB_OPTIMIZER = 'compressedlamb'
 MUADAM_OPTIMIZER = 'muadam'
 MUADAMW_OPTIMIZER = 'muadamw'
 MUSGD_OPTIMIZER = 'musgd'
 LION_OPTIMIZER = 'lion'
 FLEETRAIN_OPTIMIZERS = [
-    ADAGRAD_OPTIMIZER, ADAM_OPTIMIZER, ADAMW_OPTIMIZER, LAMB_OPTIMIZER, ONEBIT_ADAM_OPTIMIZER, ONEBIT_LAMB_OPTIMIZER,
-    ZERO_ONE_ADAM_OPTIMIZER, MUADAM_OPTIMIZER, MUADAMW_OPTIMIZER, MUSGD_OPTIMIZER, LION_OPTIMIZER
+    ADAGRAD_OPTIMIZER, ADAM_OPTIMIZER, ADAMW_OPTIMIZER, LAMB_OPTIMIZER, COMPRESSED_ADAM_OPTIMIZER, COMPRESSED_LAMB_OPTIMIZER,
+    TERNARY_ADAM_OPTIMIZER, MUADAM_OPTIMIZER, MUADAMW_OPTIMIZER, MUSGD_OPTIMIZER, LION_OPTIMIZER
 ]
 
-# extra optimizer parameters for adam/adamw
+
 TORCH_ADAM_PARAM = "torch_adam"
 
-# default to adamw logic for adam/adamw optimizers unless user explicitly opts out
+
 ADAM_W_MODE = "adam_w_mode"
 ADAM_W_MODE_DEFAULT = True
 
@@ -97,18 +92,16 @@ class FleetrainConfigError(Exception):
 
 
 class DtypeEnum(Enum):
-    # The torch dtype must always be the first value (so we return torch.dtype)
+
     fp16 = torch.float16, "torch.float16", "fp16", "float16", "half"
     fp32 = torch.float32, "torch.float32", "fp32", "float32", "float"
     int8 = torch.int8, "torch.int8", "int8"
     bf16 = torch.bfloat16, "torch.bfloat16", "bf16", "bfloat16"
 
 
-    # Allows us to use multiple values for each Enum index and returns first
-    # listed value when Enum is called
     def __new__(cls, *values):
         obj = object.__new__(cls)
-        # first value is canonical value
+
         obj._value_ = values[0]
         for other_value in values[1:]:
             cls._value2member_map_[other_value] = obj
@@ -253,7 +246,7 @@ def get_communication_data_type(param_dict,
     val = get_scalar_param(param_dict, comm_type, comm_data_type_default)
     val = val.lower() if val is not None else val
     if val is None:
-        return val  # we must determine it by other parameters
+        return val
     elif val == "fp32":
         return torch.float32
     elif val == "fp16":
@@ -456,7 +449,7 @@ def get_sparse_attention_type(param_dict):
 
 
 def get_pipeline_config(param_dict):
-    """Parses pipeline engine configuration. """
+
     default_pipeline = {
         "stages": "auto",
         "partition": "best",
@@ -728,7 +721,7 @@ class FleetrainConfig(object):
             self.global_rank = 0
             self.world_size = 1
 
-        # If elastic-mode enabled, update compute + update _param_dict
+
         self.elasticity_enabled = elasticity_enabled(self._param_dict)
         if self.elasticity_enabled:
             logger.info("Fleetrain elasticity support enabled")
@@ -740,7 +733,7 @@ class FleetrainConfig(object):
 
             elastic_dict = self._param_dict[ELASTICITY]
 
-            # Ensure the resource scheduler saw the same elastic config we are using at runtime
+
             ensure_immutable_elastic_config(runtime_elastic_config_dict=elastic_dict)
 
             self.elastic_model_parallel_size = elastic_dict.get(MODEL_PARALLEL_SIZE, MODEL_PARALLEL_SIZE_DEFAULT)
@@ -770,8 +763,7 @@ class FleetrainConfig(object):
                         "If you want to suppress this error (the parameters will be silently ignored) " \
                         f"please set {IGNORE_NON_ELASTIC_BATCH_INFO}':true in your elasticity config.")
 
-            # micro_bsz * world_size * gas = total_batch_size
-            # gas = total_batch_size // (micro_bsz * world_size)
+
             gradient_accu_steps = final_batch_size // (micro_batch_size * self.world_size)
 
             if TRAIN_BATCH_SIZE in self._param_dict:
@@ -790,14 +782,14 @@ class FleetrainConfig(object):
             self._param_dict[MICRO_BATCH_PER_DEVICE] = micro_batch_size
             self._param_dict[GRADIENT_ACCUMULATION_STEPS] = gradient_accu_steps
 
-        # Pass a copy so that user json is unmodified, e.g. for logging
+
         self._initialize_params(copy.copy(self._param_dict))
         self._configure_train_batch_size()
         self._do_sanity_check()
 
     def _initialize_params(self, param_dict):
         self.train_batch_size = get_train_batch_size(param_dict)
-        #print(f"beginning get_train_batch_size = {get_train_batch_size}")
+
         self.micro_batch_per_device = get_micro_batch_per_device(param_dict)
         self.gradient_accumulation_steps = get_gradient_accumulation_steps(param_dict)
         self.report_every_steps = get_report_every_steps(param_dict)
@@ -812,8 +804,8 @@ class FleetrainConfig(object):
         self.sparse_gradients_enabled = get_sparse_gradients_enabled(param_dict)
 
         self.shard_config = get_shard_config(param_dict)
-        self.mics_shard_size = self.shard_config.mics_shard_size
-        self.mics_hierarchial_params_gather = self.shard_config.mics_hierarchical_params_gather
+        self.grouped_shard_size = self.shard_config.grouped_shard_size
+        self.grouped_hierarchial_params_gather = self.shard_config.grouped_hierarchical_params_gather
         self.shard_optimization_stage = self.shard_config.stage
         self.shard_enabled = self.shard_optimization_stage > 0
 
@@ -904,7 +896,7 @@ class FleetrainConfig(object):
 
         self.dataloader_drop_last = get_dataloader_drop_last(param_dict)
 
-        self.nebula_config = FleetrainNebulaConfig(param_dict)
+        self.snapshot_config = FleetrainSnapshotConfig(param_dict)
 
         self.weight_quantization_config = WeightQuantConfig(
             **param_dict['weight_quantization']) if 'weight_quantization' in param_dict else None
@@ -934,41 +926,39 @@ class FleetrainConfig(object):
         micro_batch = self.micro_batch_per_device
         grad_acc = self.gradient_accumulation_steps
 
-        #print(f"train_batch = {train_batch}, micro_batch={micro_batch}")
 
-        # all values are provided nothing needs to be set
         if train_batch is not None and micro_batch is not None and grad_acc is not None:
             return
 
-        # global_accumulation_steps needs to be set
+
         elif train_batch is not None and micro_batch is not None:
             grad_acc = train_batch // micro_batch
             grad_acc //= self.world_size
             self.gradient_accumulation_steps = grad_acc
 
-        # micro_batch_per_gpu needs to be set
+
         elif train_batch is not None and grad_acc is not None:
             micro_batch = train_batch // self.world_size
             micro_batch //= grad_acc
             self.micro_batch_per_device = micro_batch
 
-        # train_batch_size needs to be set
+
         elif micro_batch is not None and grad_acc is not None:
             train_batch_size = micro_batch * grad_acc
             train_batch_size *= self.world_size
             self.train_batch_size = train_batch_size
 
-        # gradient_accumulation_steps and micro_batch_per_gpus is set
+
         elif train_batch is not None:
             self.gradient_accumulation_steps = 1
             self.micro_batch_per_device = train_batch // self.world_size
 
-        # train_batch_size and gradient_accumulation_step is set
+
         elif micro_batch is not None:
             self.train_batch_size = micro_batch * self.world_size
             self.gradient_accumulation_steps = 1
 
-        # either none of the three parameters are provided or just gradient_accumulation_step is provided
+
         else:
             assert False, \
                 'Either train_batch_size or micro_batch_per_device needs to be provided'

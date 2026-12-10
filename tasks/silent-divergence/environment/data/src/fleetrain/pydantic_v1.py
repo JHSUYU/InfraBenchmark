@@ -1,16 +1,4 @@
-
-
-
-
-"""Pydantic v1 compatibility module.
-
-Pydantic v2 introduced breaking changes that hinder its adoption:
-(link removed) To provide fleetrain users the option to
-migrate to pydantic v2 on their own timeline, fleetrain uses this compatibility module
-as a pydantic-version-agnostic alias for pydantic's v1 API.
-"""
-
 try:
-    from pydantic.v1 import *  # noqa: F401
+    from pydantic.v1 import *
 except ImportError:
-    from pydantic import *  # noqa: F401
+    from pydantic import *

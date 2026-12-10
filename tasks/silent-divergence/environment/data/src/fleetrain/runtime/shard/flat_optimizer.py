@@ -1,8 +1,3 @@
-
-
-
-
-
 import torch
 from fleetrain import comm as dist
 from packaging import version as pkg_version
@@ -31,8 +26,8 @@ from fleetrain.utils import link_hp_params, lazy_init_hp_params_optimizer_state
 from fleetrain.checkpoint import enable_universal_checkpoint
 
 from fleetrain.utils import groups
-# Toggle this to true to enable correctness test
-# with gradient partitioning and without
+
+
 slice_correctness_check = False
 
 OPTIMIZER_ALLGATHER_TIMER = 'optimizer_allgather'
@@ -64,7 +59,7 @@ def isclose(a, b, rtol=1e-09, atol=0.0):
 
 
 def lcm(x, y):
-    from fractions import gcd  # or can import gcd from `math` in Python 3
+    from fractions import gcd
     return x * y // gcd(x, y)
 
 
@@ -94,16 +89,7 @@ def _pad_tensor_by_size(src_tensor, pad_size, dtype, device):
 
 
 class FleetrainShardOptimizer(ShardOptimizer):
-    """
-    FleetrainShardOptimizer designed to reduce the memory footprint
-    required for training large deep learning models.
 
-    For more details please see the internal design notes
-
-
-    For usage examples, refer to TODO: Fleetrain Tutorial
-
-    """
 
     def __init__(self,
                  init_optimizer,
@@ -149,27 +135,22 @@ class FleetrainShardOptimizer(ShardOptimizer):
             logger.info(f"Gather chunk size {gather_chunk_numel}")
             logger.info(f"CPU Offload: {self.cpu_offload}")
             logger.info(f'Interleaved gradient slicing: {interleaved_gradients}')
-        # The fused optimizer does all the work. We need this layer for two reason:
-        # 1. maintain same user API from apex.fp16_utils
-        # 2. keep common stuff here in case we need to add ne552w fused optimizer later
+
 
         self.elastic_checkpoint = elastic_checkpoint
         self.param_names = param_names
         self.mpu = mpu
-        # differences from apex.fp16_utils:
-        # - assume all model params in fp16
-        # - assume all params requires grad
-        # - flat by groups, not keeping state. TODO: remove state explicitly?
-        # - master grad and unflat master weight never exist. TODO: a way to save out unflat master?
+
+
         if not get_accelerator().is_available():
             raise SystemError("Accelerator is not detected, cannot perform low precision training (e.g., fp16, bf16).")
         self.optimizer = init_optimizer
 
-        # Use torch (un)flatten ops
+
         self.flatten = _flatten_dense_tensors
         self.unflatten = _unflatten_dense_tensors
 
-        # Shard stage 1 (False) or 2 (True)
+
         self.partition_gradients = partition_grads
         self.shard_stage_string = "Shard-2" if partition_grads else "Shard-1"
 
@@ -185,23 +166,22 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         self.dp_process_group = dp_process_group
         self.sequence_parallel_size = groups._get_sequence_parallel_world_size()
-        #expert parallel group
+
         self.ep_process_group = expert_parallel_group
 
-        #data parallel group for experts
+
         self.expert_dp_process_group = expert_data_parallel_group
 
-        #data parallel size for non-experts
+
         dp_size = dist.get_world_size(group=self.dp_process_group)
 
-        #For MoE models this maybe different for different param group
-        #It will be modified during MoE setup later in the init
+
         self.group_dp_process_groups = [dp_process_group for i in range(len(self.optimizer.param_groups))]
         self.partition_count = [dp_size for i in range(len(self.optimizer.param_groups))]
 
         self.is_gradient_accumulation_boundary = True
 
-        # CPU-Offload requires contiguous gradients
+
         self.packed_grads = packed_grads or self.cpu_offload
 
         self.has_moe_layers = has_moe_layers
@@ -234,7 +214,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.fp16_master_weights_and_gradients:
             assert self.cpu_offload and type(self.optimizer) in [FleetrainCPUAdam], \
             f"fp16_master_and_gradients requires optimizer to support keeping fp16 master and gradients while keeping the optimizer states in fp32."\
-            f"Currently only supported using Shard-Offload with FleetrainCPUAdam. But current setting is Shard-Offload:{self.cpu_offload} and optimizer type {type(self.optimizer)}." \
+            f"Currently only supported using host-memory mode with FleetrainCPUAdam. But current setting is host-memory mode:{self.cpu_offload} and optimizer type {type(self.optimizer)}." \
             f"Either disable fp16_master_weights_and_gradients or enable {self.shard_stage_string} Offload with FleetrainCPUAdam."
 
         if self.reduce_scatter and self.partition_gradients:
@@ -243,37 +223,30 @@ class FleetrainShardOptimizer(ShardOptimizer):
             assert self.gradient_predivide_factor == 1.0, f"gradient_predivide_factor != 1.0 is not yet supported with {self.shard_stage_string} with reduce scatter enabled"
             assert self.postscale_gradients, f"pre-scale gradients is not yet supported with {self.shard_stage_string} with reduce scatter enabled"
 
-        # param flattened by groups
+
         self.lowp_groups = []
         self.lowp_groups_flat = []
 
-        # param partitioned by data parallel degree
-        # this will contain a list of equal sized tensors
-        # each of which will be updated by a different process
+
         self.lowp_group_slices = []
 
-        # a single 32-bit partition of the parallel partitioned parameters
-        # that this process will update
+
         self.owned_master_slices = []
 
-        # param partition info
 
-        # These are the parameters in each group that will not be updated by this process directly
         self.foreign_params = []
 
-        # These are the parameters that will be updated by this process directly
+
         self.owned_params = []
 
-        # Offset from the first parameter in the self.owned_params
-        # the parameter boundaries may not align with partition boundaries
-        # so we need to keep track of the offset
+
         self.first_offset = []
 
-        # number of elements per partition in each group
+
         self.partition_size = []
 
-        # align nccl all-gather send buffers to 4-byte boundary
-        self.comm_align_factor = 2  # 4-byte alignment/sizeof(fp16) = 2
+
+        self.comm_align_factor = 2
 
         assert (
             gather_chunk_numel % self.comm_align_factor == 0
@@ -296,15 +269,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.interleaved_lowp_indices = []
         self.interleaved_lowp_meta = []
 
-        # Use different parallel to do all_to_all_reduce related things
-        # padding on each partition for alignment purposes
+
         self.groups_padding = []
-        # loop to deal with groups
+
         for i, param_group in enumerate(self.optimizer.param_groups):
             partition_id = dist.get_rank(group=self.group_dp_process_groups[i])
 
-            # push this group to list before modify
-            # TODO: Explore simplification that avoids the extra book-keeping by pushing the reordered group
+
             trainable_parameters = []
             for param in param_group['params']:
                 if param.requires_grad:
@@ -312,13 +283,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
                     trainable_parameters.append(param)
             self.lowp_groups.append(trainable_parameters)
 
-            # not sure why apex was cloning the weights before flattening
-            # removing cloning here
 
             log_memory_snapshot(f"Before moving param group {i} to CPU")
-            # move all the parameters to cpu to free up GPU space for creating flat buffer
 
-            # Create temp CPU param copies, free accelerator tensors
+
             orig_group_numel = 0
             for param in self.lowp_groups[i]:
                 orig_group_numel += param.numel()
@@ -328,10 +296,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             empty_cache()
             log_memory_snapshot(f"After moving param group {i} to CPU", force=False)
 
-            # Reorder group parameters for load balancing of gradient partitioning during backward among ranks.
-            # This ensures that gradients are reduced in a fashion such that ownership round robins among the ranks.
-            # For example, rather than 3 gradients (g_n+2, g_n+1, g_n) that are reduced consecutively belonging
-            # to the same rank, instead they will belong to 3 ranks (r_m+2, r_m+1, r_m).
+
             if self.interleaved_gradients:
                 interleaved_tensors, interleaved_indices = self._interleaved_reorder(
                     self.lowp_groups[i], dist.get_world_size(group=self.group_dp_process_groups[i]))
@@ -342,29 +307,29 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.interleaved_lowp_groups.append(interleaved_tensors)
             self.interleaved_lowp_indices.append(interleaved_indices)
 
-            # Create meta tensors list, ordered according to interleaved_tensors
+
             meta_tensors = []
             for param in interleaved_tensors:
                 meta_tensors.append(torch.zeros_like(param.cpu_data, device="meta"))
             self.interleaved_lowp_meta.append(meta_tensors)
 
-            # create flat buffer in CPU
+
             flattened_buffer = self.flatten_with_alignment(
                 self.interleaved_lowp_groups[i],
                 self.comm_align_factor * dist.get_world_size(group=self.group_dp_process_groups[i]),
                 use_cpu_data=True)
 
-            # free temp CPU params
+
             for param in self.lowp_groups[i]:
                 del param.cpu_data
 
-            # Move CPU flat tensor to the accelerator memory.
+
             self.lowp_groups_flat.append(flattened_buffer.to(get_accelerator().current_device_name()))
             del flattened_buffer
 
             log_memory_snapshot(f"After flattening and moving param group {i} to GPU", force=False)
 
-            # Record padding required for alignment
+
             if partition_id == dist.get_world_size(group=self.group_dp_process_groups[i]) - 1:
                 padding = self.lowp_groups_flat[i].numel() - orig_group_numel
             else:
@@ -374,21 +339,18 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if dist.get_rank(group=self.group_dp_process_groups[i]) == 0:
                 log_memory_snapshot(f"After Flattening and after emptying param group {i} cache", force=False)
 
-            # set model lowp weight to slices of flattened buffer
+
             self._update_model_lowp_weights(i)
 
-            # divide the flat weights into near equal partition equal to the data parallel degree
-            # each process will compute on a different part of the partition
+
             data_parallel_partitions = self.slice_across_ranks(self.lowp_groups_flat[i], i)
             self.lowp_group_slices.append(data_parallel_partitions)
 
-            # verify that data partition start locations are 4-byte aligned
+
             for partitioned_data in data_parallel_partitions:
                 assert (partitioned_data.data_ptr() % (2 * self.comm_align_factor) == 0)
 
-            # A partition of the fp32 master weights that will be updated by this process.
-            # Note that the params in owned_master_slices is cloned and detached
-            # from the origin params of the model.
+
             if not fp16_master_weights_and_gradients:
                 weights_partition = self.lowp_group_slices[i][partition_id].to(
                     self.device).clone().float().detach()
@@ -401,11 +363,9 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
             self.owned_master_slices.append(weights_partition)
 
-            # Set local optimizer to have flat params of its own partition.
-            # After this, the local optimizer will only contain its own partition of params.
-            # In that case, the local optimizer only saves the states(momentum, variance, etc.) related to its partition's params(shard stage1).
+
             self.owned_master_slices[
-                i].requires_grad = True  # keep this in case internal optimizer uses it
+                i].requires_grad = True
             param_group['params'] = [self.owned_master_slices[i]]
 
             partition_size = len(self.lowp_groups_flat[i]) / dist.get_world_size(group=self.group_dp_process_groups[i])
@@ -422,12 +382,12 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.gather_chunk_numel = int(gather_chunk_numel)
 
         self.sync_stream = None if get_accelerator().is_synchronized_device() else get_accelerator().Stream()
-        #self.copy_grad_stream = get_accelerator().Stream()
+
         self.callback_queued = False
 
         self.param_dict = {}
 
-        # map between param_id and bool to specify if a param is in this partition
+
         self.param_is_owned = {}
 
         self.grad_queue_tensors = []
@@ -438,10 +398,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.deferred_grad_drops = None
         self.grad_queue_has_moe_params = False
 
-        # simplified param id
+
         self.param_id = {}
 
-        #interesting code: unique ids being assigned to individual parameters
+
         largest_param_numel = 0
         count = 0
         for i, params_group in enumerate(self.lowp_groups):
@@ -479,43 +439,43 @@ class FleetrainShardOptimizer(ShardOptimizer):
             for i, params_group in enumerate(self.lowp_groups):
                 self.get_grad_position(i, self.owned_params[i], self.first_offset[i], self.partition_size[i])
 
-        # mapping from parameter to partition that it belongs to
+
         self.param_owner_ids = {}
 
-        # stores if a partition has been reduced in this step
+
         self.owner_synced_flags = {}
 
-        # number of grads in partition that still need to be computed
+
         self.owned_grads_outstanding = {}
 
-        # total number of grads in partition
+
         self.owned_grads_expected = {}
 
-        # stores if a grad in a partition has been computed or not
+
         self.grad_seen_flags = {}
 
-        # stores the offset at which a parameter gradient needs to be inserted in a partition
+
         self.grad_store_offset = {}
 
-        # the offset in the gradient at which it must be inserted at the beginning of the partition
+
         self.grad_owner_offset = {}
 
-        # will store the averaged gradients required by this partition
+
         self.owned_mean_grads = {}
 
-        # For cpu_offload, will store the averaged gradients required by this partition
+
         self.host_grad_views = {}
 
-        # store index of first parameter in each partition
+
         self.first_owned_param_index = {}
 
-        # initializes all data structures for implementing gradient partitioning
+
         self.init_grad_slice_tables()
 
-        # resets the data structure value for the next backward propagation
+
         self.reset_grad_slice_tables()
 
-        # creates backward hooks for gradient partitioning
+
         self._grad_acc_hooks = []
         if self.partition_gradients or self.async_grad_sync:
             self.install_grad_ready_hooks()
@@ -523,7 +483,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.custom_loss_scaler = False
         self.external_loss_scale = None
 
-        # we may have a way of fusing dynamic scale. Do not support for now
+
         self.loss_scaler = CreateLossScaler(dtype=self.dtype,
                                             static_loss_scale=static_loss_scale,
                                             dynamic_scaling=dynamic_loss_scale,
@@ -531,7 +491,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.dynamic_loss_scale = self.loss_scaler.dynamic
 
         if self.dtype != torch.float16:
-            # Only fp16 should use dynamic loss scaling
+
             assert self.loss_scaler.cur_scale == 1.0
             assert not self.dynamic_loss_scale
 
@@ -578,7 +538,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self._get_host_grad_views()
 
         for i, _ in enumerate(self.optimizer.param_groups):
-            # Link lowp and fp32 params in partition
+
             partition_id = dist.get_rank(group=self.group_dp_process_groups[i])
             partition_size = self.lowp_groups_flat[i].numel() // dp_world_size
             flat_hp_partition = self.owned_master_slices[i]
@@ -603,10 +563,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
         return 'moe' in group and group['moe']
 
     def _configure_moe_settings(self):
-        # if we're using Shard stage 2, ensure contiguous gradients are used
+
         if self.partition_gradients:
             assert self.packed_grads, "Contiguous Gradients in Shard Stage 2 must be set to True for MoE. Other code paths are not tested with MoE"
-        # NOTE: To run Shard stage 1 with MoE, we need to set self.packed_grads to True or ignore the assertion
+
         if not self.partition_gradients and not self.packed_grads:
             logger.warn(
                 "Shard Stage 1 has not been thoroughly tested with MoE. This configuration is still experimental.")
@@ -634,15 +594,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
         for p, q in zip(self.interleaved_lowp_groups[group_index], updated_params):
             p.data = q.data
 
-        # set model fp16 weight to slices of reordered flattened buffer
+
         for param_index, param in enumerate(self.lowp_groups[group_index]):
             new_index = self.interleaved_lowp_indices[group_index][param_index]
             param.data = self.interleaved_lowp_groups[group_index][new_index].data
 
     def _interleaved_reorder(self, tensor_list, num_partitions):
 
-        # disable round robin if need to debug something
-        # return tensor_list, list(range(len(tensor_list)))
 
         partition_tensors = {}
 
@@ -677,26 +635,22 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.owned_master_slices[i].grad = get_accelerator().pin_memory(
                 single_grad_partition) if self.cpu_offload_pin_memory else single_grad_partition
 
-        # Initialize the optimizer states with the flattened fp32 partition.
-        # State initialization for the Adagrad optimizer occurs at construction as opposed to other optimizers
-        # which do lazy initialization of the state at the first call to step.
+
         if isinstance(self.optimizer, torch.optim.Adagrad):
             self.optimizer = torch.optim.Adagrad(self.owned_master_slices, **self.optimizer.defaults)
 
         if not self.cpu_offload:
             for group in self.owned_master_slices:
-                group.grad = None  #class init
+                group.grad = None
 
         return
 
-    #########################################################################
-    #################### Shard Stage 1 - reduce gradients ####################
-    #########################################################################
+
     def reduce_gradients(self, pipeline_parallel=False):
         world_size = dist.get_world_size(self.dp_process_group)
         my_rank = dist.get_rank(self.dp_process_group)
 
-        # with PP we must create grad_queue buffer, since backward is handled outside shard
+
         if pipeline_parallel and self.packed_grads:
             self.grad_queue_buffers = []
             buf_0 = torch.empty(int(self.sync_chunk_numel),
@@ -711,12 +665,9 @@ class FleetrainShardOptimizer(ShardOptimizer):
                     sync_grad = self.grad_for_sync(param)
                     if sync_grad is not None:
                         self.on_param_grad_ready(param, i)
-        # reduce any pending grads in either hook/non-hook case
+
         self.finish_grad_sync()
 
-    #########################################################################
-    #########################Shard Partition Gradients########################
-    #########################################################################
 
     def get_first_param_index(self, group_id, param_group, partition_id):
         for index, param in enumerate(param_group):
@@ -754,15 +705,14 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.flush_grad_queue()
         self.report_grad_queue_memory(f"In grad_queue_wrapup after flush_grad_queue", 0)
 
-        # if dist.get_rank() == 0:
-        #    logger.info("Params already reduced %s", self.param_synced_flags)
+
         for i in range(len(self.param_synced_flags)):
             self.param_synced_flags[i] = False
 
         if self.async_grad_sync:
             if not get_accelerator().tracks_stream_order():
                 get_accelerator().synchronize()
-            # It is safe to clear previously reduced grads of other partitions
+
             self._run_deferred_grad_drops()
 
         if self.cpu_offload is False:
@@ -789,15 +739,11 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         self._release_grad_queue_buffers()
 
-        # No need to keep the gradients anymore.
-        # All gradients required by the step
-        # are in self.owned_mean_grads
+
         self.zero_grad(set_to_none=True)
         log_memory_snapshot(f"End grad_queue_wrapup")
 
-    # resets all partition to no reduced
-    # sets remaining grads to the total number of grads in each partition
-    # set is grad computed to false for all grads in partition
+
     def reset_grad_slice_tables(self):
         for i, _ in enumerate(self.lowp_groups):
             total_partitions = dist.get_world_size(group=self.group_dp_process_groups[i])
@@ -882,7 +828,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
     def param_grad_ref(self, param):
         return param.grad_accum if self.use_side_grad_accum else param.grad
 
-    # Clear the tensor the reduction gradient attribute is pointing to
+
     def drop_param_grad(self, param):
         if self.use_side_grad_accum:
             param.grad_accum = None
@@ -918,12 +864,12 @@ class FleetrainShardOptimizer(ShardOptimizer):
             f"{tag}: elems in_bucket {self.grad_queue_numel} param {param_elems} max_percent {percent_of_bucket_size}"
         )
 
-    # create a flat tensor aligned at the alignment boundary
+
     def flatten_with_alignment(self, tensor_list, alignment, use_cpu_data=False):
         tensor_list = [param.cpu_data for param in tensor_list] if use_cpu_data else tensor_list
         return self.flatten(pad_to_alignment(tensor_list, alignment))
 
-    ############### Gradient Queue ########################
+
     def push_grad_to_queue(self, param, i):
 
         sync_grad = self.grad_for_sync(param)
@@ -931,7 +877,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.report_grad_queue_memory("In grad_queue_push before flush_grad_queue", param.numel())
             self.flush_grad_queue()
             if self.packed_grads and self.async_grad_sync:
-                # Swap grad_queue_slot between 0 and 1
+
                 self.grad_queue_slot = 1 - self.grad_queue_slot
             self.report_grad_queue_memory("In grad_queue_push after flush_grad_queue", param.numel())
 
@@ -945,7 +891,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if param.numel() > self.sync_chunk_numel:
                 self.oversize_param_to_sync = param
             else:
-                # keeping the gradients contiguous to prevent memory fragmentation, and avoid flattening
+
                 new_grad_tensor = self.grad_queue_buffers[self.grad_queue_slot].narrow(0, self.grad_queue_numel, param.numel())
                 new_grad_tensor.copy_(sync_grad.view(-1))
                 sync_grad.data = new_grad_tensor.data.view_as(sync_grad)
@@ -957,7 +903,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.grad_queue_tensors.append(sync_grad)
         self.grad_queue_params.append((i, param, param_id))
 
-        #make sure the average tensor function knows how to average the gradients
+
         if is_moe_param(param):
             self.grad_queue_has_moe_params = True
 
@@ -1047,24 +993,20 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.sync_with_prescale(tensor)
                 return
 
-            # Accumulate destination ranks and bucket offsets for each gradient slice.
-            # Note: potential future optimization, record access pattern of parameters
-            # in backward pass and partition gradients w.r.t. access pattern so that our
-            # bucket is guaranteed to be contiguous w.r.t. ranks
+
             dest_spans = []
             group_dp_process_groups = []
             curr_size = 0
             prev_id, prev_process_group = -1, None
 
             process_group = self.dp_process_group
-            # count = 0
+
             for i, param, param_id in self.grad_queue_params:
 
                 process_group = self.dp_process_group
                 sync_grad = self.grad_for_sync(param)
-                #Averages gradients at parameter level if grad_queue has a moe param
-                #Otherwise averaging is done at the entire buffer level at the end of the loop
-                # MoE param have different groups
+
+
                 if self.grad_queue_has_moe_params:
                     process_group = self.expert_dp_process_group[param.group_name] if is_moe_param(
                         param) else self.dp_process_group
@@ -1074,30 +1016,26 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 assert all([p_id < dist.get_world_size(group=process_group) for p_id in partition_ids
                             ]), f"world size {dist.get_world_size(group=process_group)} and p_ids: {partition_ids}"
                 partition_size = self.partition_size[i]
-                # Get all partition ids + their offsets
+
                 owner_offsets = []
                 for partition_id in partition_ids:
                     offset = self.grad_owner_offset[i][partition_id][param_id]
                     owner_offsets.append((partition_id, offset))
                 owner_offsets.sort(key=lambda t: t[1])
 
-                # Calculate rank and offsets for grad slices
+
                 for idx in range(len(owner_offsets)):
                     partition_id, offset = owner_offsets[idx]
 
-                    # if dist.get_rank() == 0 and count < 100:
-                    #     print(f"Rank {dist.get_rank()} rank offset id {idx} calculated dp size {dist.get_world_size(group=process_group)} real dp size {dist.get_world_size(self.group_dp_process_groups[i])} and dst: {partition_id}")
-                    # count += 1
 
-                    # Calculate numel for grad slice depending on partition location
                     if idx == len(owner_offsets) - 1:
-                        # Last partition_id uses its own offset
+
                         numel = param.numel() - offset
                     else:
-                        # Set numel to next partition's offset
+
                         numel = owner_offsets[idx + 1][1] - offset
 
-                    # Merge bucket ranges if they belong to the same rank
+
                     if partition_id == prev_id and process_group == prev_process_group:
                         prev_pid, prev_size, prev_numel = dest_spans[-1]
                         dest_spans[-1] = (prev_pid, prev_size, prev_numel + numel)
@@ -1136,9 +1074,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                                              divide=False,
                                              process_group=process_group)
 
-    ##############################################################################
-    ############################# CPU Offload Methods#############################
-    ##############################################################################
+
     def get_grad_position(self, group_id, tensor_list, first_offset, partition_size):
         current_offset = 0
 
@@ -1148,13 +1084,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
             num_elements = tensor.numel()
 
-            # we need to offset to get to the right element
+
             if i == 0 and first_offset > 0:
                 tensor_offset = first_offset
                 num_elements = num_elements - tensor_offset
                 param_start_offset = first_offset
 
-            # we dont need all elements of the tensor
+
             if num_elements > (partition_size - current_offset):
                 num_elements = partition_size - current_offset
 
@@ -1184,10 +1120,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         [i, source_offset, dest_offset, num_elements] = self.grad_position[param_id]
 
-        # copy to a preexisiting buffer to avoid memory allocation penalty
+
         dest_buffer = self.device_grad_scratch.view(-1).narrow(0, 0, param.numel())
 
-        #buffer for storing gradients for this parameter in CPU
+
         def buffer_to_accumulate_to_in_cpu():
             if not self.fp16_master_weights_and_gradients:
                 buffer = torch.zeros(param.numel(), dtype=param.dtype, device=self.device)
@@ -1195,7 +1131,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             else:
                 return self.owned_master_slices[i].grad.view(-1).narrow(0, dest_offset, num_elements)
 
-        #accumulate gradients into param.grad_accum or parts of it that belongs to this partition
+
         def accumulate_gradients():
             grad_accum = self.param_grad_ref(param)
             if not self.fp16_master_weights_and_gradients:
@@ -1208,7 +1144,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 grad_accum.data.view(-1).narrow(0, source_offset,
                                                 num_elements).add_(dest_buffer.narrow(0, source_offset, num_elements))
 
-        #move accumulated gradients back to CPU
+
         def copy_gradients_to_cpu():
             grad_accum = self.param_grad_ref(param)
             if not self.fp16_master_weights_and_gradients:
@@ -1224,7 +1160,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.micro_step_id > 0:
             accumulate_gradients()
 
-        # at the boundary we will send 32bit directly
+
         if not self.is_gradient_accumulation_boundary:
             copy_gradients_to_cpu()
 
@@ -1272,28 +1208,26 @@ class FleetrainShardOptimizer(ShardOptimizer):
             src_tensor = src_tensor.float()
 
         dest_tensor.copy_(src_tensor, non_blocking=True)
-        param.grad = None  #offload only
+        param.grad = None
 
     def host_finish_grad_norm(self, params):
         total_norm = 0.0
         norm_type = 2.0
         for p in params:
-            # Pipeline parallelism may replicate parameters. Avoid multi-counting.
+
             if hasattr(p, PIPE_REPLICATED) and p.ft_pipe_replicated:
                 continue
 
             if is_model_parallel_parameter(p) or (self.model_parallel_rank == 0):
                 param_id = self.get_param_id(p)
-                # as some model have trainable parameters but skipped in training,
-                # their backward hooks in self.install_grad_ready_hooks() will not run,
-                # so they have no param_grad_norms
+
+
                 if param_id in self.param_grad_norms:
                     param_norm = self.param_grad_norms[param_id]
                     total_norm += param_norm.item()**2
                 else:
-                    # As unused parameters in modules may not be expected sometimes,
-                    # add an explicit error msg when it occurred and an option to
-                    # avoid the error
+
+
                     assert self.ignore_unused_parameters, """
                         This assert indicates that your module has parameters that
                         were not used in producing loss.
@@ -1303,7 +1237,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                             outputs participate in calculating loss.
                     """
 
-        # Sum across all model parallel GPUs.
+
         total_norm_cuda = get_accelerator().FloatTensor([float(total_norm)])
         dist.all_reduce(total_norm_cuda, op=dist.ReduceOp.SUM, group=self.dp_process_group)
 
@@ -1316,7 +1250,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         return total_norm
 
-    ############################################################################################
+
     def keep_owned_grad(self, param):
         if self.cpu_offload:
 
@@ -1331,7 +1265,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.host_copy_grad_to_master_async(param)
 
             return
-        #print(f"ID {self.get_param_id(param)} grad norm {param.grad.norm()}")
+
         if self.owned_grad_store is None:
             self.owned_grad_cursor = 0
             total_size = 0
@@ -1346,11 +1280,11 @@ class FleetrainShardOptimizer(ShardOptimizer):
             log_memory_snapshot(f"after copying {total_size} gradients into partition")
 
         sync_grad = self.grad_for_sync(param)
-        # The allreduce buffer will be rewritten. Copy the gradients in partition to a new buffer
+
         new_grad_tensor = self.owned_grad_store.view(-1).narrow(0, self.owned_grad_cursor, param.numel())
         new_grad_tensor.copy_(sync_grad.view(-1))
         sync_grad.data = new_grad_tensor.data.view_as(sync_grad)
-        #print(f"Grad norm after copy to contiguous_buffer {param.grad.data.norm()}")
+
         self.owned_grad_cursor += param.numel()
 
     def flush_grad_queue(self):
@@ -1373,9 +1307,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.async_grad_sync:
             stream = self.sync_stream
         elif self.cpu_offload:
-            # TODO: copy_grad_stream is disabled because of race with reduce. This hurts perf and should be fixed.
-            #            get_accelerator().synchronize()
-            #            stream = self.copy_grad_stream
+
+
             stream = get_accelerator().current_stream()
         else:
             stream = get_accelerator().current_stream()
@@ -1392,8 +1325,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 if self.partition_gradients:
                     if not self.param_is_owned[param_id]:
                         if self.async_grad_sync and self.packed_grads is False:
-                            # Clear grads of other partitions during the next reduction
-                            # to avoid clearing them before the reduction is complete.
+
+
                             if self.deferred_grad_drops is None:
                                 self.deferred_grad_drops = []
                             self.deferred_grad_drops.append(param)
@@ -1401,7 +1334,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                             self.drop_param_grad(param)
                     elif self.packed_grads:
                         self.keep_owned_grad(param)
-                else:  # shard stage 1 - partition only optimizer state
+                else:
                     if self.packed_grads and self.param_is_owned[param_id]:
                         self.keep_owned_grad(param)
 
@@ -1409,7 +1342,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.grad_queue_params = []
         self.grad_queue_has_moe_params = False
         self.grad_queue_numel = 0
-        #####################################################################
+
 
     def on_param_grad_ready(self, param, i):
         if self.partition_gradients or self.is_gradient_accumulation_boundary:
@@ -1425,7 +1358,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         for params_id in self.grad_seen_flags[i][partition_id]:
             if are_all_related_partitions_reduced(params_id):
-                self.param_dict[params_id].grad = None  # dead code
+                self.param_dict[params_id].grad = None
 
     def flatten_and_print(self, message, tensors, start=0, n=5):
         flatten_tensor = self.flatten(tensors)
@@ -1476,7 +1409,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if param.grad is None:
                 param.grad = torch.zero_like(param)
 
-    ######################Reduction Related Methods##############################
+
     def sync_chunk(self, bucket, rank=None, log=None, divide=True, process_group=None):
         tensor = self.flatten(bucket)
 
@@ -1496,7 +1429,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             tensor_to_allreduce.div_(dist.get_world_size(group=process_group) / float(self.sequence_parallel_size))
 
         if rank is None:
-            #    "All Reducing"
+
             dist.all_reduce(tensor_to_allreduce, group=process_group)
         else:
             global_rank = dist.get_global_rank(process_group, rank)
@@ -1514,13 +1447,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.drop_param_grad(param)
             self.deferred_grad_drops = None
 
-    # if rank is specified do a reduction instead of an allreduce
+
     def sync_chunk_and_store(self, small_bucket, rank=None, log=None, divide=True, process_group=None):
         process_group = self.dp_process_group if process_group is None else process_group
         if self.async_grad_sync:
             if not get_accelerator().tracks_stream_order():
                 get_accelerator().synchronize()
-            # It is safe to clear the previously reduced grads of other partitions
+
             self._run_deferred_grad_drops()
             stream = self.sync_stream
         else:
@@ -1560,7 +1493,6 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if len(small_bucket) > 0:
             self.sync_chunk_and_store(small_bucket, rank=rank, log=log, divide=divide, process_group=process_group)
 
-    # allows using reduction of gradients instead of using all_reduce
 
     def sync_ungrouped_grads(self, rank, grads, elements_per_buffer=500000000, log=None):
         split_buckets = group_by_tensor_type(grads)
@@ -1568,17 +1500,12 @@ class FleetrainShardOptimizer(ShardOptimizer):
         for i, bucket in enumerate(split_buckets):
             self.sync_in_chunks(bucket, numel_per_bucket=elements_per_buffer, rank=rank, log=log)
 
-    #############################################################################
-    #############################################################################
-    #############################################################################
 
-    # views the tensor as multiple partitions and returns
-    # those partitions
     def slice_across_ranks(self, tensor, group_id):
         partitions = []
 
         dp = dist.get_world_size(group=self.group_dp_process_groups[group_id])
-        # dp_id = dist.get_rank(group=self.group_dp_process_groups[group_id])
+
 
         total_num_elements = tensor.numel()
 
@@ -1626,16 +1553,12 @@ class FleetrainShardOptimizer(ShardOptimizer):
         return owned_params, foreign_params, first_offset
 
     def zero_grad(self, set_to_none=True):
-        """
-        Zero FP16 parameter grads.
-        """
-        # FP32 grad should never exist.
-        # For speed, set model fp16 grad to None by default
-        # zero all pointers to grad tensors
+
+
         for group in self.lowp_groups:
             for p in group:
                 if set_to_none:
-                    p.grad = None  # epilogue and in step
+                    p.grad = None
                     p.grad_accum = None
                 else:
                     if p.grad is not None:
@@ -1643,30 +1566,16 @@ class FleetrainShardOptimizer(ShardOptimizer):
                         p.grad.zero_()
 
     def _model_parallel_all_reduce(self, tensor, op):
-        """ Perform all reduce within model parallel group, if any.
-        """
+
+
         if self.model_parallel_group is None or self.model_parallel_world_size == 1:
             pass
         else:
             dist.all_reduce(tensor=tensor, op=op, group=self.model_parallel_group)
 
     def get_grad_norm_direct(self, gradients, params, norm_type=2):
-        """Clips gradient norm of an iterable of parameters.
 
-        This is adapted from torch.nn.utils.clip_grad.clip_grad_norm_ and
-        added functionality to handle model parallel parameters. Note that
-        the gradients are modified in place.
 
-        Arguments:
-            parameters (Iterable[Tensor] or Tensor): an iterable of Tensors or a
-                single Tensor that will have gradients normalized
-            max_norm (float or int): max norm of the gradients
-            norm_type (float or int): type of the used p-norm. Can be ``'inf'`` for
-                infinity norm.
-
-        Returns:
-            Total norm of the parameters (viewed as a single vector).
-        """
         norm_type = float(norm_type)
         all_norms = []
         if norm_type == inf:
@@ -1675,13 +1584,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
             total_norm = torch.stack(all_norms).max()
             dist.all_reduce(total_norm, op=dist.ReduceOp.MAX, group=self.dp_process_group)
 
-            # Take max across all GPUs.
+
             self._model_parallel_all_reduce(tensor=total_norm, op=dist.ReduceOp.MAX)
         else:
-            # if dist.get_rank() == 0:
-            #    logger.info(f"Total Norm beginning {total_norm}")
+
+
             for g, p in zip(gradients, params):
-                # Pipeline parallelism may replicate parameters. Avoid multi-counting.
+
                 if hasattr(p, PIPE_REPLICATED) and p.ft_pipe_replicated:
                     continue
                 if is_model_parallel_parameter(p) or (self.model_parallel_rank == 0):
@@ -1691,7 +1600,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 total_norm = torch.stack(all_norms).square().sum().float()
             else:
                 total_norm = torch.tensor(0.0, dtype=torch.float32).to(self.device)
-            # Sum across all model parallel Device.
+
             dist.all_reduce(total_norm, op=dist.ReduceOp.SUM, group=self.dp_process_group)
 
             self._model_parallel_all_reduce(tensor=total_norm, op=dist.ReduceOp.SUM)
@@ -1706,9 +1615,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         total_norm = inf_or_nan * err + inf_or_nan.logical_not() * total_norm
         return total_norm
 
-    # creates a flat fused tensor from the tensor list starting at the first_offset
-    # in the first tensor of the list. If there are not enough elements in the tensor
-    # list then the flat tensor will be padded with zeros
+
     def build_flat_slice(self, tensor_list, first_offset, partition_size, dtype, device, return_tensor_list=False):
         flat_tensor_list = []
         current_size = 0
@@ -1722,17 +1629,16 @@ class FleetrainShardOptimizer(ShardOptimizer):
             num_elements = tensor.numel()
             tensor_offset = 0
 
-            # we need to offset to get to the right element
+
             if i == 0 and first_offset > 0:
                 tensor_offset = first_offset
                 num_elements = num_elements - tensor_offset
 
-            # we dont need all elements of the tensor
+
             if num_elements > (partition_size - current_size):
                 num_elements = partition_size - current_size
 
-            # we need a narrow view of the tensor based on the tensor offset and number of elements that
-            # we need from this tensor
+
             if tensor_offset > 0 or num_elements < tensor.numel():
                 flat_tensor_list.append(tensor.contiguous().view(-1).narrow(0, int(tensor_offset), int(num_elements)))
             else:
@@ -1740,7 +1646,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
             current_size = current_size + num_elements
 
-        # this means its the last partition and does not align with the dp boundary. We need to pad before flattening
+
         if current_size < partition_size:
             flat_tensor_list.append(torch.zeros(int(partition_size - current_size), dtype=dtype, device=device))
 
@@ -1751,7 +1657,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
     def drop_grads_in(self, param_list):
         for p in param_list:
-            p.grad = None  # in step
+            p.grad = None
             p.grad_accum = None
 
     def reset_cpu_buffers(self):
@@ -1759,12 +1665,12 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.local_overflow = False
 
     def set_lr(self, lr):
-        """Set the learning rate."""
+
         for param_group in self.optimizer.param_groups:
             param_group["lr"] = lr
 
     def get_lr(self):
-        """Return the current learning rate."""
+
         return self.optimizer.param_groups[0]["lr"]
 
     def override_loss_scale(self, loss_scale):
@@ -1778,8 +1684,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
         norm_groups = []
         for i, group in enumerate(self.lowp_groups):
             if self.cpu_offload:
-                # complete host_finish_grad_norm return python float, moving back to
-                # torch.tensor as else statement returns tensor as well
+
+
                 norm = torch.tensor(self.host_finish_grad_norm(self.owned_params[i]),
                                     device=self.device)
                 norm_groups.append(norm)
@@ -1789,7 +1695,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.has_moe_layers:
             self._average_expert_grad_norms(norm_groups)
 
-        # calculating L2 norm
+
         return torch.norm(torch.stack(norm_groups), p=norm_type)
 
     def get_lowp_param_group(self, group_no):
@@ -1800,27 +1706,22 @@ class FleetrainShardOptimizer(ShardOptimizer):
     def _optimizer_step(self, group_no):
         original_param_groups = self.optimizer.param_groups
         self.optimizer.param_groups = [original_param_groups[group_no]]
-        # Disabling this as the C++ side copy & synchronize is not working correctly
-        #from fleetrain.ops.adam import FleetrainCPUAdam
-        #if type(self.optimizer) == FleetrainCPUAdam and self.dtype == torch.half:
-        #    self.optimizer.step(fp16_param_groups=[self.get_lowp_param_group(group_no)])
-        #else:
-        #    self.optimizer.step()
+
+
         self.optimizer.step()
         self.optimizer.param_groups = original_param_groups
 
-        # We need to link optimizer state after the first step() call
+
         self._lazy_init_hp_params_optimizer_state()
 
     def step(self, closure=None):
-        """
-        Not supporting closure.
-        """
+
+
         self.micro_step_id = -1
 
         log_memory_snapshot(f"In step before checking overflow")
 
-        # First compute norm for all group so we know if there is overflow
+
         if self.dtype == torch.float16:
             self.check_overflow()
 
@@ -1841,13 +1742,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.timers(timer).stop()
             return
 
-        # Step 1:- Calculate gradient norm using bit-16 grads
+
         log_memory_snapshot('Before norm calculation')
         scaled_global_grad_norm = self.scaled_global_norm()
         self._global_grad_norm = scaled_global_grad_norm / prev_scale
         log_memory_snapshot('After norm before optimizer')
 
-        # Step 2:- run optimizer and upscaling simultaneously
+
         for i, group in enumerate(self.lowp_groups):
             self.timers(OPTIMIZER_GRADIENTS_TIMER).start()
             partition_id = dist.get_rank(group=self.group_dp_process_groups[i])
@@ -1859,12 +1760,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.timers(OPTIMIZER_STEP_TIMER).start()
                 self._optimizer_step(i)
 
-                # Disabled, this is not currently working
-                #from fleetrain.ops.adam import FleetrainCPUAdam
-                #if not (type(self.optimizer) == FleetrainCPUAdam and self.dtype == torch.half):
-                #    lowp_partitions = self.lowp_group_slices[i]
-                #    fp32_partition = self.owned_master_slices[i]
-                #    lowp_partitions[partition_id].data.copy_(fp32_partition.data)
+
                 lowp_partitions = self.lowp_group_slices[i]
                 fp32_partition = self.owned_master_slices[i]
                 lowp_partitions[partition_id].data.copy_(
@@ -1872,11 +1768,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
                 self.timers(OPTIMIZER_STEP_TIMER).stop()
             else:
-                # free gradients for all the parameters that are not updated by this process(Shard stage2)
+
                 self.drop_grads_in(self.foreign_params[i])
 
-                # create a flat gradients for parameters updated by this process
-                # If we are last partition, ensure we have same size grads and partition size, if not pad with zero tensors
+
                 if partition_id == dist.get_world_size(group=self.group_dp_process_groups[i]) - 1:
                     single_grad_partition = self.flatten_with_alignment(
                         self.owned_mean_grads[i],
@@ -1889,7 +1784,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                         single_grad_partition.numel(), self.partition_size[i], i, partition_id)
 
                 self.owned_master_slices[i].grad = single_grad_partition
-                # release all the gradient since we have already created a necessary copy in dp_grad_partition(Shard stage2)
+
                 self.drop_grads_in(self.owned_params[i])
 
                 self.owned_mean_grads[i] = None
@@ -1898,10 +1793,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
                 self.timers(OPTIMIZER_GRADIENTS_TIMER).stop()
 
-                # Step 3:- run the optimizer if no offloading
+
                 self.timers(OPTIMIZER_STEP_TIMER).start()
                 self._optimizer_step(i)
-                # Step 4:- get rid of the fp32 gradients. Not needed anymore
+
                 self.owned_master_slices[i].grad = None
                 del single_grad_partition
                 lowp_partitions = self.lowp_group_slices[i]
@@ -1914,8 +1809,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.reset_cpu_buffers()
 
         self.timers(OPTIMIZER_ALLGATHER_TIMER).start()
-        # Gather the updated weights from everyone.
-        # Then all partitions of the model parameters are updated and ready for next round forward.
+
+
         gather_slices_from_ranks(groups_flat=self.lowp_groups_flat,
                              partitioned_param_groups=self.lowp_group_slices,
                              dp_process_group=self.group_dp_process_groups,
@@ -1923,7 +1818,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                              gather_chunk_numel=self.gather_chunk_numel)
         self.timers(OPTIMIZER_ALLGATHER_TIMER).stop()
 
-        # TODO: we probably don't need this? just to be safe
+
         for i in range(len(self.lowp_groups)):
             self._update_model_lowp_weights(i)
 
@@ -1938,9 +1833,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 zip(self.lowp_group_slices, self.owned_master_slices)):
             partition_id = dist.get_rank(group=self.group_dp_process_groups[i])
             lowp_partitions[partition_id].data.copy_(fp32_partition.data)
-            # print_rank_0(f'update_lp_params {i=} {partition_id=}', force=True)
-            # if i == 0:
-            #     print_rank_0(f'{fp32_partition[:10]=}', force=True)
+
+
         gather_slices_from_ranks(groups_flat=self.lowp_groups_flat,
                              partitioned_param_groups=self.lowp_group_slices,
                              dp_process_group=self.group_dp_process_groups,
@@ -1957,10 +1851,10 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 norm_groups[i] = scaled_norm_tensor.to(self.device)
 
     def unscale_and_clip_grads(self, grad_groups_flat, total_norm):
-        # compute combined scale factor for this group
+
         combined_scale = self.loss_scale
         if self.clip_grad > 0.:
-            # norm is in fact norm*scale
+
             clip = ((total_norm / self.loss_scale) + 1e-6) / self.clip_grad
             if clip > 1:
                 combined_scale = clip * self.loss_scale
@@ -1976,7 +1870,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
     def _check_overflow(self, partition_gradients=True):
         self.overflow = self.has_overflow(partition_gradients)
 
-    # `params` is a list / generator of torch.Variable
+
     def has_overflow_serial(self, params):
         invalid_grad_count = torch.zeros([1], dtype=torch.float, device=get_accelerator().current_device_name())
         for p in params:
@@ -2008,14 +1902,13 @@ class FleetrainShardOptimizer(ShardOptimizer):
                     params.append(param)
             overflow_gpu = self.has_overflow_serial(params).byte().to(get_accelerator().current_device_name())
 
-        # Since each model parallel GPU carries only part of the model,
-        # make sure overflow flag is synced across all the model parallel GPUs
+
         self._model_parallel_all_reduce(tensor=overflow_gpu, op=dist.ReduceOp.MAX)
 
         overflow = overflow_gpu[0].item()
         return bool(overflow)
 
-    # `x` is a torch.Tensor
+
     @staticmethod
     def _has_inf_or_nan(x, j=None):
         float_x = x.float()
@@ -2025,13 +1918,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
         return inf_or_nan.float().max()
 
     def backward(self, loss, retain_graph=False):
-        """
-        :attr:`backward` performs the following steps:
 
-        1. fp32_loss = loss.float()
-        2. scaled_loss = fp32_loss*loss_scale
-        3. scaled_loss.backward(), which accumulates scaled gradients into the ``.grad`` attributes of the model's fp16 leaves
-        """
+
         self.micro_step_id += 1
 
         if self.packed_grads:
@@ -2041,7 +1929,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
                                 device=get_accelerator().current_device_name())
             self.grad_queue_buffers.append(buf_0)
 
-            # Use double buffers to avoid data access conflict when async_grad_sync is enabled.
+
             if self.async_grad_sync:
                 buf_1 = torch.empty(int(self.sync_chunk_numel),
                                     dtype=self.dtype,
@@ -2055,7 +1943,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         else:
             self.loss_scaler.backward(loss.float(), retain_graph=retain_graph)
 
-        # Only for Stage 1, Mode 2
+
         if self.use_side_grad_accum:
             self.fold_grad_into_accum()
 
@@ -2065,7 +1953,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
     def _update_scale(self, has_overflow=False):
         self.loss_scaler.update_scale(has_overflow)
 
-    # Promote state so it can be retrieved or set via "fp16_optimizer_instance.state"
+
     def _get_state(self):
         return self.optimizer.state
 
@@ -2074,8 +1962,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
     state = property(_get_state, _set_state)
 
-    # Promote param_groups so it can be retrieved or set via "fp16_optimizer_instance.param_groups"
-    # (for example, to adjust the learning rate)
+
     def _get_param_groups(self):
         return self.optimizer.param_groups
 
@@ -2084,7 +1971,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
     param_groups = property(_get_param_groups, _set_param_groups)
 
-    # Promote loss scale so it can be retrieved or set via "fp16_optimizer_instance.loss_scale"
+
     def _get_loss_scale(self):
         if self.custom_loss_scaler:
             return self.external_loss_scale
@@ -2097,8 +1984,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
     loss_scale = property(_get_loss_scale, _set_loss_scale)
     cur_scale = property(_get_loss_scale, _set_loss_scale)
 
-    # Return group tensor after removing paddings that are added for alignment to DP world size.
-    # This method works on the assumption that each group contains a single flattened tensor.
+
     def _get_groups_without_padding(self, groups_with_padding):
         groups_without_padding = []
         for i, group in enumerate(groups_with_padding):
@@ -2107,7 +1993,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         return groups_without_padding
 
-    # Return optimizer state after removing paddings that are added for alignment.
+
     def _get_state_without_padding(self, state_with_padding, padding):
         lean_state = {}
         for key, value in state_with_padding.items():
@@ -2119,8 +2005,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         return lean_state
 
-    # Return base optimizer states.
-    # This method assumes that each param group contains a single flattened tensor.
+
     def _get_base_optimizer_state(self):
         optimizer_groups_state = []
         for i, group in enumerate(self.optimizer.param_groups):
@@ -2131,16 +2016,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
         return optimizer_groups_state
 
     def state_dict(self):
-        """
-        Returns a dict containing the current state of this :class:`FP16_Optimizer` instance.
-        This dict contains attributes of :class:`FP16_Optimizer`, as well as the state_dict
-        of the contained Pytorch optimizer.
-        Example::
-            checkpoint = {}
-            checkpoint['model'] = model.state_dict()
-            checkpoint['optimizer'] = optimizer.state_dict()
-            torch.save(checkpoint, "saved.pth")
-        """
+
+
         state_dict = {}
         state_dict[LOSS_SCALER] = self.loss_scaler
         state_dict['dynamic_loss_scale'] = self.dynamic_loss_scale
@@ -2151,14 +2028,14 @@ class FleetrainShardOptimizer(ShardOptimizer):
             state_dict[BASE_OPTIMIZER_STATE] = self._get_base_optimizer_state()
 
             if "step" in self.optimizer.param_groups[0]:
-                # Assuming "step" is the only item that changes through training iterations
+
                 assert all(group["step"] == self.optimizer.param_groups[0]["step"]
                            for group in self.optimizer.param_groups), "All param groups must have the same step value"
                 state_dict[BASE_OPTIMIZER_STATE_STEP] = self.optimizer.param_groups[0]["step"]
         else:
             state_dict[BASE_OPTIMIZER_STATE] = self.optimizer.state_dict()
 
-        # Remove paddings for DP alignment to enable loading for other alignment values
+
         fp32_groups_without_padding = self._get_groups_without_padding(self.owned_master_slices)
         state_dict[OWNED_MASTER_SLICES] = fp32_groups_without_padding
 
@@ -2172,10 +2049,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
         return state_dict
 
-    # Restore base optimizer fp32 weights from elastic checkpoint by:
-    # 1) Merging fp32 weights from checkpoints of all partitions
-    # 2) Extracting fp32 weights for current partition from merged weights
-    # 3) Using extracted weights to update base optimizer weights directly.
+
     def _restore_from_elastic_fp32_weights(self, all_state_dict):
         merged_owned_master_slices = []
 
@@ -2194,18 +2068,18 @@ class FleetrainShardOptimizer(ShardOptimizer):
         for current, saved in zip(self.owned_master_slices, merged_owned_master_slices):
             current.data.copy_(saved.data)
 
-    # Restore base optimizer fp32 weights from Shard fp16 or bfloat16 weights
+
     def _restore_from_lowp_weights(self):
         for group_id, (lowp_partitions, fp32_partition) in enumerate(
                 zip(self.lowp_group_slices, self.owned_master_slices)):
             partition_id = dist.get_rank(group=self.group_dp_process_groups[group_id])
             fp32_partition.data.copy_(lowp_partitions[partition_id].data)
 
-    # Refresh the fp32 master params from the fp16 or bfloat16 copies.
+
     def refresh_fp32_params(self):
         self._restore_from_lowp_weights()
 
-    # Extract optimizer state for current partition from merged states of all partitions
+
     def _partition_base_optimizer_state(self, state_key, all_partition_states, group_id):
         partition_id = dist.get_rank(group=self.group_dp_process_groups[group_id])
         alignment = self.comm_align_factor * dist.get_world_size(group=self.group_dp_process_groups[group_id])
@@ -2214,7 +2088,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
             dp_partitions = self.slice_across_ranks(flat_merged_partitions, group_id)
             return dp_partitions[partition_id]
         else:
-            # Assume non-tensor states are not partitioned and equal across ranks, so return first one
+
             return all_partition_states[0]
 
     def _restore_step_from_elastic_checkpoint(self, all_state_dict):
@@ -2258,10 +2132,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         ranks = range(rank, world_size, expert_parallel_size_)
         return list(ranks)
 
-    # Restore base optimizer state from elastic checkpoint by
-    # 1) Merging optimizer state from checkpoints of all partitions
-    # 2) Extracting optimizer state for current partition from the merged state
-    # 3) Using the extracted value to directly update the base optimizer.
+
     def _restore_elastic_base_optimizer_state(self, all_state_dict):
         base_optimizer_group_states = []
         for i in range(len(self.optimizer.param_groups)):
@@ -2296,7 +2167,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
     @property
     def param_groups(self):
-        """Forward the wrapped optimizer's parameters."""
+
         return self.optimizer.param_groups
 
     def _load_global_state(self, sd):
@@ -2309,7 +2180,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
         assert ckpt_version, f"Empty ft_version in checkpoint, not clear how to proceed"
         ckpt_version = pkg_version.parse(ckpt_version)
 
-        # shard stage 1 mode
+
         if not self.partition_gradients:
             required_version = pkg_version.parse("0.3.17")
             error_str = f"Shard stage 1 changed in {required_version} and is not backwards compatible " \
@@ -2318,16 +2189,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
             assert required_version <= ckpt_version, f"Old version: {ckpt_version} {error_str}"
 
     def _load_legacy_checkpoint(self, state_dict_list, load_optimizer_states=True, load_from_fp32_weights=False):
-        r"""Loading Shard checkpoint
 
-        Arguments:
-            state_dict_list: List of all saved Shard checkpoints, one for each saved partition.
-                Note that the number of saved partitions may differ from number of loading partitions to support
-                changing GPU count, specifically DP world size, between saving and loading checkpoints.
-            load_optimizer_states: Boolean indicating whether or not to load base optimizer states
-            load_from_fp32_weights: Boolean indicating whether to initialize fp32 master weights from fp32
-            copies in checkpoints (no precision loss) or from model's fp16 copies (with precision loss).
-        """
+
         """
         Loads a state_dict created by an earlier call to state_dict().
         If ``fp16_optimizer_instance`` was constructed from some ``init_optimizer``,
@@ -2344,64 +2207,41 @@ class FleetrainShardOptimizer(ShardOptimizer):
             optimizer.load_state_dict(checkpoint['optimizer'])
         """
 
-        # I think it should actually be ok to reload the optimizer before the model.
+
         dp_rank = dist.get_rank(group=self.dp_process_group)
         current_rank_sd = state_dict_list[dp_rank]
         self._load_global_state(current_rank_sd)
 
         ckpt_is_rigid = isinstance(current_rank_sd[BASE_OPTIMIZER_STATE], dict)
 
-        # padding is always at the last rank/partition
-        # if DP=1024 and param-group elems=16 -> padding will be 1024-16 across all but one rank
-        # scenario-1 (shrink): saving w. 4 gpus -> loading w. 2 gpus
-        # scenario-2 (expand): saving w. 2 gpus -> loading w. 4 gpus
-        # if load_optimizer_states:
-        #     if new_dp_size:
-        #         self.strip_padding()
-        #         self.add_padding_w_new_dp_size()
-        #     self.optimizer.load_state_dict(current_rank_sd[BASE_OPTIMIZER_STATE])
 
         if load_optimizer_states:
             if ckpt_is_rigid:
-                # loading rigid ckpt into either rigid or elastic exec
+
                 self.optimizer.load_state_dict(current_rank_sd[BASE_OPTIMIZER_STATE])
             else:
                 if self.elastic_checkpoint:
-                    # loading elastic into elastic exec
+
                     self._restore_elastic_base_optimizer_state(state_dict_list)
                 else:
-                    # loading an elastic checkpoint into rigid exec
+
                     self._restore_base_optimizer_state(current_rank_sd[BASE_OPTIMIZER_STATE],
                                                        current_rank_sd[BASE_OPTIMIZER_STATE_STEP],
                                                        current_rank_sd[GROUP_PADDINGS])
 
-        # At this point, the optimizer's references to the model's fp32 parameters are up to date.
-        # The optimizer's hyperparameters and internal buffers are also up to date.
-        # However, the fp32 master copies of the model's fp16 params stored by the optimizer are still
-        # out of date.  There are two options.
-        # 1:  Refresh the master params from the model's fp16 params.
-        # This requires less storage but incurs precision loss.
-        # 2:  Save and restore the fp32 master copies separately.
-        # We choose option 1 if changing DP degree and option 2 otherwise.
-        #
-        # Pytorch Optimizer.load_state_dict casts saved buffers (e.g. momentum) to the type and device
-        # of their associated parameters, because it's possible those buffers might not exist yet in
-        # the current optimizer instance.  In our case, as long as the current FP16_Optimizer has been
-        # constructed in the same way as the one whose state_dict we are loading, the same master params
-        # are guaranteed to exist, so we can just copy_() from the saved master params.
 
         if load_from_fp32_weights:
-            # option 2 from above
+
             if self.elastic_checkpoint and not ckpt_is_rigid:
                 self._restore_from_elastic_fp32_weights(state_dict_list)
             else:
-                # For non-elastic checkpoint, simply copying from saved weights of current rank is sufficient.
+
                 for current, saved in zip(self.owned_master_slices,
                                           current_rank_sd[OWNED_MASTER_SLICES]):
                     src_tensor = _get_padded_tensor(saved, current.numel())
                     current.data.copy_(src_tensor.data)
         else:
-            # option 1 from above
+
             self._restore_from_lowp_weights()
 
         if load_optimizer_states:
@@ -2439,7 +2279,7 @@ def estimate_shard2_model_states_mem_needs(total_params,
 
 
 def model_to_params(model):
-    # shared params calculated only once
+
     total_params = sum(dict((p.data_ptr(), p.numel()) for p in model.parameters()).values())
     return total_params
 
@@ -2448,23 +2288,7 @@ def estimate_shard2_model_states_mem_needs_all_live(model,
                                                    num_gpus_per_node=1,
                                                    num_nodes=1,
                                                    additional_buffer_factor=1.5):
-    """
-    Print out estimates on memory usage requirements for Shard 2 params, optim states and gradients
-    for a given ``model`` and hardware setup.
 
-    If you have an actual model object, use this function and everything will be derived
-    automatically.
-
-    If it's a hypothetical model, use ``estimate_shard2_model_states_mem_needs_all_cold`` where you have to pass
-    the ``total_params`` explicitly.
-
-    Args:
-        - ``model``: ``nn.Module`` object
-        - ``num_gpus_per_node``: how many gpus per node (defaults to 1)
-        - ``num_nodes``: how many nodes (defaults to 1),
-        - ``additional_buffer_factor``: estimation factor (defaults to 1.5):
-
-    """
 
     total_params = model_to_params(model)
 
@@ -2478,23 +2302,7 @@ def estimate_shard2_model_states_mem_needs_all_cold(total_params,
                                                    num_gpus_per_node=1,
                                                    num_nodes=1,
                                                    additional_buffer_factor=1.5):
-    """
-    Print out estimates on memory usage requirements for Shard 2 params, optim states and gradients
-    for a given ``model`` and hardware setup.
 
-    If it's a hypothetical model, use this function where you have to pass
-    the ``total_params`` and ``largest_layer_params`` explicitly.
-
-    If you have an actual model object, use ``estimate_shard2_model_states_mem_needs_all_live`` and everything
-    will be derived automatically.
-
-    Args:
-        - ``total_params``: total  model params
-        - ``num_gpus_per_node``: how many gpus per node (defaults to 1)
-        - ``num_nodes``: how many nodes (defaults to 1),
-        - ``additional_buffer_factor``: estimation factor (defaults to 1.5):
-
-    """
 
     def format_options(cpu_offload):
         enabled = []

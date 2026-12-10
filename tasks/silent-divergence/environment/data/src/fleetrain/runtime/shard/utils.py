@@ -1,8 +1,3 @@
-
-
-
-
-
 import os
 from typing import List
 
@@ -42,7 +37,7 @@ SHARD_SUPPORTED_OPTIMIZERS = [
     FleetrainCPULion, FusedLion
 ]
 
-# Add apex FusedAdam to supported list if apex is installed
+
 try:
     import apex
     if hasattr(apex, 'optimizers') and hasattr(apex.optimizers, 'FusedAdam'):
@@ -58,14 +53,12 @@ def is_shard_supported_optimizer(optimizer):
 
 
 def get_lst_from_rank0(lst: List[int]) -> None:
-    """
-    NOTE: creates both communication and synchronization overhead so should be used
-    sparingly
-    """
+
+
     lst_tensor = torch.tensor(
         lst if dist.get_rank() == 0 else [-1] * len(lst),
         dtype=int,
-        # device=get_accelerator().current_device_name(),
+
         device=torch.device(get_accelerator().device_name(os.environ["LOCAL_RANK"])),
         requires_grad=False,
     )
@@ -76,13 +69,8 @@ def get_lst_from_rank0(lst: List[int]) -> None:
 
 @instrument_w_nvtx
 def assert_ints_same_as_other_ranks(ints: List[int]) -> None:
-    """
-    NOTE: creates both communication and synchronization overhead so should be
-    used sparingly
 
-    takes a list of ints from each rank and ensures that they are the same
-    across ranks, throwing an exception if they are not.
-    """
+
     rank0_ints = get_lst_from_rank0(ints)
     if ints != rank0_ints:
         raise RuntimeError(f"disagreement between rank0 and rank{dist.get_rank()}: "
@@ -95,16 +83,8 @@ def is_builtin_type(obj):
 
 
 def isinstance_namedtuple(obj: object) -> bool:
-    """
-    Is this an instance of namedtuple/NamedTuple?
-    From: (link removed)
 
-    Args:
-        obj (object): An object.
 
-    Returns:
-        bool: True if namedtuple/NamedTuple else False.
-    """
     return isinstance(obj, tuple) and hasattr(obj, '_asdict') and hasattr(obj, '_fields')
 
 
@@ -115,16 +95,8 @@ def is_shard_param(parameter):
 
 
 def apply_to_tensors_only(function, value, warning_msg_fn=None):
-    """
-    Apply `function` to every Tensor in `value`.
 
-    Args:
-        functional: The function class to apply.
-        value (Any): Target object to apply `function` to.
 
-    Returns:
-        Any: Output of `function`.
-    """
     if isinstance(value, (tuple, list)):
         touched_outputs = []
         for elem in value:
@@ -132,21 +104,21 @@ def apply_to_tensors_only(function, value, warning_msg_fn=None):
             touched_outputs.append(touched_output)
 
         if isinstance_namedtuple(value):
-            # namedtuples require a slightly different syntax.
+
             return value.__class__(*touched_outputs)
 
         return value.__class__(touched_outputs)
     elif isinstance(value, dict):
-        # apply inplace to avoid recreating dict inherited objects
+
         for key in value.keys():
             value[key] = apply_to_tensors_only(function, value[key])
         return value
 
     elif isinstance(value, torch.Tensor):
-        # this also applies to torch.Tensor's subclasses like torch.nn.parameter.Parameter
+
         touched_output = function(value)
 
-        # restore shard param attributes if those get stripped by `backward_function`
+
         if not is_shard_param(touched_output) and is_shard_param(value):
             touched_output.ft_param_alias = value
 

@@ -1,13 +1,3 @@
-
-
-
-
-"""
-
-
-Helper functions and classes from multiple sources.
-"""
-
 from collections.abc import Iterable
 from fleetrain.moe.utils import is_moe_param
 import os
@@ -37,10 +27,7 @@ torch_max_memory_reserved = get_accelerator().max_memory_reserved
 
 
 class DummyOptim():
-    """
-    Dummy optimizer presents model parameters as a param group, this is
-    primarily used to allow Shard-3 without an optimizer
-    """
+
 
     def __init__(self, params):
         self.param_groups = []
@@ -51,8 +38,8 @@ graph_cache = {}
 
 
 def graph_process(replay_first_step, func, *args, **kwargs):
-    # `func` should only contain operations on the GPU
-    # Please ensure that the memory address of the data required by 'func' remains constant
+
+
     if func.__name__ not in graph_cache:
         cuda_stream = get_accelerator().Stream()
         cuda_stream.wait_stream(get_accelerator().current_stream())
@@ -85,21 +72,15 @@ class noop_context(object):
 
 
 def ensure_directory_exists(filename):
-    """Create the directory path to ``filename`` if it does not already exist.
 
-    Args:
-        filename (str): A file path.
-    """
+
     dirname = os.path.dirname(filename)
     os.makedirs(dirname, exist_ok=True)
 
 
 def set_random_seed(seed):
-    """Set the random seed for common PRNGs used during training: random, numpy, and torch.
 
-    Args:
-        seed (int): the seed to use
-    """
+
     import numpy
     import random
     random.seed(seed)
@@ -118,17 +99,8 @@ def is_model_parallel_parameter(p) -> bool:
 
 
 def copy_to_device(item, device, criterion_func):
-    """
-    Return a copy of tensor on specified device.
-    Works on individual tensors, and tensors contained/nested in lists, tuples, and dicts.
-    Parameters:
-        item: tensor to copy or (possibly nested) container of tensors to copy.
-        device: target device
-        criterion_func: Function to restrict copy operation to items meet criterion
 
-    Returns:
-        None
-    """
+
     if criterion_func(item):
         return item.to(device)
     elif isinstance(item, list):
@@ -142,17 +114,8 @@ def copy_to_device(item, device, criterion_func):
 
 
 def move_to_device(item, device, criterion_func):
-    """
-    Move tensor on to specified device by changing the storage.
-    Works on individual tensors, and tensors contained/nested in lists, tuples, and dicts.
-    Parameters:
-        item: tensor to move or (possibly nested) container of tensors to move.
-        device: target device
-        criterion_func: Function to restrict move operation to items meet criterion
 
-    Returns:
-        None
-    """
+
     if criterion_func(item):
         device_copy = item.to(device)
         item.data = device_copy.data
@@ -168,18 +131,18 @@ def move_to_device(item, device, criterion_func):
 
 
 def get_norm_with_moe_layers_fast(all_groups_norm, group):
-    # This implementation standardizes the grad_norm across ranks. A more precise implementation can be found in 'get_norm_with_moe_layers'.
-    # Need to allreduce (avg) the norms across different ranks because moe params will not be synced during allreduce
+
+
     scaled_norm = all_groups_norm * 1.0 / float(dist.get_world_size(group=group))
     scaled_norm_tensor = torch.tensor(scaled_norm, device=get_accelerator().current_device(), dtype=torch.float)
     dist.all_reduce(scaled_norm_tensor, group=group)
     all_groups_norm = scaled_norm_tensor.item()
-    #print(f"old = {all_groups_norm_old} and new = {all_groups_norm} at rank: {fleetrain.comm.get_rank()}")
+
     return all_groups_norm
 
 
 class CheckOverflow(object):
-    '''Checks for overflow in gradient across parallel process'''
+
 
     def __init__(self, param_groups=None, mpu=None, shard_reduce_scatter=False, fleetrain=None):
         self.mpu = mpu
@@ -195,15 +158,12 @@ class CheckOverflow(object):
                         self.has_moe_params = True
 
     def check_using_norm(self, norm_group, reduce_overflow=True):
-        # TODO: I don't think reduce_overflow is needed if mpu is None
+
         overflow = -1 in norm_group
         overflow_gpu = get_accelerator().FloatTensor([overflow])
         if self.has_moe_params:
-            # In this case, we need to do an all_reduce across
-            # the expert_parallel_group, so that if there was
-            # an overflow due to expert weights, we detect it
 
-            # Only need to check groups.get_largest_expert_parallel_group()
+
             dist.all_reduce(overflow_gpu, op=dist.ReduceOp.MAX, group=groups._get_max_expert_parallel_group())
         if self.mpu is not None:
             dist.all_reduce(overflow_gpu, op=dist.ReduceOp.MAX, group=self.mpu.get_model_parallel_group())
@@ -231,7 +191,7 @@ class CheckOverflow(object):
 
         return self.has_overflow(params, has_moe_params=has_moe_params)
 
-    # `params` is a list / generator of torch.Variable
+
     def has_overflow_serial(self, params):
         for i, p in enumerate(params):
             if p.grad is not None and self._has_inf_or_nan(p.grad.data, i):
@@ -242,15 +202,14 @@ class CheckOverflow(object):
         if has_moe_params is None:
             has_moe_params = self.has_moe_params
         overflow = self.has_overflow_serial(params)
-        # Since each model parallel GPU carries only part of the model,
-        # make sure overflow flag is synced across all the model parallel GPUs
+
+
         overflow_gpu = get_accelerator().ByteTensor([overflow])
-        # fleetrain.comm.all_reduce(overflow_gpu,
-        #                             op=fleetrain.comm.ReduceOp.MAX,
-        #                             group=mpu.get_model_parallel_group())
+
+
         if has_moe_params:
-            # All reduce this across expert_parallel_group, so that if an expert
-            # overflows, we detect it here
+
+
             dist.all_reduce(overflow_gpu, op=dist.ReduceOp.MAX, group=groups._get_max_expert_parallel_group())
         if self.shard_reduce_scatter:
             dist.all_reduce(overflow_gpu, op=dist.ReduceOp.MAX, group=dist.get_world_group())
@@ -267,20 +226,18 @@ class CheckOverflow(object):
         overflow = overflow_gpu[0].item()
         return bool(overflow)
 
-    # `x` is a torch.Tensor
+
     @staticmethod
     def _has_inf_or_nan(x, i):
         try:
-            # if x is half, the .float() incurs an additional deep copy, but it's necessary if
-            # Pytorch's .sum() creates a one-element tensor of the same type as x
-            # (which is true for some recent version of pytorch).
+
+
             cpu_sum = float(x.float().sum())
-            # More efficient version that can be used if .sum() returns a Python scalar
-            # cpu_sum = float(x.sum())
+
+
         except RuntimeError as instance:
-            # We want to check if inst is actually an overflow exception.
-            # RuntimeError could come from a different error.
-            # If so, we still want the exception to propagate.
+
+
             if "value cannot be converted" not in instance.args[0]:
                 raise
             return True
@@ -303,36 +260,18 @@ def _handle_overflow(cpu_sum, x, i):
 
 
 def get_global_norm(norm_list):
-    """ Compute total from a list of norms
-    """
+
+
     total_norm = 0.0
     for norm in norm_list:
         total_norm += norm**2.0
-    # logger.info(f'norm_list = {norm_list} global = {sqrt(total_norm)}')
+
     return sqrt(total_norm)
 
 
 def clip_grad_norm_(parameters, max_norm, norm_type=2, mpu=None):
-    """Clips gradient norm of an iterable of parameters.
 
-    This has been adapted from Nvidia megatron. We add norm averaging
-    to consider MoE params when calculating norm as they will result
-    in different norms across different ranks.
 
-    This is adapted from torch.nn.utils.clip_grad.clip_grad_norm_ and
-    added functionality to handle model parallel parameters. Note that
-    the gradients are modified in place.
-
-    Arguments:
-        parameters (Iterable[Tensor] or Tensor): an iterable of Tensors or a
-            single Tensor that will have gradients normalized
-        max_norm (float or int): max norm of the gradients
-        norm_type (float or int): type of the used p-norm. Can be ``'inf'`` for
-            infinity norm.
-
-    Returns:
-        Total norm of the parameters (viewed as a single vector).
-    """
     if isinstance(parameters, torch.Tensor):
         parameters = [parameters]
     parameters = list(filter(lambda p: p.grad is not None, parameters))
@@ -343,7 +282,7 @@ def clip_grad_norm_(parameters, max_norm, norm_type=2, mpu=None):
             all_norms.append(p.grad.data.abs().max().float())
         total_norm = torch.stack(all_norms).max()
         total_norm = total_norm.to(get_accelerator().current_device_name())
-        # Take max across all GPUs.
+
         if mpu is not None:
             dist.all_reduce(total_norm, op=dist.ReduceOp.MAX, group=mpu.get_model_parallel_group())
     else:
@@ -361,12 +300,12 @@ def clip_grad_norm_(parameters, max_norm, norm_type=2, mpu=None):
         else:
             total_norm = get_accelerator().FloatTensor([0.0])
         total_norm = total_norm.to(get_accelerator().current_device_name())
-        # Sum across all model parallel GPUs.
+
         if mpu is not None:
             dist.all_reduce(total_norm, op=dist.ReduceOp.SUM, group=mpu.get_model_parallel_group())
         total_norm = total_norm.pow(1. / norm_type)
 
-    # Need to average total_norm across different GPUs due to the presence of moe params
+
     pg = groups._get_data_parallel_group()
     scaled_norm = total_norm * 1.0 / float(dist.get_world_size(group=pg))
     scaled_norm_tensor = scaled_norm
@@ -385,22 +324,8 @@ def clip_grad_norm_(parameters, max_norm, norm_type=2, mpu=None):
 
 
 def get_flattened_grad_norm(parameters, norm_type=2, mpu=None, grad_norm_mask=None):
-    """Get grad norm of an iterable of parameters.
 
-    This is adapted from torch.nn.utils.clip_grad.clip_grad_norm_ and
-    added functionality to handle model parallel parameters. Note that
-    the gradients are modified in place. Taken from Nvidia Megatron.
 
-    Arguments:
-        parameters (Iterable[Tensor] or Tensor): an iterable of Tensors or a
-            single Tensor that will have gradients normalized
-        norm_type (float or int): type of the used p-norm. Can be ``'inf'`` for
-            infinity norm.
-        grad_norm_mask (List[Tensor]): A list of Tensor, where
-            each Tensor is a 2D Tensor containing ranges of [start_index, end_index].
-    Returns:
-        Total norm of the parameters (viewed as a single vector).
-    """
     if isinstance(parameters, torch.Tensor):
         parameters = [parameters]
     parameters = list(filter(lambda p: p.grad is not None, parameters))
@@ -409,21 +334,17 @@ def get_flattened_grad_norm(parameters, norm_type=2, mpu=None, grad_norm_mask=No
     if norm_type == inf:
         total_norm = max(p.grad.data.abs().max() for p in parameters)
         total_norm_cuda = get_accelerator().FloatTensor([float(total_norm)])
-        # Take max across all GPUs.
+
         if mpu is not None:
             dist.all_reduce(total_norm_cuda, op=dist.ReduceOp.MAX, group=mpu.get_model_parallel_group())
         total_norm = total_norm_cuda[0].item()
     else:
         total_norm = 0.
         for idx, p in enumerate(parameters):
-            # Use grad_norm_mask to avoid redundant computation of flattened gradient norm
+
             if grad_norm_mask is not None and len(grad_norm_mask[idx]) > 0:
 
-                # A loop-free implementation to create a mask tensor based on a range list
-                # which is logically equivalent to the following implementation.
-                # # mask_tensor_ = torch.zeros_like(p, device=p.device, dtype=bool)
-                # # for mask_idx in grad_norm_mask[idx]:
-                # #   mask_tensor_[mask_idx[0]:mask_idx[1]] = True
+
                 cum_sum_pairs = torch.tensor([1, -1], device=get_accelerator().current_device(),
                                              dtype=p.dtype).repeat(grad_norm_mask[idx].shape[0], 1)
                 mask_tensor = torch.zeros(p.shape[0] + 1, device=get_accelerator().current_device(), dtype=p.dtype)
@@ -436,7 +357,7 @@ def get_flattened_grad_norm(parameters, norm_type=2, mpu=None, grad_norm_mask=No
                 param_norm = p.grad.data.float().norm(norm_type)
             total_norm += param_norm.item()**norm_type
 
-        # Sum across all model parallel GPUs.
+
         total_norm_cuda = get_accelerator().FloatTensor([float(total_norm)])
         if mpu is not None:
             dist.all_reduce(total_norm_cuda, op=dist.ReduceOp.SUM, group=mpu.get_model_parallel_group())
@@ -449,17 +370,8 @@ def get_flattened_grad_norm(parameters, norm_type=2, mpu=None, grad_norm_mask=No
 
 
 def get_grad_zeros(parameters, mpu=None):
-    """Compute the number of grads with zero values.
 
-    This is adapted from get_grad_norm
 
-    Arguments:
-        parameters (Iterable[Tensor] or Tensor): an iterable of Tensors or a
-            single Tensor that will have gradients normalized
-
-    Returns:
-        Total number of params with zero values (viewed as a single vector).
-    """
     if isinstance(parameters, torch.Tensor):
         parameters = [parameters]
     parameters = list(filter(lambda p: p.grad is not None, parameters))
@@ -467,19 +379,18 @@ def get_grad_zeros(parameters, mpu=None):
     total_zeros = 0.
     tensor_mp_rank = bwc_tensor_model_parallel_rank(mpu=mpu)
     for p in parameters:
-        # Pipeline parallelism may replicate parameters. Avoid multi-counting.
+
         if hasattr(p, PIPE_REPLICATED) and p.ft_pipe_replicated:
             continue
 
-        # Filter to avoid over-counting replicated tensors from tensor
-        # model parallelism
+
         if (tensor_mp_rank > 0) and not is_model_parallel_parameter(p):
             continue
 
         count_zeros = p.grad.numel() - torch.count_nonzero(p.grad)
         total_zeros += count_zeros.item()
 
-    # Sum across all model parallel GPUs.
+
     total_zeros_cuda = get_accelerator().FloatTensor([float(total_zeros)])
     if mpu is not None:
         dist.all_reduce(total_zeros_cuda, op=dist.ReduceOp.SUM, group=mpu.get_model_parallel_group())
@@ -489,22 +400,8 @@ def get_grad_zeros(parameters, mpu=None):
 
 
 def get_weight_norm(parameters, norm_type=2, mpu=None):
-    """Get norm of an iterable of parameters.
 
-    This is adapted from torch.nn.utils.clip_grad.clip_grad_norm_ and
-    added functionality to handle model parallel parameters. Note that
-    the gradients are modified in place. Taken from Nvidia Megatron.
 
-    Arguments:
-        parameters (Iterable[Tensor] or Tensor): an iterable of Tensors or a
-            single Tensor that will have gradients normalized
-        norm_type (float or int): type of the used p-norm. Can be ``'inf'`` for
-            infinity norm.
-
-    Returns:
-        Total norm of the parameters (viewed as a single vector).
-        -1 if the norm value is NaN or Inf.
-    """
     if isinstance(parameters, torch.Tensor):
         parameters = [parameters]
 
@@ -512,7 +409,7 @@ def get_weight_norm(parameters, norm_type=2, mpu=None):
     if norm_type == inf:
         total_norm = max(p.data.abs().max() for p in parameters)
         total_norm_cuda = get_accelerator().FloatTensor([float(total_norm)])
-        # Take max across all GPUs.
+
         if mpu is not None:
             dist.all_reduce(total_norm_cuda, op=dist.ReduceOp.MAX, group=mpu.get_model_parallel_group())
         total_norm = total_norm_cuda[0].item()
@@ -520,19 +417,18 @@ def get_weight_norm(parameters, norm_type=2, mpu=None):
         total_norm = 0.
         tensor_mp_rank = bwc_tensor_model_parallel_rank(mpu=mpu)
         for p in parameters:
-            # Pipeline parallelism may replicate parameters. Avoid multi-counting.
+
             if hasattr(p, PIPE_REPLICATED) and p.ft_pipe_replicated:
                 continue
 
-            # Filter to avoid over-counting replicated tensors from tensor
-            # model parallelism
+
             if (tensor_mp_rank > 0) and not is_model_parallel_parameter(p):
                 continue
 
             param_norm = p.data.float().norm(norm_type)
             total_norm += param_norm**norm_type
 
-        # Sum across all model parallel GPUs.
+
         total_norm_cuda = get_accelerator().FloatTensor([float(total_norm)])
         if mpu is not None:
             dist.all_reduce(total_norm_cuda, op=dist.ReduceOp.SUM, group=mpu.get_model_parallel_group())
@@ -545,12 +441,8 @@ def get_weight_norm(parameters, norm_type=2, mpu=None):
 
 
 def prefix_sum_inc(weights):
-    """ Compute an inclusive prefix sum.
 
-    Example:
-        >>> prefix_sum_inc([3,4,5])
-        [3, 7, 12]
-    """
+
     weights_ = [w for w in weights]
     for x in range(1, len(weights_)):
         weights_[x] += weights_[x - 1]
@@ -560,7 +452,7 @@ def prefix_sum_inc(weights):
 def partition_uniform(num_items, num_parts):
     import numpy
     parts = [0] * (num_parts + 1)
-    # First check for the trivial edge case
+
     if num_items <= num_parts:
         for p in range(num_parts + 1):
             parts[p] = min(p, num_items)
@@ -579,10 +471,8 @@ def partition_uniform(num_items, num_parts):
 
 
 def partition_balanced(weights, num_parts):
-    """
-    use dynamic programming solve `The Linear Partition Problem`.
-    see (link removed)
-    """
+
+
     import numpy as np
     n = len(weights)
     m = num_parts
@@ -640,7 +530,7 @@ class PartitionedTensor:
 
         meta = meta.tolist()
 
-        # [N, list0, ..., listN-1]
+
         part_obj.orig_size = meta[1:(1 + meta[0])]
         meta = meta[1 + meta[0]:]
 
@@ -649,12 +539,10 @@ class PartitionedTensor:
 
         part_obj.group = group
 
-        # Partition is encoded like the rowptr of a CSR matrix:
-        # [num_parts, rank, 0, part_1, ..., part_num_parts]
-        # TODO: support shuffle between different partition granularities
+
         assert part_obj.num_parts == meta[0]
         assert part_obj.rank == meta[1]
-        part_obj.partition = meta[2:]  # length num_parts+1
+        part_obj.partition = meta[2:]
 
         return part_obj
 
@@ -670,11 +558,11 @@ class PartitionedTensor:
         if device is None:
             device = self.orig_device
 
-        # Allocate the full tensor as a flat buffer.
+
         full_numel = prod(self.full_size())
         flat_tensor = torch.zeros([full_numel], dtype=self.local_data.dtype, device=device)
         if self.even_split:
-            # Collect the full tensor
+
             dist.all_gather_into_tensor(flat_tensor, self.local_data, group=self.group)
         else:
             for part_id in range(self.num_parts):
@@ -686,14 +574,8 @@ class PartitionedTensor:
         return flat_tensor.view(self.full_size()).clone().detach()
 
     def to_meta(self):
-        """Returns a torch.LongTensor that encodes partitioning information.
 
-        Can be used along with ``data()`` to serialize a ``PartitionedTensor`` for
-        communication.
 
-        Returns:
-            torch.LongTensor: a tensor encoding the meta-information for the partitioning
-        """
         meta = []
         meta.append(len(self.orig_size))
         meta += list(self.orig_size)
@@ -741,7 +623,7 @@ def memory_status(msg, print_rank=-1, reset_max=False):
     max_alloced = get_accelerator().max_memory_allocated()
     max_cached = get_accelerator().max_memory_cached()
 
-    # convert to GB for printing
+
     new_alloced /= 1024**3
     new_cached /= 1024**3
     delta_alloced /= 1024**3
@@ -772,10 +654,10 @@ def log_memory_snapshot(message, force=False):
     if dist.is_initialized() and not dist.get_rank() == 0:
         return
 
-    # python doesn't do real-time garbage collection so do it explicitly to get the correct RAM reports
+
     gc.collect()
 
-    # Print message except when distributed but not rank 0
+
     logger.info(message)
     logger.info(f"MA {round(get_accelerator().memory_allocated() / (1024 * 1024 * 1024),2 )} GB \
         Max_MA {round(get_accelerator().max_memory_allocated() / (1024 * 1024 * 1024),2)} GB \
@@ -786,21 +668,13 @@ def log_memory_snapshot(message, force=False):
     used_GB = round(((vm_stats.total - vm_stats.available) / (1024**3)), 2)
     logger.info(f'CPU Virtual Memory:  used = {used_GB} GB, percent = {vm_stats.percent}%')
 
-    # get the peak memory to report correct data, so reset the counter for the next call
+
     get_accelerator().reset_peak_memory_stats()
 
 
 def call_to_str(base, *args, **kwargs):
-    """Construct a string representation of a call.
 
-    Args:
-        base (str): name of the call
-        args (tuple, optional): args to ``base``
-        kwargs (dict, optional): kwargs supplied to ``base``
 
-    Returns:
-        str: A string representation of base(*args, **kwargs)
-    """
     name = f'{base}('
     if args:
         name += ', '.join(repr(arg) for arg in args)
@@ -822,19 +696,8 @@ def get_only_unique_item(items):
 
 
 def get_global_norm_of_tensors(input_tensors, norm_type=2, mpu=None, use_graph=False, moe_ep_group=None):
-    """Get norm of an iterable of tensors.
 
-    This is adapted from torch.nn.utils.clip_grad.clip_grad_norm_ and
-    added functionality to handle model parallel parameters. Taken from Nvidia Megatron.
 
-    Arguments:
-        input_tensors (Iterable[Tensor]): an iterable of Tensors will have norm computed
-        norm_type (float or int): type of the used p-norm. Can be ``'inf'`` for
-            infinity norm.
-
-    Returns:
-        Total norm of the tensors (viewed as a single vector).
-    """
     assert isinstance(input_tensors, Iterable), f'expected Iterable type not {type(input_tensors)}'
     assert all([torch.is_tensor(t) for t in input_tensors]), f'expected list of only tensors'
 
@@ -845,16 +708,16 @@ def get_global_norm_of_tensors(input_tensors, norm_type=2, mpu=None, use_graph=F
             all_norms.append(t.data.abs().max().float())
         total_norm = torch.stack(all_norms).max()
         device_total_norm = total_norm.to(get_accelerator().current_device_name())
-        # Max across model parallel
+
         if mpu is not None:
-            # For MoE grads, max over model parallel only if MoE-TP is enabled
+
             if moe_ep_group is None or groups._get_expert_model_parallel_world_size() > 1:
                 dist.all_reduce(device_total_norm, op=dist.ReduceOp.MAX, group=mpu.get_model_parallel_group())
-            # If MoE grads and MoE-TP disabled, max over pipeline parallel
+
             elif bwc_pipeline_parallel_world_size(mpu) > 1:
                 dist.all_reduce(device_total_norm, op=dist.ReduceOp.MAX, group=bwc_pipeline_parallel_group(mpu))
 
-        # MoE grads: max across expert parallel group
+
         if moe_ep_group is not None:
             dist.all_reduce(device_total_norm, op=dist.ReduceOp.MAX, group=moe_ep_group)
         total_norm = device_total_norm.to(input_tensors[0].device)
@@ -881,16 +744,16 @@ def get_global_norm_of_tensors(input_tensors, norm_type=2, mpu=None, use_graph=F
 
         device_total_norm = compute_buffer[0].float().detach()
 
-        # Sum across model parallel
+
         if mpu is not None:
-            # For MoE grads, sum over model parallel only if MoE-TP is enabled
+
             if moe_ep_group is None or groups._get_expert_model_parallel_world_size() > 1:
                 dist.all_reduce(device_total_norm, op=dist.ReduceOp.SUM, group=mpu.get_model_parallel_group())
-            # If MoE grads and MoE-TP disabled, sum over pipeline parallel
+
             elif bwc_pipeline_parallel_world_size(mpu) > 1:
                 dist.all_reduce(device_total_norm, op=dist.ReduceOp.SUM, group=bwc_pipeline_parallel_group(mpu))
 
-        # MoE grads: sum across expert parallel group
+
         if moe_ep_group is not None:
             dist.all_reduce(device_total_norm, op=dist.ReduceOp.SUM, group=moe_ep_group)
         total_norm = device_total_norm.to(input_tensors[0].device).pow(1. / norm_type)
@@ -902,15 +765,8 @@ def get_global_norm_of_tensors(input_tensors, norm_type=2, mpu=None, use_graph=F
 
 
 def clip_tensors_by_global_norm(input_tensors, max_norm=1.0, global_norm=None, mpu=None, eps=1e-6, use_graph=False):
-    """Clip list of tensors by global norm.
-    Args:
-        input_tensors: List of tensors to be clipped
-        global_norm (float, optional): Precomputed norm. Defaults to None.
-        mpu (optional): model parallelism unit. Defaults to None.
-        eps (float, optional): epsilon value added to grad norm. Defaults to 1e-6
-    Returns:
-        float: the global norm
-    """
+
+
     if global_norm is None:
         global_norm = get_global_norm_of_tensors(input_tensors, mpu=mpu, use_graph=use_graph)
     clip_coef = max_norm / (global_norm + eps)
@@ -922,7 +778,7 @@ def clip_tensors_by_global_norm(input_tensors, max_norm=1.0, global_norm=None, m
                     t.detach().mul_(_clip_coef_tensor)
 
             if 'clip_coef_tensor' not in graph_cache:
-                # Alloc memory
+
                 graph_cache['clip_coef_tensor'] = torch.tensor(clip_coef,
                                                                dtype=torch.float32).to(get_accelerator().device_name())
             clip_coef_tensor = graph_cache['clip_coef_tensor']
@@ -954,8 +810,8 @@ def all_gather_into_tensor_dp_groups(groups_flat, partitioned_param_groups, dp_p
         partition_id = dist.get_rank(group=dp_process_group[group_id])
         dp_world_size = dist.get_world_size(group=dp_process_group[group_id])
         if dp_world_size == 1:
-            # no groups share optimizer states
-            # pipeline parallel with bf16 will default call this even if dp size = 1.
+
+
             continue
         dist.all_gather_into_tensor(group_flat, partitioned_params[partition_id], dp_process_group[group_id])
 
@@ -966,19 +822,19 @@ def gather_slices_from_ranks(groups_flat, partitioned_param_groups, dp_process_g
         return all_gather_into_tensor_dp_groups(groups_flat, partitioned_param_groups, dp_process_group)
 
     for group_id, partitioned_params in enumerate(partitioned_param_groups):
-        # Sequential AllGather Best of both worlds
+
         partition_id = dist.get_rank(group=dp_process_group[group_id])
         dp_world_size = dist.get_world_size(group=dp_process_group[group_id])
 
         if dp_world_size == 1:
-            # no groups share optimizer states
-            # pipeline parallel with bf16 will default call this even if dp size = 1.
+
+
             continue
         num_shards = max(1, partitioned_params[partition_id].numel() * dp_world_size // gather_chunk_numel)
 
         shard_size = partitioned_params[partition_id].numel() // num_shards
 
-        # Enforce nccl/rccl alignment of start location of each shard
+
         shard_size = shard_size - (shard_size % start_alignment_factor)
 
         num_elements = shard_size
@@ -1024,17 +880,7 @@ def get_inactive_params(param_list):
 
 
 def get_norm_with_moe_layers(non_expert_norm, mpu, expert_tensors, norm_type=2):
-    """ Compute the global norm with MoE experts
 
-    Inputs:
-    non_expert_norm (float) : the calculated norm of the non-expert params
-    expert_tensors (Dict[ep_name, List[Tensor]): Dictionary of expert group name to list of grad tensors
-    norm_type (int): the norm to use
-
-    Returns:
-        if norm is (-/+) inf, returns -1
-        otherwise the global norm (float)
-    """
 
     def to_tensor(v):
         return get_accelerator().FloatTensor(float(v)).detach()
@@ -1048,12 +894,12 @@ def get_norm_with_moe_layers(non_expert_norm, mpu, expert_tensors, norm_type=2):
                                                 moe_ep_group=groups._get_expert_parallel_group(exp_name))
         group_norms.append(group_norm)
 
-    # check if all norms are valid
+
     group_norms = torch.stack([to_tensor(norm) for norm in group_norms])
     if group_norms.eq(-1).any():
         return -1
 
-    # combine norms
+
     if norm_type == inf:
         total_norm = group_norms.max().item()
     else:

@@ -1,8 +1,3 @@
-
-
-
-
-
 import math
 from fleetrain.utils import log_dist
 
@@ -18,7 +13,6 @@ def print_rank_0(message):
         print(message)
 
 
-# Helper function to pretty-print message sizes
 def convert_size(size_bytes):
     if size_bytes == 0:
         return "0B"
@@ -28,8 +22,6 @@ def convert_size(size_bytes):
     s = round(size_bytes / p, 2)
     return "%s %s" % (s, size_name[i])
 
-
-# Helper function to calculate algbw and busbw.
 
 def calc_bw_log(comm_op, size, duration):
     import fleetrain.comm as dist
@@ -51,10 +43,10 @@ def calc_bw_log(comm_op, size, duration):
         tput = (size / duration)
         busbw = tput
     else:
-        print_rank_0("wrong comm_op specified")  # noqa: F821
+        print_rank_0("wrong comm_op specified")
         exit(0)
 
-    # convert to Gbps
+
     tput *= 8
     busbw *= 8
 
@@ -83,46 +75,43 @@ class CommsLogger:
             self.prof_ops = comms_config.comms_logger.prof_ops
             self.prof_all = comms_config.comms_logger.prof_all
 
-    # There are three settings for the op profiler:
-    # - Global profiling (profile all comms)
-    # - Op-type profiling (e.g. profile all all_reduce comms)
-    # - Op profiling (e.g. profile a specific all_reduce op)
+
     def start_profiling_comms(self):
         self.prof_all = True
 
     def stop_profiling_comms(self):
         self.prof_all = True
 
-    # E.g. start_profiling_op('all_reduce')
+
     def start_profiling_op(self, op_name_list):
         self.prof_ops = list(set(self.prof_ops) | set(op_name_list))
 
     def stop_profiling_op(self, op_name_list):
         self.prof_ops = [op for op in self.prof_ops if op not in op_name_list]
 
-    # Add log entry
+
     def append(self, raw_name, record_name, latency, msg_size):
         algbw, busbw = calc_bw_log(raw_name, msg_size, latency)
         if record_name in self.comms_dict.keys():
-            # If this comm_op has already been logged with this message size, just add to existing record
+
             if msg_size in self.comms_dict[record_name].keys():
                 self.comms_dict[record_name][msg_size][0] += 1
                 self.comms_dict[record_name][msg_size][1].append(latency)
                 self.comms_dict[record_name][msg_size][2].append(algbw)
                 self.comms_dict[record_name][msg_size][3].append(busbw)
-            # If this is a new message size for this comm_op, add new record under existing comm_op
+
             else:
                 self.comms_dict[record_name][msg_size] = [1, [latency], [algbw], [busbw]]
         else:
-            # Create entirely new record
+
             self.comms_dict[record_name] = {msg_size: [1, [latency], [algbw], [busbw]]}
-        # If verbose, print every comm op
-        # TODO: Add to tensorboard
+
+
         if self.verbose:
             log_str = f"comm op: {record_name} | time (ms): {latency:.2f} | msg size: {convert_size(msg_size)} | algbw (Gbps): {algbw:.2f} | busbw (Gbps): {busbw:.2f}"
             log_dist(log_str, [0])
 
-    # Print summary at end of iteration, epoch, or training
+
     def log_all(self, print_log=True, show_straggler=False):
         import torch
         from fleetrain.utils.timer import trim_mean
@@ -136,12 +125,12 @@ class CommsLogger:
             if print_log:
                 print(record_name)
             for msg_size, vals in sorted(self.comms_dict[record_name].items()):
-                # vals[0] is the count for each msg size
+
                 count = vals[0]
-                # vals[1] is a list of latency records for each msg size
+
                 total_lat = sum(vals[1])
-                # vals[2] and vals[3] are the lists of algbw and busbw, respectively
-                # Get rid of outliers when we print
+
+
                 avg_lat = trim_mean(vals[1], 0.1)
                 avg_algbw = trim_mean(vals[2], 0.1)
                 avg_busbw = trim_mean(vals[3], 0.1)
@@ -162,9 +151,9 @@ class CommsLogger:
                 if print_log:
                     print(record_name)
                 for msg_size, vals in sorted(self.comms_dict[record_name].items()):
-                    # vals[0] is the count for each msg size
+
                     count = vals[0]
-                    # vals[1] is a list of latency records for each msg size
+
                     lats = torch.tensor(vals[1])
                     min_lats = torch.tensor(vals[1])
                     dist.all_reduce(min_lats, op=ReduceOp.MIN)

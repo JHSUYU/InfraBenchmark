@@ -1,22 +1,17 @@
-
-
-
-
-
 import functools
 import os
 import pkgutil
 import importlib
 
 from .abstract_accelerator import FleetrainAccelerator
-# During setup stage torch may not be installed, pass on no torch will
-# allow op builder related API to be executed.
+
+
 try:
     import torch.cuda
 except ImportError:
     pass
 
-# Delay import pynvml to avoid import error when CUDA is not available
+
 pynvml = None
 
 
@@ -52,7 +47,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
     def handles_memory_backpressure(self):
         return self.is_synchronized_device()
 
-    # Device APIs
+
     def device_name(self, device_index=None):
         if device_index is None:
             return 'cuda'
@@ -76,7 +71,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
     def synchronize(self, device_index=None):
         return torch.cuda.synchronize(device_index)
 
-    # RNG APIs
+
     def random(self):
         return torch.random
 
@@ -104,7 +99,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
     def default_generator(self, device_index):
         return torch.cuda.default_generators[device_index]
 
-    # Streams/Events
+
     @property
     def Stream(self):
         return torch.cuda.Stream
@@ -122,7 +117,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
     def Event(self):
         return torch.cuda.Event
 
-    # Memory management
+
     def empty_cache(self):
         return torch.cuda.empty_cache()
 
@@ -164,17 +159,11 @@ class CUDA_Accelerator(FleetrainAccelerator):
         return torch.cuda.get_device_properties(device_index).total_memory
 
     def _get_nvml_gpu_id(self, torch_gpu_id):
-        """
-        credit: (link removed)
 
-        Remap torch device id to nvml device id, respecting CUDA_VISIBLE_DEVICES.
 
-        If the latter isn't set return the same id
-        """
-        # if CUDA_VISIBLE_DEVICES is used automagically remap the id since pynvml ignores this env var
         if "CUDA_VISIBLE_DEVICES" in os.environ:
             ids = list(map(int, os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")))
-            return ids[torch_gpu_id]  # remap
+            return ids[torch_gpu_id]
         else:
             return torch_gpu_id
 
@@ -188,7 +177,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
         else:
             return self.total_memory(device_index) - self.memory_allocated(device_index)
 
-    # Data types
+
     def is_bf16_supported(self):
         if not torch.cuda.is_available():
             return True
@@ -198,7 +187,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
         if not torch.cuda.is_available():
             return True
 
-        # FP16 on compute capability 6.x is deprecated
+
         allow_deprecated_fp16 = os.environ.get('FT_ALLOW_DEPRECATED_FP16', '0') == '1'
         major, _ = torch.cuda.get_device_capability()
         if major >= 7:
@@ -216,7 +205,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
             supported_dtypes.append(torch.bfloat16)
         return supported_dtypes
 
-    # Misc
+
     def amp(self):
         if hasattr(torch.cuda, 'amp'):
             return torch.cuda.amp
@@ -246,7 +235,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
         else:
             return False
 
-    # Graph operations
+
     def create_graph(self):
         return torch.cuda.CUDAGraph()
 
@@ -257,7 +246,6 @@ class CUDA_Accelerator(FleetrainAccelerator):
         graph.replay()
         return
 
-    # Tensor operations
 
     @property
     def BFloat16Tensor(self):
@@ -302,16 +290,14 @@ class CUDA_Accelerator(FleetrainAccelerator):
 
     def op_builder_dir(self):
         try:
-            # is op_builder from fleetrain or a 3p version? this should only succeed if it's fleetrain
-            # if successful this also means we're doing a local install and not JIT compile path
-            from op_builder import __fleetrain__  # noqa: F401 # type: ignore
+
+
+            from op_builder import __fleetrain__
             return "op_builder"
         except ImportError:
             return "fleetrain.ops.op_builder"
 
-    # dict that holds class name <--> class type mapping i.e.
-    # 'AsyncIOBuilder': <class 'op_builder.async_io.AsyncIOBuilder'>
-    # this dict will be filled at init stage
+
     class_dict = None
 
     def _lazy_init_class_dict(self):
@@ -319,26 +305,25 @@ class CUDA_Accelerator(FleetrainAccelerator):
             return
         else:
             self.class_dict = {}
-            # begin initialize for create_op_builder()
-            # put all valid class name <--> class type mapping into class_dict
+
+
             op_builder_dir = self.op_builder_dir()
             op_builder_module = importlib.import_module(op_builder_dir)
             op_builder_absolute_path = os.path.dirname(op_builder_module.__file__)
             for _, module_name, _ in pkgutil.iter_modules([op_builder_absolute_path]):
-                # avoid self references,
-                # skip sub_directories which contains ops for other backend(cpu, npu, etc.).
+
+
                 if module_name != 'all_ops' and module_name != 'builder' and not os.path.isdir(
                         os.path.join(op_builder_absolute_path, module_name)):
                     module = importlib.import_module("{}.{}".format(op_builder_dir, module_name))
                     for member_name in module.__dir__():
                         if member_name.endswith(
                                 'Builder'
-                        ) and member_name != "OpBuilder" and member_name != "CUDAOpBuilder" and member_name != "TorchCPUOpBuilder":  # avoid abstract classes
+                        ) and member_name != "OpBuilder" and member_name != "CUDAOpBuilder" and member_name != "TorchCPUOpBuilder":
                             if not member_name in self.class_dict:
                                 self.class_dict[member_name] = getattr(module, member_name)
-            # end initialize for create_op_builder()
 
-    # create an instance of op builder and return, name specified by class_name
+
     def create_op_builder(self, class_name):
         self._lazy_init_class_dict()
         if class_name in self.class_dict:
@@ -346,7 +331,7 @@ class CUDA_Accelerator(FleetrainAccelerator):
         else:
             return None
 
-    # return an op builder class, name specified by class_name
+
     def get_op_builder(self, class_name):
         self._lazy_init_class_dict()
         if class_name in self.class_dict:

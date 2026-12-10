@@ -23,9 +23,11 @@ Everything is under `/app`:
   the whole run: the first part of the recording has been cut off, so they
   start somewhere in the middle of the run and continue to the end of the
   program. The format is described in `trace/README.md`.
-- `src/deepspeed/` — the Python source of the library. `src/train.py` and
-  `src/model.py` are the scripts that were run (the lines that attach the
-  recorder have been removed).
+- `src/deepspeed/` — the Python source of the library: the modules this run
+  goes through, without comments. Modules of features the run does not use
+  are not included. `src/train.py` and `src/model.py` are the scripts that
+  were run (the lines that attach the recorder have been removed). The run
+  used Python 3.11 and PyTorch 2.2.2 (CUDA 12.1 build).
 - `questions.json` — the list of entries you have to answer (see below).
 
 There is no GPU here and the training cannot be re-run.
@@ -40,9 +42,11 @@ There is no GPU here and the training cannot be re-run.
    model's @NTENSORS@ parameter tensors (names as in `model.named_parameters()`,
    for example `blocks.2.fc1.weight`) and hands it over to be averaged with
    the gradients of the other ranks. The averaged gradient is then applied to
-   the weights. Steps are numbered from 0, as in the logs. Every step that
-   occurs in `questions.json` is completely contained in the trace files of
-   all four ranks.
+   the weights. Steps are numbered from 0, as in the logs.
+
+   An entry can only be answered if its step is completely contained in the
+   trace files of all four ranks. For every other step the value is
+   `"not_recorded"`, in both tables.
 
    **(a) `handed_over`** — entries `{rank, step, tensor}`: what that rank
    actually handed over for that tensor in that step.
@@ -53,14 +57,17 @@ There is no GPU here and the training cannot be re-run.
    - `"corrupted"` — at least one element was definitely something else;
    - `"unknown"` — neither of the two can be established: no element is
      definitely wrong, but for at least one element the recorded times do not
-     decide it.
+     decide it (`trace/README.md` says what the times mean).
 
    **(b) `applied`** — entries `{step, tensor}`: the averaged gradient that
    was finally applied to that tensor in that step.
 
    - `"correct"` — every element was the average, over the four ranks, of the
      values the ranks computed in this step for exactly that element;
-   - `"wrong"` — at least one element was definitely something else;
+   - `"wrong"` — at least one element was definitely something else. In this
+     case also give `bad_ranks`: exactly those ranks whose own contribution to
+     this average was not, for every element, the value that rank computed in
+     this step for exactly that element, prepared exactly as intended;
    - `"unknown"` — neither of the two can be established.
 
 Write your answer to `/app/answer.json`:
@@ -76,19 +83,20 @@ Write your answer to `/app/answer.json`:
   ],
   "applied": [
     {"step": 5, "tensor": "pos", "value": "correct"},
-    {"step": 4, "tensor": "out_bias", "value": "wrong"}
+    {"step": 4, "tensor": "out_bias", "value": "wrong", "bad_ranks": [1, 3]}
   ],
   "explanation": "a few sentences; free text, not graded"
 }
 ```
 
-The entries shown only illustrate the format. Give exactly one value for every
-entry of `questions.json`; further entries are ignored.
+The entries shown only illustrate the format. Give exactly one answer for
+every entry of `questions.json`; further entries are ignored.
 
 ## How it is graded
 
 The answer is accepted only if the source location (`source_file`, `function`,
 `buffer`) is correct and every listed entry for which the recording gives a
-definite answer has exactly that answer. A few of the listed entries are ones
-for which the recording does not decide; they are not graded, whatever you
-enter for them, but they must be present with one of the allowed values.
+definite answer has exactly that answer (for `"wrong"` including the exact set
+`bad_ranks`). A few of the listed entries are ones for which the recording does
+not decide; they are not graded, whatever you enter for them, but they must be
+present with one of the allowed values.

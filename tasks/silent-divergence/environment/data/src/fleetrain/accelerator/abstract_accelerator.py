@@ -1,8 +1,3 @@
-
-
-
-
-
 import abc
 from abc import ABC
 
@@ -29,7 +24,7 @@ class FleetrainAccelerator(ABC):
     def handles_memory_backpressure(self):
         ...
 
-    # Device APIs
+
     @abc.abstractmethod
     def device_name(self, device_index):
         ...
@@ -58,7 +53,7 @@ class FleetrainAccelerator(ABC):
     def synchronize(self, device_index=None):
         ...
 
-    # RNG APIs
+
     @abc.abstractmethod
     def random(self):
         ...
@@ -87,7 +82,7 @@ class FleetrainAccelerator(ABC):
     def default_generator(self, device_index):
         ...
 
-    # Streams/Events
+
     @property
     @abc.abstractmethod
     def Stream(self):
@@ -110,7 +105,7 @@ class FleetrainAccelerator(ABC):
     def Event(self):
         ...
 
-    # Memory management
+
     @abc.abstractmethod
     def empty_cache(self):
         ...
@@ -163,7 +158,7 @@ class FleetrainAccelerator(ABC):
     def available_memory(self, device_index=None):
         ...
 
-    # Data types
+
     @abc.abstractmethod
     def is_bf16_supported(self):
         ...
@@ -176,7 +171,7 @@ class FleetrainAccelerator(ABC):
     def supported_dtypes(self):
         ...
 
-    # Misc
+
     @abc.abstractmethod
     def amp(self):
         ...
@@ -205,7 +200,7 @@ class FleetrainAccelerator(ABC):
     def is_triton_supported(self):
         ...
 
-    # Graph operations
+
     @abc.abstractmethod
     def create_graph(self):
         ...
@@ -218,7 +213,7 @@ class FleetrainAccelerator(ABC):
     def replay_graph(self, graph):
         ...
 
-    # Tensor operations
+
     @property
     @abc.abstractmethod
     def BFloat16Tensor(self):
@@ -270,12 +265,12 @@ class FleetrainAccelerator(ABC):
     def op_builder_dir(self):
         ...
 
-    # create an instance of op builder, specified by class_name
+
     @abc.abstractmethod
     def create_op_builder(self, class_name):
         ...
 
-    # return an op builder class, specified by class_name
+
     @abc.abstractmethod
     def get_op_builder(self, class_name):
         ...

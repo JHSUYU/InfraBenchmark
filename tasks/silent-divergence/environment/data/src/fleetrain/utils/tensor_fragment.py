@@ -1,8 +1,3 @@
-
-
-
-
-
 import torch
 from dataclasses import dataclass
 from fleetrain import comm as dist
@@ -121,159 +116,111 @@ def get_full_hp_grad(self):
 
 
 def safe_get_full_fp32_param(param):
-    """Assemble and return the fp32 parameter of a low-precision (e.g., fp16) parameter.
 
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-    """
-    # Shard stage 3 param
+
     if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_full_hp_param(param)
+        return param._od_optimizer.get_full_hp_param(param)
 
-    # Shard stage 1, 2, and bf16_optimizer params
+
     if hasattr(param, '_hp_mapping'):
         return param.get_full_hp_param()
     return None
 
 
 def safe_set_full_fp32_param(param, value):
-    """Update the partitioned fp32 parameter of a low-precision (e.g., fp16) parameter.
 
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            value (``torch.Tensor``): New value
-    """
-    # Shard stage 3 param
+
     if hasattr(param, 'ft_id'):
-        param._z3_optimizer.set_full_hp_param(value, param)
+        param._od_optimizer.set_full_hp_param(value, param)
 
-    # Shard stage 1, 2, and bf16_optimizer params
+
     if hasattr(param, '_hp_mapping'):
         param.set_full_hp_param(value)
 
 
 def safe_get_full_optimizer_state(param, optim_state_key):
-    """Assemble and return the fp32 optimizer state of a low-precision (e.g., fp16) parameter.
 
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            optim_state_key (``string``): Key value of optimizer state (e.g., `exp_avg` in Adam optimizer)
-    """
-    # Shard stage 3 param
+
     if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_full_hp_param(param, optim_state_key)
+        return param._od_optimizer.get_full_hp_param(param, optim_state_key)
 
-    # Shard stage 1, 2, and bf16_optimizer params
+
     if hasattr(param, '_hp_mapping'):
         return param.get_full_hp_param(optim_state_key)
     return None
 
 
 def safe_set_full_optimizer_state(param, value, optim_state_key):
-    """Update the partitioned fp32 optimizer state of a low-precision (e.g., fp16) parameter.
 
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            value (``torch.Tensor``): New value
-            optim_state_key (``string``): Key value of optimizer state (e.g., `exp_avg` in Adam optimizer)
-    """
-    # Shard stage 3 param
+
     if hasattr(param, 'ft_id'):
-        param._z3_optimizer.set_full_hp_param(value, param, optim_state_key)
+        param._od_optimizer.set_full_hp_param(value, param, optim_state_key)
 
-    # Shard stage 1, 2, and bf16_optimizer params
+
     if hasattr(param, '_hp_mapping'):
         param.set_full_hp_param(value, optim_state_key)
 
 
-# TODO: Figure out the correct return dtype
 def safe_get_full_grad(param):
-    """Assemble and return the fp32 gradient of a low-precision (e.g., fp16) parameter.
 
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-    """
+
     if param.grad is not None:
         return param.grad
 
-    # Shard stage 3 param
-    if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_fp32_grad_for_param(param)
 
-    # Shard stage 1, 2, and bf16_optimizer params
+    if hasattr(param, 'ft_id'):
+        return param._od_optimizer.get_fp32_grad_for_param(param)
+
+
     if hasattr(param, '_hp_mapping'):
         return param.get_full_hp_grad()
 
     return None
 
 
-### Local API  START ###
 def safe_get_local_grad(param):
-    """Get the fp32 gradient of a partitioned parameter.
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-    """
+
+
     if param.grad is not None:
         return param.grad
 
-    # Shard stage 3 param
+
     if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_local_fp32_grad_for_param(param)
+        return param._od_optimizer.get_local_fp32_grad_for_param(param)
 
     return None
 
 
 def safe_get_local_fp32_param(param):
-    """Get the fp32 partitioned parameter.
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-    """
-    # Shard stage 3 param
+
+
     if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_local_fp32_param(param)
+        return param._od_optimizer.get_local_fp32_param(param)
 
     return None
 
 
 def safe_get_local_optimizer_state(param, optim_state_key):
-    """Get the fp32 optimizer state of a partitioned parameter.
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            optim_state_key (``string``): Key value of optimizer state (e.g., `exp_avg` in Adam optimizer)
-    """
-    # Shard stage 3 param
+
+
     if hasattr(param, 'ft_id'):
-        return param._z3_optimizer.get_local_fp32_param(param, optim_state_key)
+        return param._od_optimizer.get_local_fp32_param(param, optim_state_key)
 
     return None
 
 
 def safe_set_local_optimizer_state(param, value, optim_state_key):
-    """Update the fp32 optimizer state of a partitioned parameter.
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            value (``torch.Tensor``): New value
-            optim_state_key (``string``): Key value of optimizer state (e.g., `exp_avg` in Adam optimizer)
-    """
-    # Shard stage 3 param
+
+
     if hasattr(param, 'ft_id'):
-        param._z3_optimizer.set_local_hp_param(value, param, optim_state_key)
+        param._od_optimizer.set_local_hp_param(value, param, optim_state_key)
 
 
 def safe_set_local_fp32_param(param, value):
-    """Update the partitioned fp32 parameter.
-        Args:
-            param (``torch.nn.Parameter``): A model parameter
-            value (``torch.Tensor``): New value
-    """
-    # Shard stage 3 param
+
+
     if hasattr(param, 'ft_id'):
-        param._z3_optimizer.set_local_hp_param(value, param)
-
-
-### Local API  END ###
-
-# TODO: Implement API for setting Shard partitioned gradients
+        param._od_optimizer.set_local_hp_param(value, param)
 
 
 def get_hp_fragment_mapping(lp_param, lp_start, flat_hp_partition, gradient_dict, host_grad_views, use_offload,

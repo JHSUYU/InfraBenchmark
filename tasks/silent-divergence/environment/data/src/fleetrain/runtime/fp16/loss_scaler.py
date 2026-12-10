@@ -1,26 +1,3 @@
-
-
-
-
-"""
-
-
-
-
-
-
-
-
-
-
-
-
-
-Taken and modified for Fleetrain from:
-
-Commit: 93ab4bea59dc5cbf97c079d313741866af4deac9
-"""
-
 import torch
 from fleetrain import comm as dist
 from fleetrain.utils import logger
@@ -32,7 +9,6 @@ CONSECUTIVE_HYSTERESIS = 'consecutive_hysteresis'
 MIN_LOSS_SCALE = 'min_scale'
 
 
-# item() is a recent addition, so this helps with backward compatibility.
 def to_python_float(t):
     if hasattr(t, 'item'):
         return t.item()
@@ -40,9 +16,7 @@ def to_python_float(t):
 
 
 class LossScalerBase:
-    """LossScalarBase
-    Base class for a loss scaler
-    """
+
 
     def __init__(self, cur_scale):
         self.cur_scale = cur_scale
@@ -61,59 +35,25 @@ class LossScalerBase:
     def backward(self, loss, retain_graph=False):
         scaled_loss = loss * self.loss_scale
         scaled_loss.backward(retain_graph=retain_graph)
-        # print(f'LossScalerBackward: {scaled_loss=}')
 
 
 class LossScaler(LossScalerBase):
-    """
-    Class that manages a static loss scale.  This class is intended to interact with
-    :class:`FP16_Optimizer`, and should not be directly manipulated by the user.
 
-    Use of :class:`LossScaler` is enabled via the ``static_loss_scale`` argument to
-    :class:`FP16_Optimizer`'s constructor.
-
-    Args:
-        scale (float, optional, default=1.0):  The loss scale.
-    """
 
     def __init__(self, scale=1):
         super(LossScaler, self).__init__(scale)
 
-    # `params` is a list / generator of torch.Variable
+
     def has_overflow(self, params):
         return False
 
-    # `x` is a torch.Tensor
+
     def _has_inf_or_nan(x):
         return False
 
 
 class DynamicLossScaler(LossScalerBase):
-    """
-    Class that manages dynamic loss scaling.  It is recommended to use :class:`DynamicLossScaler`
-    indirectly, by supplying ``dynamic_loss_scale=True`` to the constructor of
-    :class:`FP16_Optimizer`.  However, it's important to understand how :class:`DynamicLossScaler`
-    operates, because the default options can be changed using the
-    the ``dynamic_loss_args`` argument to :class:`FP16_Optimizer`'s constructor.
 
-    Loss scaling is designed to combat the problem of underflowing gradients encountered at long
-    times when training fp16 networks.  Dynamic loss scaling begins by attempting a very high loss
-    scale.  Ironically, this may result in OVERflowing gradients.  If overflowing gradients are
-    encountered, :class:`DynamicLossScaler` informs :class:`FP16_Optimizer` that an overflow has
-    occurred.
-    :class:`FP16_Optimizer` then skips the update step for this particular iteration/minibatch,
-    and :class:`DynamicLossScaler` adjusts the loss scale to a lower value.
-    If a certain number of iterations occur without overflowing gradients detected,
-    :class:`DynamicLossScaler` increases the loss scale once more.
-    In this way :class:`DynamicLossScaler` attempts to "ride the edge" of
-    always using the highest loss scale possible without incurring overflow.
-
-    Args:
-        init_scale (float, optional, default=2**32):  Initial loss scale attempted by :class:`DynamicLossScaler.`
-        scale_factor (float, optional, default=2.0):  Factor used when adjusting the loss scale. If an overflow is encountered, the loss scale is readjusted to loss scale/``scale_factor``.  If ``scale_window`` consecutive iterations take place without an overflow, the loss scale is readjusted to loss_scale*``scale_factor``.
-        scale_window (int, optional, default=1000):  Number of consecutive iterations without an overflow to wait before increasing the loss scale.
-        consecutive_hysteresis (bool, optional, default=False): Whether to refill hysteresis if we reach an iteration that doesn't overflow
-    """
 
     def __init__(self,
                  init_scale=2**32,
@@ -137,7 +77,7 @@ class DynamicLossScaler(LossScalerBase):
         self.dynamic = True
         self.dtype = dtype
 
-    # `params` is a list / generator of torch.Variable
+
     def has_overflow_serial(self, params):
         for p in params:
             if p.grad is not None and self._has_inf_or_nan(p.grad.data):
@@ -145,19 +85,17 @@ class DynamicLossScaler(LossScalerBase):
 
         return False
 
-    # `x` is a torch.Tensor
+
     def _has_inf_or_nan(x):
         try:
-            # if x is half, the .float() incurs an additional deep copy, but it's necessary if
-            # Pytorch's .sum() creates a one-element tensor of the same type as x
-            # (which is true for some recent version of pytorch).
+
+
             cpu_sum = float(x.float().sum())
-            # More efficient version that can be used if .sum() returns a Python scalar
-            # cpu_sum = float(x.sum())
+
+
         except RuntimeError as instance:
-            # We want to check if inst is actually an overflow exception.
-            # RuntimeError could come from a different error.
-            # If so, we still want the exception to propagate.
+
+
             if "value cannot be converted" not in instance.args[0]:
                 raise
             return True
@@ -166,10 +104,10 @@ class DynamicLossScaler(LossScalerBase):
                 return True
             return False
 
-    # `overflow` is boolean indicating whether the gradient overflowed
+
     def update_scale(self, overflow):
         if overflow:
-            # self.cur_scale /= self.scale_factor
+
             if self.delayed_shift == 1 or self.cur_hysteresis == 1:
                 if (self.cur_scale == self.min_scale) and self.raise_error_at_min_scale:
                     raise Exception(
@@ -203,8 +141,6 @@ class DynamicLossScaler(LossScalerBase):
         self.cur_iter += 1
 
 
-# Although loss scaling is only defined for fp16, yet for backwards compatibility
-# we still create a scaler for other dtypes (fp32, bf16) which does not perform any scaling.
 def CreateLossScaler(dtype, static_loss_scale, dynamic_scaling, dynamic_loss_args):
     if dtype == torch.half and dynamic_scaling:
         if dynamic_loss_args is None:
@@ -215,9 +151,6 @@ def CreateLossScaler(dtype, static_loss_scale, dynamic_scaling, dynamic_loss_arg
     return LossScaler(scale=loss_scale_value)
 
 
-##############################################################
-# Example usage below here -- assuming it's in a separate file
-##############################################################
 """
 TO-DO separate out into an example.
 if __name__ == "__main__":

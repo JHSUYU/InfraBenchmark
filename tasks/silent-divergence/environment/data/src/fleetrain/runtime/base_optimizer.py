@@ -1,8 +1,3 @@
-
-
-
-
-
 import os
 import torch
 
@@ -36,14 +31,14 @@ class ShardOptimizer(FleetrainOptimizer):
 
         for i, (param_group,
                 loaded_param_group) in enumerate(zip(self.optimizer.param_groups, optim_sd['param_groups'])):
-            # We have an assumption that all params in the same param_group have the same keys
+
             opt_keys = set()
             steps = []
 
             lp_groups = getattr(self, lp_groups_name)
             for lp in lp_groups[i]:
                 if lp._hp_mapping is not None:
-                    #print(f"Loading {self.param_names[lp]} {tp_rank=} {tp_world_size=}")
+
                     step = lp.load_hp_checkpoint_state(os.path.join(checkpoint_dir, self.param_names[lp]), tp_rank,
                                                        tp_world_size)
                     for key in lp._hp_mapping.get_optim_state_keys():

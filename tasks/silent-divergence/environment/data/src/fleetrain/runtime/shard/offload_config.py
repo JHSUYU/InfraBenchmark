@@ -1,8 +1,3 @@
-
-
-
-
-
 from enum import Enum
 from pathlib import Path
 from fleetrain.pydantic_v1 import Field, validator
@@ -10,14 +5,14 @@ from fleetrain.runtime.config_utils import FleetrainConfigModel, pp_int
 
 
 class OffloadDeviceEnum(str, Enum):
-    """ Enum for valid offload devices """
+
     none = "none"
     cpu = "cpu"
     nvme = "nvme"
 
 
 class FleetrainShardOffloadParamConfig(FleetrainConfigModel):
-    """ Set options for parameter offload. Valid only with stage 3. """
+
 
     device: OffloadDeviceEnum = "none"
     """
@@ -48,7 +43,7 @@ class FleetrainShardOffloadParamConfig(FleetrainConfigModel):
 
 
 class FleetrainShardOffloadOptimizerConfig(FleetrainConfigModel):
-    """ Set options for optimizer offload. Valid with stage 1, 2, and 3. """
+
 
     device: OffloadDeviceEnum = "none"
     """
@@ -76,7 +71,7 @@ class FleetrainShardOffloadOptimizerConfig(FleetrainConfigModel):
     pipeline_read: bool = False
     """
     For tile-based optimizer step processing, overlap read of next tile with
-    computation of current tile. Used in Shard-Infinity.
+    computation of current tile. Used in disk mode.
     """
 
     pipeline_write: bool = False
