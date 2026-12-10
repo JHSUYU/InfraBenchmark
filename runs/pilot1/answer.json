@@ -1,0 +1,7 @@
+{
+  "source_file": "deepspeed/runtime/zero/stage_1_and_2.py",
+  "function": "reduce_independent_p_g_buckets_and_remove_grads",
+  "buffer": "ipg_buffer",
+  "trace_pair": {"rank": 1, "first_seq": 102, "second_seq": 123},
+  "explanation": "With overlap_comm + contiguous_gradients, ZeRO 1/2 uses two gradient buckets ipg_buffer[0]/[1]. After reduce_ipg_grads() puts the bucket's div_/all_reduce/copy_grads_in_partition on reduction_stream, reduce_independent_p_g_buckets_and_remove_grads only flips ipg_index (1 - ipg_index) and right away copies the next gradients into ipg_buffer[ipg_index] on the compute stream. The compute stream never waits for reduction_stream (there is reduction_stream.wait_stream(current) in average_tensor, but nothing the other way round), and the multi-rank allreduce path does not synchronize. So bucket k+2 can overwrite the buffer that bucket k's reduction has not read yet. On rank 1, step 0: seq 102 is the all_reduce of bucket 1 (block 10 grads, ipg_buffer[1]). It was issued at 228417.8 but only ran on the GPU at 686792.8-717401.8 because it waited for slower peers. seq 123 is the aten::copy_ (Memcpy DtoD) of bucket 3 (block 8 bias grad) into ipg_buffer[1] at offset 0. It was issued later (244259.8) but ran first, at 244280.8-244283.8, with no event_wait on stream 7 in between. So the all_reduce (and the div_ seq 99 before it) summed rank 1's block-8 gradient instead of its block-10 gradient. Because the corruption depends on timing, results change from run to run."
+}

@@ -144,3 +144,36 @@
     python taskgen/build_task.py                      # 生成 tasks/deepspeed-silent-divergence
     python taskgen/test_grader.py                     # 测评分器
     python tracer/test_check.py                       # 检查器单元测试（手写小例子，非 GPU trace）
+
+## 试做（pilot）：让一个 agent 实际做一次题（2026-12-10）
+
+用户同意后做的，一共启动了两次子 agent：
+
+1. 第一次用 Fable 5.2：一启动就被系统安全检查拦下（`reasoning_extraction`），
+   没有开始做题，没有答案。我判断原因是我在指令末尾要求它"按时间顺序讲怎么想的"。
+   这是我指令的问题，不是题目的问题。
+2. 第二次按用户指示用 Claude Opus 5.5，去掉了"讲推理过程"的要求，其余不变。
+   - 结果：评分器接受（4 项全对）。答案在 `runs/pilot1/answer.json`，
+     评分输出在 `runs/pilot1/grade_output.json`。
+   - 用时约 3 分 44 秒，约 11.3 万 token，28 次工具调用。
+   - 它选的是 rank 1 第 0 步的 (102, 123)：all_reduce 与后来的 copy_。
+   - 它自己列了 570 个"后写的先执行完"的候选对：467 个在标准答案里，
+     103 个不在。我逐类核对了这 103 个，标准答案是对的：
+     28 个的第一个操作是 `aten::empty`（写的是 `grads_in_partition`，不是 ipg_buffer）；
+     75 个是 reduction stream 上的 `copy_` 与后来的写入，同一块 buffer 但字节范围不重叠
+     （一个读 bias 那 2048 字节，另一个写 weight 那段）。
+   - 隔离只靠指令。我事后扫了它全部 28 次工具调用的参数：没有沙箱目录以外的路径，
+     没有联网命令。这只是字符串检查，不是硬隔离。
+   - 它自述：原因是从给的文件推出来的；另外"模糊记得上游后来在这里加过等待"，
+     说没有用它。这一点无法核实。
+
+只有 1 次、1 个模型，不能当成通过率。
+
+根据它的反馈改了 trace README 两处（只是把话说清楚，标准答案没变，
+评分器测试重跑仍是 6 接受 / 21 拒绝全部判对）：
+- 说明 `sync_*` 记录的 `t_us` 是主机发起调用的时刻。
+- 说明 PyTorch 给通信用的那条 stream 在 trace 里，NCCL 库内部自己建的不在。
+
+没有改的：源码里那句真实的上游注释
+"Use double buffers to avoid data access conflict when overlap_comm is enabled"
+（它说这句直接指向问题所在）。源码按原样提供，不改。

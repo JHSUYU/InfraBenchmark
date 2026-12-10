@@ -37,6 +37,9 @@ every stream had finished (`cudaDeviceSynchronize`).
 `sync_event` — `{event, t_us}`. The host blocked until the event had completed
 (`cudaEventSynchronize`).
 
+For the three `sync_*` records `t_us` is the time at which the host made the
+call. The host stayed blocked from then until the condition was met.
+
 `step_begin` — `{step, t_us}`. Marker written by the training loop at the start
 of each training step.
 
@@ -44,7 +47,10 @@ of each training step.
 
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.
-- The internal streams and events of the communication library itself.
+- Streams and events that the communication library creates internally.
+  (PyTorch issues every collective call on a dedicated CUDA stream of its own.
+  That stream, the `nccl::*` ops on it and the events PyTorch records and waits
+  on around them *are* in the trace.)
 
 The recorder slows the host side of the program down. It adds no waits or
 synchronisation of its own.
