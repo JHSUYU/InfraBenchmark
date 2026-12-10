@@ -1,3 +1,0 @@
-src/deepspeed/ contains Python source files of the DeepSpeed library
-(https://github.com/deepspeedai/DeepSpeed), distributed under the Apache License 2.0.
-The files are unmodified. Non-Python files and one generated build-info file are not included.

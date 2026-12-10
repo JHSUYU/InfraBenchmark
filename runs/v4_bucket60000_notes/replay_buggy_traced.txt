@@ -1,0 +1,2 @@
+totals per rank: {"0": {"intact": 257, "unknown": 56, "corrupted": 111}, "1": {"intact": 273, "corrupted": 111, "unknown": 40}, "2": {"intact": 159, "corrupted": 181, "unknown": 84}, "3": {"intact": 326, "corrupted": 64, "unknown": 34}}
+pairs treated as simultaneous: 186 | foreign writers: {'aten::mm': 43, 'aten::_scaled_dot_product_efficient_attention_backward': 21, 'aten::select_backward': 17, 'aten::clone': 41, 'aten::add': 8, 'aten::embedding_dense_backward': 3}

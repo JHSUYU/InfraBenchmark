@@ -1,15 +1,15 @@
 schema_version = "1.4"
 
 [task]
-name = "infrabench/deepspeed-silent-divergence"
-version = "3.0.0"
+name = "infrabench/silent-divergence"
+version = "4.0.0"
 authors = []
 keywords = ["debugging", "distributed-training", "gpu", "trace-analysis"]
 
 [metadata]
 difficulty = "hard"
 category = "debugging"
-tags = ["ml-systems", "deepspeed", "cuda", "silent-failure"]
+tags = ["ml-systems", "cuda", "silent-failure"]
 
 [verifier]
 timeout_sec = 120.0

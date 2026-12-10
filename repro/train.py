@@ -1,4 +1,4 @@
-"""Train a small residual MLP with DeepSpeed ZeRO stage 1 on several GPUs.
+"""Train a small Transformer language model with DeepSpeed ZeRO stage 1 on several GPUs.
 
 Launched with torchrun (one process per GPU). Rank 0 writes a text log and a
 file with the final weights so that separate runs can be compared bit by bit.
@@ -15,7 +15,7 @@ import torch
 import deepspeed
 from deepspeed import comm as dist
 
-from model import MixedMLP
+from model import TinyLM
 
 
 def tensor_digest(t):
@@ -28,7 +28,7 @@ def main():
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
-    ap.add_argument("--bucket", type=int, default=150000, help="reduce_bucket_size (elements)")
+    ap.add_argument("--bucket", type=int, default=66000, help="reduce_bucket_size (elements)")
     ap.add_argument("--out", required=True, help="output directory for this run")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
@@ -56,8 +56,7 @@ def main():
     torch.cuda.set_device(device)
 
     # Same initial weights on every rank; different data on every rank.
-    model = MixedMLP()
-    in_dim, out_dim = model.in_proj.in_features, model.head.out_features
+    model = TinyLM()
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
     # >>> recorder
     if recorder is not None:
@@ -101,11 +100,14 @@ def main():
     }
     engine, _, _, _ = deepspeed.initialize(model=model, optimizer=optimizer, config=ds_config)
 
+    # Synthetic sequences: every token is a fixed permutation of the previous one; the first token is random.
     g = torch.Generator().manual_seed(1000 + rank)
-    teacher = torch.randn(in_dim, out_dim, generator=torch.Generator().manual_seed(7)) / in_dim**0.5
-    xs = torch.randn(args.steps, args.batch, in_dim, generator=g)
-    ys = torch.sin(xs @ teacher) * (1.0 + 0.25 * rank)
-    xs, ys = xs.to(device), ys.to(device)
+    perm = torch.randperm(model.vocab, generator=torch.Generator().manual_seed(7))
+    seq = torch.empty(args.steps, args.batch, model.context + 1, dtype=torch.long)
+    seq[:, :, 0] = torch.randint(model.vocab, (args.steps, args.batch), generator=g)
+    for t in range(model.context):
+        seq[:, :, t + 1] = perm[seq[:, :, t]]
+    xs, ys = seq[:, :, :-1].to(device), seq[:, :, 1:].to(device)
 
     log = None
     if rank == 0:
@@ -117,7 +119,7 @@ def main():
             log.write(line + "\n")
             log.flush()
 
-        emit(f"config: world_size={world} model=MixedMLP parameters={sum(p.numel() for p in model.parameters())} "
+        emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} zero_stage=1 overlap_comm={bool(args.overlap)} "
              f"contiguous_gradients=True reduce_bucket_size={args.bucket}")
 
@@ -152,13 +154,18 @@ def main():
         # <<< recorder
         engine.step()
         if rank == 0:
-            norms = " ".join(f"{p.detach().double().norm().item():.6f}" for p in model.parameters() if p.dim() == 2)
-            emit(f"step {step:03d} | loss {loss.item():.9f} | norm_of_each_weight_matrix {norms}")
+            norm = sum(p.detach().double().pow(2).sum().item() for p in model.parameters())**0.5
+            emit(f"step {step:03d} | loss {loss.item():.9f} | weight_norm {norm:.9f}")
 
     # >>> recorder
     if recorder is not None:
         recorder.stop()
         recorder.save(os.path.join(args.out, "trace"))
+    if recorder is not None and rank == 0:
+        # which modules of the library were actually loaded (used to decide which source files the task ships)
+        import json
+        with open(os.path.join(args.out, "loaded_modules.json"), "w") as f:
+            json.dump(sorted(m for m in sys.modules if m == "deepspeed" or m.startswith("deepspeed.")), f)
     if vstore is not None:
         os.makedirs(os.path.join(args.out, "validate"), exist_ok=True)
         torch.save({"local": vstore["local"], "averaged": vstore["averaged"]},
@@ -168,7 +175,7 @@ def main():
     if rank == 0:
         state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
         torch.save(state, os.path.join(args.out, "final_weights.pt"))
-        for name, p in model.named_parameters():
+        for name, p in sorted(model.named_parameters()):
             emit(f"final {name} sha {tensor_digest(p)}")
         log.close()
 

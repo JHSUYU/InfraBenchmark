@@ -42,13 +42,15 @@ every stream had finished (`cudaDeviceSynchronize`).
 For the three `sync_*` records `t_us` is the time at which the host made the
 call. The host stayed blocked from then until the condition was met.
 
-`step_begin` — `{step, t_us}`. Marker written by the training loop at the start
-of each training step.
-
 ## What is not in the trace
 
-- Everything recorded before the `step_begin` of training step @FIRST@. The
-  files start with that record; `seq` and all times count from there.
+- The first part of the recording. Each file has been cut off at a point in
+  the middle of the run - not at the boundary of a training step, and not at
+  the same point of the program for every rank. `seq` and all times count from the first
+  record of the file. Records can refer to events (`event_wait`, `sync_event`)
+  that were recorded before the file starts. The files continue to the end of
+  the program.
+- Any marker of where a training step begins or ends.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.
 - Streams and events that the communication library creates internally.

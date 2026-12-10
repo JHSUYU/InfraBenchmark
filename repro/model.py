@@ -1,36 +1,44 @@
-"""Residual MLP with blocks of different widths.
+"""A small causal Transformer language model.
 
-    x -> in_proj -> [ h + gamma_k * fc2_k(tanh(fc1_k(h))) ]  for k = 0..5 -> head
+    tokens -> token embedding + position embedding
+           -> 4 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
+           -> ln_f -> logits = h @ token_embedding^T + out_bias
 
-Every block has its own hidden width, so the parameter tensors have very
-different sizes (from 48 to 286720 elements). gamma_k is a learnable per-channel
-scale of the residual branch.
+The output projection shares its weight with the token embedding.
 """
 import torch
 import torch.nn as nn
-
-HIDDEN = (128, 640, 256, 896, 192, 448)
+import torch.nn.functional as F
 
 
 class Block(nn.Module):
 
-    def __init__(self, dim, hidden):
+    def __init__(self, dim, heads):
         super().__init__()
-        self.fc1 = nn.Linear(dim, hidden)
-        self.fc2 = nn.Linear(hidden, dim)
-        self.gamma = nn.Parameter(torch.empty(dim))
+        self.ln1 = nn.LayerNorm(dim)
+        self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
+        self.ln2 = nn.LayerNorm(dim)
+        self.fc1 = nn.Linear(dim, 4 * dim)
+        self.fc2 = nn.Linear(4 * dim, dim)
 
-    def forward(self, h):
-        return h + self.gamma * self.fc2(torch.tanh(self.fc1(h)))
+    def forward(self, h, mask):
+        x = self.ln1(h)
+        h = h + self.attn(x, x, x, attn_mask=mask, need_weights=False)[0]
+        return h + self.fc2(F.gelu(self.fc1(self.ln2(h))))
 
 
-class MixedMLP(nn.Module):
+class TinyLM(nn.Module):
 
-    def __init__(self, in_dim=160, dim=320, out_dim=48, hidden=HIDDEN):
+    def __init__(self, vocab=1024, dim=128, heads=4, layers=4, context=32):
         super().__init__()
-        self.in_proj = nn.Linear(in_dim, dim)
-        self.blocks = nn.ModuleList([Block(dim, h) for h in hidden])
-        self.head = nn.Linear(dim, out_dim)
+        self.vocab, self.context = vocab, context
+        self.tok = nn.Embedding(vocab, dim)
+        self.pos = nn.Parameter(torch.empty(context, dim))
+        self.blocks = nn.ModuleList([Block(dim, heads) for _ in range(layers)])
+        self.ln_f = nn.LayerNorm(dim)
+        self.out_bias = nn.Parameter(torch.empty(vocab))
+        self.register_buffer("mask", torch.triu(torch.ones(context, context, dtype=torch.bool), diagonal=1),
+                             persistent=False)
         self.reset_parameters()
 
     def reset_parameters(self):
@@ -38,15 +46,17 @@ class MixedMLP(nn.Module):
         g = torch.Generator().manual_seed(1234)
         with torch.no_grad():
             for name, p in self.named_parameters():
-                if name.endswith("gamma"):
-                    p.fill_(0.5)
+                if ".ln" in name or name.startswith("ln_f"):
+                    p.fill_(1.0 if name.endswith("weight") else 0.0)
                 elif p.dim() == 2:
-                    p.copy_(torch.randn(p.shape, generator=g) / p.shape[1]**0.5)
+                    p.copy_(0.05 * torch.randn(p.shape, generator=g))
                 else:
-                    p.copy_(0.1 * torch.randn(p.shape, generator=g))
+                    p.copy_(0.02 * torch.randn(p.shape, generator=g))
 
-    def forward(self, x, y):
-        h = self.in_proj(x)
+    def forward(self, tokens, targets):
+        n = tokens.shape[1]
+        h = self.tok(tokens) + self.pos[:n]
         for blk in self.blocks:
-            h = blk(h)
-        return torch.nn.functional.mse_loss(self.head(h), y)
+            h = blk(h, self.mask[:n, :n])
+        logits = F.linear(self.ln_f(h), self.tok.weight, self.out_bias)
+        return F.cross_entropy(logits.reshape(-1, self.vocab), targets.reshape(-1))

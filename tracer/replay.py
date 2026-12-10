@@ -316,6 +316,7 @@ def replay_step(ops, unordered, gap_us):
         finish_write(seq)
 
     return {"params": params, "home": home, "stored": stored, "reductions": reductions, "state": state,
+            "own_memory": sorted(set(home) - filled),  # parameters reduced in their own gradient memory
             "foreign_writers": dict(foreign), "simultaneous_pairs": n_simultaneous}
 
 
@@ -363,6 +364,78 @@ def classify(rep):
     return out
 
 
+def partition_slices(order_sizes, world):
+    """Which elements of which parameter each rank owns (and applies to the weights).
+
+    order_sizes: [(name, number of elements)] in model.parameters() order. The optimizer cuts the flat
+    list (padded to a multiple of 2 * world) into `world` equal partitions.
+    -> {rank: {name: (first element, number of elements)}}"""
+    total = sum(n for _, n in order_sizes)
+    total += (-total) % (2 * world)
+    psize = total // world
+    out = {r: {} for r in range(world)}
+    cur = 0
+    for name, n in order_sizes:
+        for r in range(world):
+            lo, hi = max(cur, r * psize), min(cur + n, (r + 1) * psize)
+            if lo < hi:
+                out[r][name] = (lo - cur, hi - lo)
+        cur += n
+    return out
+
+
+def applied(reps, slices):
+    """The averaged gradient that is finally applied to the weights, per parameter, for ONE step.
+
+    reps: {rank: replay of that step}; slices: partition_slices(). Every rank keeps, for the elements it
+    owns, what it copied out of the bucket after the all_reduce. An element is
+        correct   it holds the result of the all_reduce to which EVERY rank contributed its own gradient
+                  of exactly this element, divided exactly once
+        unknown   not provably wrong, but something about it is unknown
+        wrong     anything else
+    -> {parameter: {"state": correct|wrong|unknown, "elements", "correct", "wrong", "unknown"}}"""
+    ranks = sorted(reps)
+    n_red = len(reps[ranks[0]]["reductions"])
+    assert all(len(reps[q]["reductions"]) == n_red for q in ranks), "ranks disagree on the number of all_reduce calls"
+    out = {}
+    for r in ranks:
+        rep_r = reps[r]
+        for name, (first, n) in slices[r].items():
+            b, lo, hi = rep_r["stored"][name]
+            assert first + n <= hi - lo, (name, first, n, hi - lo)
+            lab = rep_r["state"][b].cut(lo + first, lo + first + n)
+            elem = first + np.arange(n)  # index inside the parameter
+            is_res = (lab.kind == RESULT) & (lab.sc == 0)
+            ok = np.zeros(n, bool)
+            unk = lab.kind == UNKNOWN
+            for k in np.unique(lab.a[is_res]):
+                m = is_res & (lab.a == k)
+                idx = lab.off[m]
+                all_own = np.ones(len(idx), bool)
+                some_unknown = np.zeros(len(idx), bool)
+                some_wrong = np.zeros(len(idx), bool)
+                for q in ranks:
+                    c = reps[q]["reductions"][k]["contrib"]
+                    pid = reps[q]["params"].index(name) if name in reps[q]["params"] else -2
+                    own = (c.kind[idx] == GRAD) & (c.a[idx] == pid) & (c.off[idx] == elem[m]) & (c.sc[idx] == 1)
+                    u = c.kind[idx] == UNKNOWN
+                    all_own &= own
+                    some_unknown |= u
+                    some_wrong |= ~own & ~u
+                ok[m] = all_own
+                unk[m] = some_unknown & ~some_wrong
+            wrong = ~ok & ~unk
+            o = out.setdefault(name, {"elements": 0, "correct": 0, "wrong": 0, "unknown": 0})
+            o["elements"] += n
+            o["correct"] += int(ok.sum())
+            o["wrong"] += int(wrong.sum())
+            o["unknown"] += int(unk.sum())
+            o.setdefault("_masks", []).append((r, first, ok, wrong))
+    for name, o in out.items():
+        o["state"] = "wrong" if o["wrong"] else "unknown" if o["unknown"] else "correct"
+    return out
+
+
 def replay_rank(trace, gap_us=DEFAULT_GAP_US):
     """-> {step: replay dict}"""
     records = trace["records"]
@@ -405,6 +478,7 @@ def validate(per_rank, validate_dir, tol=1e-5):
     world = len(ranks)
     dumps = {r: torch.load(os.path.join(validate_dir, f"rank{r}.pt")) for r in ranks}
     tot = collections.Counter()
+    split = collections.Counter()  # the same counters for parameters that are reduced in their own memory
     worst = 0.0
     bad = []
     # Check of the reference data itself: the gradient of a weight matrix over a batch of B samples has
@@ -428,8 +502,38 @@ def validate(per_rank, validate_dir, tol=1e-5):
             assert len({len(v) for v in vals}) == 1
             results.append(sum(vals))
         states = {r: classify(reps[r]) for r in ranks}
+        # ---- the "applied" classification against the real numbers
+        slices = {r: {n: ((v[0], v[1].numel()) if isinstance(v, tuple) else (0, v.numel()))
+                      for n, v in dumps[r]["averaged"][step].items()} for r in ranks}
+        own_mem = set(reps[ranks[0]]["own_memory"])
+        for name, o in applied(reps, slices).items():
+            if name in own_mem:
+                tot_all, tot = tot, split
+            tot["applied_tensors"] += 1
+            tot["applied_" + o["state"]] += 1
+            differs_somewhere = False
+            for r, first, ok, wrong in o["_masks"]:
+                v = dumps[r]["averaged"][step][name]
+                actual = (v[1] if isinstance(v, tuple) else v).reshape(-1).double().numpy()
+                naive = (sum(local[q][name] for q in ranks) / world)[first:first + len(actual)]
+                scale = max(float(np.abs(actual).max()), 1e-30)
+                same = np.abs(naive - actual) / scale <= tol
+                tot["applied_elements"] += len(actual)
+                tot["applied_elements_called_correct"] += int(ok.sum())
+                tot["applied_elements_called_correct_and_equal_to_true_average"] += int((ok & same).sum())
+                tot["applied_elements_called_wrong"] += int(wrong.sum())
+                tot["applied_elements_called_wrong_and_different_from_true_average"] += int((wrong & ~same).sum())
+                differs_somewhere |= bool((~same).any())
+            if o["state"] == "correct":
+                tot["applied_correct_tensors_equal_to_true_average"] += not differs_somewhere
+            if o["state"] == "wrong":
+                tot["applied_wrong_tensors_different_from_true_average"] += differs_somewhere
+            if name in own_mem:
+                tot = tot_all
         for r in ranks:
             for name, actual in dumps[r]["averaged"][step].items():
+                if name in own_mem:
+                    tot_all, tot = tot, split
                 # (start of the slice inside the parameter, values); older dumps hold whole parameters
                 first, actual = actual if isinstance(actual, tuple) else (0, actual)
                 actual = actual.reshape(-1).double().numpy()
@@ -458,13 +562,19 @@ def validate(per_rank, validate_dir, tol=1e-5):
                 tot["tensors_fully_predicted_and_matching"] += bool(ok.all() and wrong == 0)
                 if err.size:
                     worst = max(worst, float(err[err <= tol].max()) if (err <= tol).any() else 0.0)
+                if name in own_mem:
+                    tot = tot_all
                 if wrong:
                     bad.append({"step": step, "rank": r, "tensor": name, "wrong_elements": wrong,
+                                "reduced_in_own_memory": name in own_mem,
                                 "max_rel_err": float(err.max()),
                                 "handed_over_states": {q: states[q].get(name, {}).get("state") for q in ranks}})
     return {"tolerance_rel": tol, "largest_rank_of_a_saved_local_weight_gradient": max_rank,
-            **{k: int(v) for k, v in tot.items()}, "largest_rel_err_among_matching": worst,
-            "tensors_with_wrong_elements": len(bad), "examples": bad[:10]}
+            "buffered_parameters": {k: int(v) for k, v in tot.items()},
+            "parameters_reduced_in_own_memory": {k: int(v) for k, v in split.items()},
+            "largest_rel_err_among_matching": worst,
+            "tensors_with_wrong_elements": len(bad),
+            "of_those_reduced_in_own_memory": sum(b["reduced_in_own_memory"] for b in bad), "examples": bad[:10]}
 
 
 # --------------------------------------------------------------------- cli
