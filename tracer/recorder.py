@@ -145,6 +145,9 @@ class Recorder(TorchDispatchMode):
         self._streams = _Serial()
         self._events = _Serial()
         self.buf_names = {}  # buffer serial -> DeepSpeed name (internal only)
+        # buffer serial -> [first address, end address]. Used only at save time to find buffers that occupy
+        # the same memory at different times; addresses themselves are never written out.
+        self._extent = {}
         self.param_names = {}  # id(parameter) -> name in the model (set by the training script; internal only)
 
     # ------------------------------------------------------------------ utils
@@ -174,9 +177,16 @@ class Recorder(TorchDispatchMode):
                 lo += span
             else:
                 hi += span
-        base = t.untyped_storage().data_ptr()
+        storage = t.untyped_storage()
+        base = storage.data_ptr()
+        end = base + storage.nbytes()
         with self._lock:
             buf = self._bufs.get(base)
+            e = self._extent.get(buf)
+            if e is None:
+                self._extent[buf] = [base, end]
+            elif end > e[1]:
+                e[1] = end
         return (buf, t.data_ptr() - base + lo * item, (hi - lo + 1) * item, bool(t.is_contiguous()))
 
     def _name_buffers(self, opt):
@@ -344,5 +354,17 @@ class Recorder(TorchDispatchMode):
             "gpu_name": torch.cuda.get_device_name(),
             "n_entries": len(self.entries),
         }
+        # The allocator hands freed memory out again. A later buffer can therefore occupy memory that an
+        # earlier, already freed buffer used - while GPU work on the earlier one may still be queued.
+        # Buffers whose memory overlaps are put into one "region"; each buffer gets its offset inside
+        # the region. Only these relative numbers are written.
+        buf_region, rid, r_start, r_end = {}, -1, None, None
+        for serial, (lo, hi) in sorted(self._extent.items(), key=lambda kv: kv[1][0]):
+            if r_end is None or lo >= r_end:
+                rid, r_start, r_end = rid + 1, lo, hi
+            else:
+                r_end = max(r_end, hi)
+            buf_region[serial] = [rid, lo - r_start]
         with open(base + ".recorder.json", "w") as f:
-            json.dump({"meta": meta, "buf_names": self.buf_names, "entries": self.entries}, f)
+            json.dump({"meta": meta, "buf_names": self.buf_names, "buf_region": buf_region,
+                       "entries": self.entries}, f)

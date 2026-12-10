@@ -6,16 +6,20 @@ The answer is accepted only if all four parts are right:
   source_file  the file with the faulty logic
   function     one of the functions where the fault can reasonably be located
   buffer       the attribute whose contents get corrupted
-  contributed  for the rank and step named in the task: what the rank handed
-               over for each parameter tensor. gold.json lists, per tensor,
-                   an integer   the block whose gradient it was
-                   "other"      definitely not a gradient of a single tensor
-                   null         the recording does not decide -> not graded
-               Every graded tensor must be exactly right. Every tensor must be
-               present with a valid value (integer block index, "other" or
-               "unknown").
+  handed_over  for the rank and step named in the task: for each parameter
+               tensor "intact", "corrupted" or "unknown". gold.json lists, per
+               tensor, the answers that are accepted:
+                   one value            the recording decides it -> graded
+                   "intact" + "unknown" a parameter that is larger than a bucket
+                                        and is reduced in its own memory. It was
+                                        intact in this run, but that cannot be
+                                        proven from what the agent is given
+                                        (it depends on whether freed memory was
+                                        reused), so "unknown" is accepted too.
+                   all three values     the recording does not decide -> not graded
+               Every tensor must be present with one of the three values.
 
-gold.json is produced by a program (tracer/contrib.py) from the internal
+gold.json is produced by a program (tracer/replay.py) from the internal
 (unstripped) recording of the same run; nothing in it is written by hand. The
 only hand-written part of the grading is the accepted source location, which
 is stated here.
@@ -45,6 +49,7 @@ ACCEPTED_FUNCTIONS = {
     "reduce_ipg_grads",
 }
 ACCEPTED_BUFFER = "ipg_buffer"
+VALUES = ("intact", "corrupted", "unknown")
 
 
 def norm_function(s):
@@ -63,55 +68,40 @@ def norm_file(s):
     return str(s).strip().strip("`").strip().replace("\\", "/")
 
 
-def to_int(x):
-    if isinstance(x, bool):
-        raise ValueError("bool")
-    if isinstance(x, int):
-        return x
-    if isinstance(x, str) and re.fullmatch(r"\s*-?\d+\s*", x):
-        return int(x)
-    raise ValueError(f"not an integer: {x!r}")
-
-
-def norm_value(v, n_blocks):
-    """-> int block index, "other" or "unknown"; ValueError if it is none of these."""
-    if isinstance(v, str) and v.strip().lower() in ("other", "unknown"):
+def norm_value(v):
+    if isinstance(v, str) and v.strip().lower() in VALUES:
         return v.strip().lower()
-    k = to_int(v)
-    if not 0 <= k < n_blocks:
-        raise ValueError(f"block index out of range: {k}")
-    return k
+    raise ValueError(f"not one of {VALUES}: {v!r}")
 
 
 def grade(answer, gold):
-    res = {"source_file": False, "function": False, "buffer": False, "contributed": False, "notes": []}
+    res = {"source_file": False, "function": False, "buffer": False, "handed_over": False, "notes": []}
     if not isinstance(answer, dict):
         res["notes"].append("answer is not a JSON object")
         return res
     res["source_file"] = norm_file(answer.get("source_file", "")).endswith(SOURCE_FILE_SUFFIX)
     res["function"] = norm_function(answer.get("function", "")) in ACCEPTED_FUNCTIONS
     res["buffer"] = norm_buffer(answer.get("buffer", "")) == ACCEPTED_BUFFER
-    table = answer.get("contributed")
+    table = answer.get("handed_over")
     if not isinstance(table, dict):
-        res["notes"].append("contributed is missing or not an object")
+        res["notes"].append("handed_over is missing or not an object")
         return res
-    expected = gold["expected"]
     graded = right = 0
-    for name, want in expected.items():
+    for name, accepted in gold["accepted"].items():
         if name not in table:
-            res["notes"].append(f"contributed has no entry for {name}")
+            res["notes"].append(f"handed_over has no entry for {name}")
             return res
         try:
-            got = norm_value(table[name], gold["n_blocks"])
+            got = norm_value(table[name])
         except Exception as e:
             res["notes"].append(f"invalid value for {name}: {e}")
             return res
-        if want is not None:
+        if len(accepted) < len(VALUES):
             graded += 1
-            right += got == want
+            right += got in accepted
     res["graded_entries"] = graded
     res["graded_entries_right"] = right
-    res["contributed"] = right == graded
+    res["handed_over"] = right == graded
     return res
 
 
@@ -123,7 +113,7 @@ def main():
         print(json.dumps({"accepted": False, "notes": [f"cannot read answer: {e}"]}))
         sys.exit(1)
     res = grade(answer, gold)
-    res["accepted"] = all(res[k] for k in ("source_file", "function", "buffer", "contributed"))
+    res["accepted"] = all(res[k] for k in ("source_file", "function", "buffer", "handed_over"))
     print(json.dumps(res, indent=1))
     sys.exit(0 if res["accepted"] else 1)
 

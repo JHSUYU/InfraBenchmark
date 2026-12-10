@@ -1,21 +1,24 @@
 """Test the grader with answers that must be accepted and answers that must be rejected.
 
-usage: test_grader.py [--task tasks/deepspeed-silent-divergence] [--run runs/v2]
+usage: test_grader.py [--task tasks/deepspeed-silent-divergence] [--run runs/v3]
 
-The answers are built from the gold file and from the internal trace of the
-real run (so that each one is wrong, or right, for a known reason) and then
-graded by running tests/grade.py exactly as the verifier does.
+The answers are built from the gold file, from the internal trace of the real
+run and from the reference solution run with deliberately wrong assumptions (so
+that each one is wrong, or right, for a known reason) and then graded by running
+tests/grade.py exactly as the verifier does.
 """
 import argparse
+import importlib.util
 import json
 import os
 import subprocess
 import sys
 import tempfile
 
+sys.dont_write_bytecode = True  # do not leave __pycache__ inside the task directory
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tracer"))
-from contrib import analyse, block_of  # noqa: E402
+from replay import classify as classify_replay, replay_rank  # noqa: E402
 
 GOOD_SRC = {"source_file": "deepspeed/runtime/zero/stage_1_and_2.py", "function": "average_tensor", "buffer": "ipg_buffer"}
 
@@ -23,25 +26,24 @@ GOOD_SRC = {"source_file": "deepspeed/runtime/zero/stage_1_and_2.py", "function"
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default=os.path.join(ROOT, "tasks", "deepspeed-silent-divergence"))
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v2"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v3"))
     args = ap.parse_args()
     gold = json.load(open(os.path.join(args.task, "tests", "gold.json")))
     grade_py = os.path.join(args.task, "tests", "grade.py")
-    exp = gold["expected"]
-    names = list(exp)
-    own = {n: block_of(n)[0] for n in names}
-    graded = [n for n in names if exp[n] is not None]
-    ungraded = [n for n in names if exp[n] is None]
-    assert graded and ungraded
+    acc = gold["accepted"]
+    names = list(acc)
+    q_rank, q_step = gold["rank"], gold["step"]
+    strict = [n for n in names if len(acc[n]) == 1]  # exactly one accepted answer
+    oversized = [n for n in names if len(acc[n]) == 2]  # "intact" or "unknown"
+    ungraded = [n for n in names if len(acc[n]) == 3]
+    assert strict and oversized
+    other = {"intact": "corrupted", "corrupted": "intact"}
 
-    def table(fill_ungraded):
-        return {n: (exp[n] if exp[n] is not None else fill_ungraded(n)) for n in names}
-
-    right = table(lambda n: "unknown")
+    right = {n: acc[n][0] if len(acc[n]) < 3 else "unknown" for n in names}
 
     def ans(tab, **over):
         a = dict(GOOD_SRC)
-        a["contributed"] = tab
+        a["handed_over"] = tab
         a["explanation"] = "test"
         a.update(over)
         return a
@@ -51,69 +53,72 @@ def main():
         t[n] = v
         return t
 
-    # plausible wrong models, computed from the internal trace of the same rank and step
-    t = json.load(open(os.path.join(args.run, "buggy_traced", "trace", f"rank{gold['rank']}.trace.json")))
-    info = analyse(t["records"], t["buf_names"])[gold["step"]]
-    by_seq = {r["seq"]: r for r in t["records"]}
+    def rejected_for_a_reason(tab):
+        """the table really differs from gold on a graded tensor (otherwise it would be a right answer)"""
+        return any(tab[n] not in acc[n] for n in names)
 
-    def fills_only(n):
-        """Wrong model: only later gradient copies count; results written back by other reductions are ignored."""
-        x = info[n]
-        div_start = by_seq[x["div_seq"]]["t_start_us"]
-        fills = [by_seq[q] for q in x["fill_seqs_on_these_bytes"]]
-        if any(f["t_end_us"] > div_start and f["t_start_us"] < x["allreduce_end_us"] for f in fills):
-            return "unknown"
-        before = [f for f in fills if f["t_end_us"] <= div_start]
-        return block_of(max(before, key=lambda f: f["t_end_us"])["fill_param"])[0]
+    # ---- wrong but plausible tables
+    # (1) the reference solution with wrong assumptions, on the files the agent gets
+    spec = importlib.util.spec_from_file_location("solve", os.path.join(args.task, "solution", "solve.py"))
+    solve = importlib.util.module_from_spec(spec)
+    os.environ["APP_DIR"] = os.path.join(args.task, "environment", "data")
+    spec.loader.exec_module(solve)
+    order = [n for n, _ in solve.model_parameters()]
+    assert order == names
+    wrong_no_switch = solve.classify(q_rank, buffer_rule="only_buffered")[q_step]
+    wrong_no_switch = {n: wrong_no_switch[n] for n in names}
+    # (2) from the internal trace: only "another parameter's gradient was copied over it" counts as corruption;
+    #     divisions and results written back by late reductions are ignored
+    t = json.load(open(os.path.join(args.run, "buggy_traced", "trace", f"rank{q_rank}.trace.json")))
+    detail = classify_replay(replay_rank(t)[q_step])
+    wrong_copies_only = {n: ("corrupted" if detail[n]["other_gradient"] else
+                             "unknown" if detail[n]["unknown"] else "intact") for n in names}
+    # (3) the correct tables of other ranks / other steps
+    others = {}
+    for r in range(4):
+        tr = t if r == q_rank else json.load(
+            open(os.path.join(args.run, "buggy_traced", "trace", f"rank{r}.trace.json")))
+        for step, rep in replay_rank(tr).items():
+            if step >= 1 and (r, step) != (q_rank, q_step) and (r == q_rank or step == q_step):
+                others[(r, step)] = {n: x["state"] for n, x in classify_replay(rep).items()}
 
-    wrong_fills_only = {n: fills_only(n) for n in names}
-    # the gold table of a different rank for the same step
-    other_rank = next(r for r in range(8) if r != gold["rank"])
-    t2 = json.load(open(os.path.join(args.run, "buggy_traced", "trace", f"rank{other_rank}.trace.json")))
-    info2 = analyse(t2["records"], t2["buf_names"])[gold["step"]]
-    other_table = {
-        n: (block_of(x["source"])[0] if x["state"] in ("own", "replaced") else "other" if x["state"] == "stale" else
-            "unknown") for n, x in info2.items()
-    }
-    a_block, a_other = next(n for n in graded if exp[n] != "other"), next(n for n in graded if exp[n] == "other")
-
+    a_int = next(n for n in strict if acc[n] == ["intact"])
+    a_cor = next(n for n in strict if acc[n] == ["corrupted"])
     cases = [
         # ---------------- must be accepted
-        ("accept", "gold table, 'unknown' for the tensors the recording does not decide", ans(right)),
-        ("accept", "same, but the undecided tensors answered with their own block", ans(table(lambda n: own[n]))),
-        ("accept", "same, but the undecided tensors answered with 'other'", ans(table(lambda n: "other"))),
+        ("accept", "gold table", ans(right)),
+        ("accept", "oversized parameters answered 'unknown' instead of 'intact'",
+         ans({n: ("unknown" if n in oversized else v) for n, v in right.items()})),
         ("accept", "fault located at the buffer switch",
          ans(right, function="reduce_independent_p_g_buckets_and_remove_grads")),
         ("accept", "fault located in reduce_ipg_grads", ans(right, function="reduce_ipg_grads")),
-        ("accept", "decorated spellings: absolute path, Class.method(), self.attr[index], numbers as strings, capitals", {
+        ("accept", "decorated spellings: absolute path, Class.method(), self.attr[index], capitals", {
             "source_file": "/app/src/deepspeed/runtime/zero/stage_1_and_2.py",
             "function": "DeepSpeedZeroOptimizer.average_tensor()",
             "buffer": "self.ipg_buffer[self.ipg_index]",
-            "contributed": {n: (str(v) if isinstance(v, int) else v.upper()) for n, v in right.items()},
+            "handed_over": {n: v.upper() for n, v in right.items()},
         }),
-        ("accept", "extra keys in the table are ignored", ans({**right, "blocks.99.weight": 3})),
+        ("accept", "extra keys in the table are ignored", ans({**right, "blocks.99.weight": "intact"})),
         # ---------------- must be rejected: wrong table
-        ("reject", "every tensor answered with its own block (nothing went wrong)", ans(dict(own))),
-        ("reject", "wrong model: only later gradient copies considered, written-back results ignored",
-         ans(wrong_fills_only)),
-        ("reject", "gold table with the 'other' tensors answered as their own block",
-         ans({n: (own[n] if exp[n] == "other" else v) for n, v in right.items()})),
-        ("reject", "gold table with the replaced tensors answered as their own block",
-         ans({n: (own[n] if isinstance(exp[n], int) else v) for n, v in right.items()})),
+        ("reject", "every tensor 'intact' (nothing went wrong)", ans({n: "intact" for n in names})),
+        ("reject", "every tensor 'corrupted'", ans({n: "corrupted" for n in names})),
         ("reject", "every tensor 'unknown'", ans({n: "unknown" for n in names})),
-        ("reject", "every tensor 'other'", ans({n: "other" for n in names})),
-        ("reject", f"the correct table of a different rank (rank {other_rank}) for the same step", ans(other_table)),
-        ("reject", "one graded tensor answered 'unknown'", ans(changed(a_block, "unknown"))),
-        ("reject", "one tensor that must be a block index answered 'other'", ans(changed(a_block, "other"))),
-        ("reject", "one tensor that must be 'other' answered with a block index", ans(changed(a_other, own[a_other]))),
-        ("reject", "one block index off by two", ans(changed(a_block, (exp[a_block] + 2) % gold["n_blocks"]))),
+        ("reject", "wrong model: an oversized parameter does not switch the buffer", ans(wrong_no_switch)),
+        ("reject", "wrong model: only gradients copied over each other count, late divisions/results ignored",
+         ans(wrong_copies_only)),
+        ("reject", "gold table with one oversized parameter answered 'corrupted'",
+         ans(changed(oversized[0], "corrupted"))),
+        ("reject", "one tensor that must be 'intact' answered 'unknown'", ans(changed(a_int, "unknown"))),
+        ("reject", "one tensor that must be 'corrupted' answered 'unknown'", ans(changed(a_cor, "unknown"))),
+        ("reject", "gold table inverted (intact <-> corrupted)",
+         ans({n: other.get(v, v) for n, v in right.items()})),
         # ---------------- must be rejected: malformed table
-        ("reject", "one tensor missing", ans({n: v for n, v in right.items() if n != ungraded[0]})),
-        ("reject", "block index out of range on an ungraded tensor", ans(changed(ungraded[0], 99))),
-        ("reject", "negative block index on an ungraded tensor", ans(changed(ungraded[0], -1))),
-        ("reject", "a value that is not an integer, 'other' or 'unknown'", ans(changed(ungraded[0], 3.5))),
-        ("reject", "a boolean as value", ans(changed(ungraded[0], True))),
+        ("reject", "one tensor missing", ans({n: v for n, v in right.items() if n != names[0]})),
+        ("reject", "a value that is not one of the three words", ans(changed(names[0], "fine"))),
+        ("reject", "a number as value", ans(changed(names[0], 0))),
+        ("reject", "a boolean as value", ans(changed(names[0], True))),
         ("reject", "table given as a list", ans([right[n] for n in names])),
+        ("reject", "table under the old key name", {**GOOD_SRC, "contributed": right}),
         ("reject", "right source, no table", dict(GOOD_SRC)),
         # ---------------- must be rejected: wrong source location with the right table
         ("reject", "right table, wrong function (allreduce_bucket)", ans(right, function="allreduce_bucket")),
@@ -127,13 +132,23 @@ def main():
         ("reject", "answer file is empty", ""),
         ("reject", "answer file is missing", None),
     ]
+    if ungraded:
+        cases += [
+            ("accept", "tensors the recording does not decide answered 'intact'",
+             ans({n: ("intact" if n in ungraded else v) for n, v in right.items()})),
+            ("accept", "tensors the recording does not decide answered 'corrupted'",
+             ans({n: ("corrupted" if n in ungraded else v) for n, v in right.items()})),
+        ]
+    assert rejected_for_a_reason(wrong_no_switch) and rejected_for_a_reason(wrong_copies_only)
+    n_other_same = 0
+    for (r, step), tab in sorted(others.items()):
+        if rejected_for_a_reason(tab):
+            cases.append(("reject", f"the correct table of rank {r}, step {step}", ans(tab)))
+        else:
+            n_other_same += 1  # that rank/step happens to have a table that is also right here
     # every graded tensor changed on its own, one at a time, must be rejected
-    for n in graded:
-        wrong = own[n] if exp[n] == "other" else "other"
-        cases.append(("reject", None, ans(changed(n, wrong))))
-    # sanity: the wrong models really differ from gold on a graded tensor (otherwise they would be right answers)
-    assert any(wrong_fills_only[n] != exp[n] for n in graded)
-    assert any(other_table[n] != exp[n] for n in graded)
+    for n in strict:
+        cases.append(("reject", None, ans(changed(n, other[acc[n][0]]))))
 
     bad = n_acc = n_rej = n_single = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -157,7 +172,8 @@ def main():
             print(f"{'ok  ' if ok else 'FAIL'} expected {want:6s} got {got:6s} | {desc}")
             if not ok:
                 print(proc.stdout, proc.stderr)
-    print(f"(plus {n_single} answers with exactly one graded tensor changed, each expected to be rejected)")
+    print(f"(plus {n_single} answers with exactly one graded tensor flipped, each expected to be rejected)")
+    print(f"(tables of other ranks/steps that are also right for this question, not used: {n_other_same})")
     print(f"{n_acc} answers that must be accepted, {n_rej} that must be rejected: "
           f"{'ALL JUDGED CORRECTLY' if not bad else str(bad) + ' MISJUDGED'}")
     sys.exit(1 if bad else 0)

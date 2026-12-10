@@ -1,43 +1,52 @@
-"""Small residual MLP used for the reproduction.
+"""Residual MLP with blocks of different widths.
 
-Every block has its own weight matrix and bias, a different residual scale,
-and sees a different activation, so the gradient of every block is different.
-That matters: if gradients of two blocks get mixed up, the result changes.
+    x -> in_proj -> [ h + gamma_k * fc2_k(tanh(fc1_k(h))) ]  for k = 0..5 -> head
+
+Every block has its own hidden width, so the parameter tensors have very
+different sizes (from 48 to 286720 elements). gamma_k is a learnable per-channel
+scale of the residual branch.
 """
 import torch
 import torch.nn as nn
 
+HIDDEN = (128, 640, 256, 896, 192, 448)
+
 
 class Block(nn.Module):
 
-    def __init__(self, dim, scale):
+    def __init__(self, dim, hidden):
         super().__init__()
-        self.weight = nn.Parameter(torch.empty(dim, dim))
-        self.bias = nn.Parameter(torch.zeros(dim))
-        self.scale = scale
+        self.fc1 = nn.Linear(dim, hidden)
+        self.fc2 = nn.Linear(hidden, dim)
+        self.gamma = nn.Parameter(torch.empty(dim))
 
     def forward(self, h):
-        return h + self.scale * torch.tanh(h @ self.weight + self.bias)
+        return h + self.gamma * self.fc2(torch.tanh(self.fc1(h)))
 
 
-class ResidualStack(nn.Module):
+class MixedMLP(nn.Module):
 
-    def __init__(self, n_layer=12, dim=512):
+    def __init__(self, in_dim=160, dim=320, out_dim=48, hidden=HIDDEN):
         super().__init__()
-        # Residual scale grows with depth so that per-block gradients are clearly distinct.
-        self.blocks = nn.ModuleList([Block(dim, 0.05 * (k + 1)) for k in range(n_layer)])
+        self.in_proj = nn.Linear(in_dim, dim)
+        self.blocks = nn.ModuleList([Block(dim, h) for h in hidden])
+        self.head = nn.Linear(dim, out_dim)
         self.reset_parameters()
 
     def reset_parameters(self):
+        # Same initial weights in every process and every run.
         g = torch.Generator().manual_seed(1234)
-        for blk in self.blocks:
-            dim = blk.weight.shape[0]
-            with torch.no_grad():
-                blk.weight.copy_(torch.randn(dim, dim, generator=g) / dim**0.5)
-                blk.bias.zero_()
+        with torch.no_grad():
+            for name, p in self.named_parameters():
+                if name.endswith("gamma"):
+                    p.fill_(0.5)
+                elif p.dim() == 2:
+                    p.copy_(torch.randn(p.shape, generator=g) / p.shape[1]**0.5)
+                else:
+                    p.copy_(0.1 * torch.randn(p.shape, generator=g))
 
     def forward(self, x, y):
-        h = x
+        h = self.in_proj(x)
         for blk in self.blocks:
             h = blk(h)
-        return torch.nn.functional.mse_loss(h, y)
+        return torch.nn.functional.mse_loss(self.head(h), y)

@@ -1,33 +1,118 @@
 {
- "rank": 2,
- "step": 4,
- "n_blocks": 12,
- "expected": {
-  "blocks.0.weight": "other",
-  "blocks.0.bias": "other",
-  "blocks.1.weight": "other",
-  "blocks.1.bias": "other",
-  "blocks.2.weight": "other",
-  "blocks.2.bias": "other",
-  "blocks.3.weight": "other",
-  "blocks.3.bias": "other",
-  "blocks.4.weight": 0,
-  "blocks.4.bias": null,
-  "blocks.5.weight": 1,
-  "blocks.5.bias": 1,
-  "blocks.6.weight": 2,
-  "blocks.6.bias": null,
-  "blocks.7.weight": null,
-  "blocks.7.bias": null,
-  "blocks.8.weight": null,
-  "blocks.8.bias": null,
-  "blocks.9.weight": 7,
-  "blocks.9.bias": 7,
-  "blocks.10.weight": 8,
-  "blocks.10.bias": 8,
-  "blocks.11.weight": null,
-  "blocks.11.bias": null
+ "rank": 0,
+ "step": 2,
+ "accepted": {
+  "in_proj.weight": [
+   "intact"
+  ],
+  "in_proj.bias": [
+   "intact"
+  ],
+  "blocks.0.gamma": [
+   "corrupted"
+  ],
+  "blocks.0.fc1.weight": [
+   "corrupted"
+  ],
+  "blocks.0.fc1.bias": [
+   "intact"
+  ],
+  "blocks.0.fc2.weight": [
+   "corrupted"
+  ],
+  "blocks.0.fc2.bias": [
+   "corrupted"
+  ],
+  "blocks.1.gamma": [
+   "intact"
+  ],
+  "blocks.1.fc1.weight": [
+   "intact",
+   "unknown"
+  ],
+  "blocks.1.fc1.bias": [
+   "corrupted"
+  ],
+  "blocks.1.fc2.weight": [
+   "intact",
+   "unknown"
+  ],
+  "blocks.1.fc2.bias": [
+   "intact"
+  ],
+  "blocks.2.gamma": [
+   "corrupted"
+  ],
+  "blocks.2.fc1.weight": [
+   "corrupted"
+  ],
+  "blocks.2.fc1.bias": [
+   "intact"
+  ],
+  "blocks.2.fc2.weight": [
+   "corrupted"
+  ],
+  "blocks.2.fc2.bias": [
+   "corrupted"
+  ],
+  "blocks.3.gamma": [
+   "intact"
+  ],
+  "blocks.3.fc1.weight": [
+   "intact",
+   "unknown"
+  ],
+  "blocks.3.fc1.bias": [
+   "corrupted"
+  ],
+  "blocks.3.fc2.weight": [
+   "intact",
+   "unknown"
+  ],
+  "blocks.3.fc2.bias": [
+   "intact"
+  ],
+  "blocks.4.gamma": [
+   "intact"
+  ],
+  "blocks.4.fc1.weight": [
+   "intact"
+  ],
+  "blocks.4.fc1.bias": [
+   "intact"
+  ],
+  "blocks.4.fc2.weight": [
+   "intact"
+  ],
+  "blocks.4.fc2.bias": [
+   "intact"
+  ],
+  "blocks.5.gamma": [
+   "intact"
+  ],
+  "blocks.5.fc1.weight": [
+   "intact"
+  ],
+  "blocks.5.fc1.bias": [
+   "intact"
+  ],
+  "blocks.5.fc2.weight": [
+   "intact"
+  ],
+  "blocks.5.fc2.bias": [
+   "intact"
+  ],
+  "head.weight": [
+   "intact"
+  ],
+  "head.bias": [
+   "intact"
+  ]
  },
- "produced_by": "taskgen/build_task.py from tracer/contrib.py; question chosen by choose_question()",
- "min_margin_us_of_graded_entries": 1510.0
+ "produced_by": "taskgen/build_task.py from tracer/replay.py; question chosen by choose_question()",
+ "gaps_us": [
+  0.0,
+  50.0,
+  500.0
+ ]
 }

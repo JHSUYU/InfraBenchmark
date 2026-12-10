@@ -3,8 +3,10 @@
 usage: check.py TRACE.json [--pairs-out FILE] [--quiet]
 
 Two GPU operations form a *conflict pair* when
-  1. they touch overlapping bytes of the same GPU buffer (buffers are
-     identified by the serial numbers the recorder assigned, not by address),
+  1. they touch overlapping bytes of GPU memory (memory is identified by the
+     region numbers and relative offsets the recorder assigned, not by address;
+     two buffers that occupied the same memory at different times count as the
+     same memory),
   2. at least one of them writes, and
   3. nothing in the trace guarantees that one finishes before the other starts.
 
@@ -152,7 +154,9 @@ def main():
     print(f"{args.trace}: gpu_ops={sum(r['type'] == 'op' for r in records)} "
           f"conflict_pairs={len(pairs)} manifested={n_man}")
     if not args.quiet and pairs:
-        names = trace.get("buf_names", {})
+        names = dict(trace.get("buf_names", {}))  # old traces: buffer serial -> name
+        for rid, _, name in trace.get("named_ranges", []):  # region -> names of DeepSpeed buffers in it
+            names[str(rid)] = (names[str(rid)] + "|" + name) if str(rid) in names else name
 
         def site(r):
             w = [x for x in r.get("where", []) if "/deepspeed/" in x]

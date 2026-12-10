@@ -14,8 +14,9 @@ Record types in the internal trace (all times in microseconds since the first
 record, on the profiler clock, which is the same clock as the host clock):
     op            a call that did GPU work: name, stream, t_submit_us (host
                   called CUDA), t_start_us / t_end_us (GPU executed), kernels,
-                  reads / writes as [buffer serial, byte offset, byte length]
-                  (internal only), where (internal only)
+                  reads / writes as [memory region, byte offset, byte length]
+                  (internal only; a region is a set of buffers whose memory
+                  overlapped at some time, see recorder.save), where (internal only)
     event_record  event E now marks the work submitted so far to stream S
     event_wait    work submitted to stream S from now on runs after event E
     sync_stream   host waited until stream S was idle
@@ -117,6 +118,14 @@ def attribute(spans, runtime, op_names):
 def join_rank(base):
     rec = json.load(open(base + ".recorder.json"))
     entries = rec["entries"]
+    region = rec["buf_region"]  # buffer serial -> [region, offset of the buffer inside the region]
+
+    def place(x):
+        """[buffer serial, offset, length, ...] -> [region, offset in region, length]. Buffers that
+        occupied the same memory (at different times) thereby get comparable coordinates."""
+        rid, shift = region[str(x[0])]
+        return [rid, shift + x[1], x[2]]
+
     spans, runtime, gpu, cats, rt_names = load_kineto(base + ".kineto.json")
     op_names = {e["id"]: e["name"] for e in entries if e["kind"] == "op"}
     corr_to_op, via_lift_fresh = attribute(spans, runtime, op_names)
@@ -247,8 +256,8 @@ def join_rank(base):
                 "t_end_us": max(g["ts"] + g["dur"] for g in acts),
                 "kernels": [g["name"].split("(")[0].split("<")[0].strip()[:80] for g in acts],
                 "step": e["step"],
-                "reads": [x[:3] for x in e["reads"]],
-                "writes": [x[:3] for x in e["writes"]],
+                "reads": [place(x) for x in e["reads"]],
+                "writes": [place(x) for x in e["writes"]],
                 "inexact_ranges": any(not x[3] for x in e["reads"] + e["writes"]),
                 "where": e["where"],
             }
@@ -312,7 +321,8 @@ def join_rank(base):
 
     out = {
         "meta": rec["meta"],
-        "buf_names": rec.get("buf_names", {}),
+        "named_ranges": sorted([region[str(b)][0], region[str(b)][1], name]
+                               for b, name in rec.get("buf_names", {}).items() if str(b) in region),
         "join_report": rep,
         "records": records,
     }

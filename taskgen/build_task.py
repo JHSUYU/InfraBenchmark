@@ -1,6 +1,6 @@
 """Build the Harbor task directory from a real recorded run.
 
-usage: build_task.py [--run runs/v2] [--out tasks/deepspeed-silent-divergence]
+usage: build_task.py [--run runs/v3] [--out tasks/deepspeed-silent-divergence]
 
 Inputs (all produced by real GPU runs, see repro/ and tracer/):
     RUN/buggy_plain/train.log                log of "run A" (no recorder)
@@ -21,11 +21,19 @@ What the agent gets is derived mechanically:
     src/train.py        repro/train.py with the recorder blocks cut out
 
 The question (which rank, which step) is chosen by a fixed rule, and the gold
-file (tests/gold.json) is computed by tracer/contrib.py from the internal
+file (tests/gold.json) is computed by tracer/replay.py from the internal
 trace. Neither is written by hand.
 
+Gold, per parameter tensor: what the rank handed over to the averaging was
+"intact", "corrupted" or "unknown" (see tracer/replay.py). The replay calls two
+unordered operations "simultaneous" if they ran closer than a gap; a tensor is
+graded only if it gets the same definite state with a gap of 0, 50 and 500
+microseconds. So the graded answers do not depend on where exactly one draws
+the line.
+
 Last step of the build: the reference solution, which reads only what the agent
-gets, is run for every rank and step and compared with tracer/contrib.py.
+gets, is run for every rank and step (and each of the three gaps) and compared
+with tracer/replay.py.
 """
 import argparse
 import json
@@ -37,11 +45,12 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tracer"))
-from contrib import analyse, block_of  # noqa: E402
+from replay import classify as classify_replay, replay_rank  # noqa: E402
 
 STATIC = os.path.join(ROOT, "taskgen", "static")
 FIRST_STEP = 1  # the trace given to the agent starts here (step 0 is cut off)
-MIN_MARGIN_US = 50.0  # a question is only asked if no graded entry is closer than this to flipping
+GAPS_US = (0.0, 50.0, 500.0)  # a tensor is graded only if its state is the same for all of these
+STATES = ("intact", "corrupted", "unknown")
 KEEP = {
     "op": ("seq", "type", "name", "stream", "t_submit_us", "t_start_us", "t_end_us", "kernels"),
     "event_record": ("seq", "type", "event", "stream", "t_us"),
@@ -78,40 +87,39 @@ def strip_recorder_blocks(text):
     return text.replace("import os\nimport sys\n", "import os\n")
 
 
-def expected_value(x):
-    """gold entry for one tensor: block index, "other", or None (not graded)."""
-    if x["state"] in ("own", "replaced"):
-        return block_of(x["source"])[0]
-    if x["state"] == "stale":
-        return "other"
-    return None
+def accepted_answers(states_per_gap, oversized):
+    """Accepted answers for one tensor, given its state for each gap."""
+    if len(set(states_per_gap)) != 1 or states_per_gap[0] == "unknown":
+        return list(STATES)  # not graded
+    if oversized:
+        # Reduced in its own gradient memory. It was intact in this run (the recorder saw no reuse of that
+        # memory), but the agent's files cannot show whether freed memory was reused: "unknown" is fair.
+        assert states_per_gap[0] == "intact", "an oversized parameter is corrupted: review the grading rule"
+        return ["intact", "unknown"]
+    return [states_per_gap[0]]
 
 
-def choose_question(contrib):
-    """Fixed rule: among all (rank, step >= FIRST_STEP) whose determinate entries all have a margin of at least
-    MIN_MARGIN_US, take the one with (1) most different kinds of answers, (2) most different replacement
-    distances, (3) most determinate entries; ties go to the lowest rank, then the lowest step."""
+def choose_question(accepted):
+    """Fixed rule: among all (rank, step >= FIRST_STEP) take the one with (1) the largest
+    min(#tensors that must be "intact", #tensors that must be "corrupted"), (2) most graded tensors;
+    ties go to the lowest rank, then the lowest step."""
     best = None
-    for rank, steps in contrib.items():
-        for step, info in steps.items():
+    for rank, steps in accepted.items():
+        for step, table in steps.items():
             if step < FIRST_STEP:
                 continue
-            det = {n: x for n, x in info.items() if x["state"] != "indeterminate"}
-            if not det or min(x["margin_us"] for x in det.values()) < MIN_MARGIN_US:
-                continue
-            dist = {block_of(n)[0] - block_of(x["source"])[0] for n, x in det.items() if x["state"] == "replaced"}
-            kinds = len(dist) + ("own" in {x["state"] for x in det.values()}) + ("stale" in
-                                                                                {x["state"] for x in det.values()})
-            key = (kinds, len(dist), len(det), -rank, -step)
+            n_int = sum(a == ["intact"] for a in table.values())
+            n_cor = sum(a == ["corrupted"] for a in table.values())
+            key = (min(n_int, n_cor), sum(len(a) < len(STATES) for a in table.values()), -rank, -step)
             if best is None or key > best[0]:
                 best = (key, rank, step)
-    assert best is not None, "no (rank, step) qualifies"
+    assert best is not None and best[0][0] > 0, "no (rank, step) qualifies"
     return best[1], best[2]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v2"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v3"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "deepspeed-silent-divergence"))
     args = ap.parse_args()
     out = args.out
@@ -128,9 +136,10 @@ def main():
     shutil.copy2(os.path.join(args.run, "buggy_traced", "train.log"), os.path.join(data, "logs", "run_b.log"))
     cfg = [open(os.path.join(data, "logs", f)).readline() for f in ("run_a.log", "run_b.log")]
     assert cfg[0] == cfg[1], "the two runs must have the same configuration line"
+    bucket_size = int(re.search(r"reduce_bucket_size=(\d+)", cfg[0]).group(1))
 
     # ---- traces (cut off before FIRST_STEP, internal fields removed) + what each rank contributed
-    contrib, stats, last_step = {}, {}, None
+    states, stats, last_step, foreign = {g: {} for g in GAPS_US}, {}, None, {}
     rank = 0
     while True:
         path = os.path.join(args.run, "buggy_traced", "trace", f"rank{rank}.trace.json")
@@ -139,7 +148,12 @@ def main():
         t = json.load(open(path))
         records = t["records"]
         assert [r["seq"] for r in records] == list(range(len(records)))
-        contrib[rank] = analyse(records, t["buf_names"])
+        for g in GAPS_US:
+            reps = replay_rank(t, g)
+            states[g][rank] = {step: classify_replay(rep) for step, rep in reps.items()}
+            for rep in reps.values():
+                for k, v in rep["foreign_writers"].items():
+                    foreign[k] = foreign.get(k, 0) + v
         start = next(i for i, r in enumerate(records) if r["type"] == "step_begin" and r["step"] == FIRST_STEP)
         kept = records[start:]
         t0 = min(r[k] for r in kept for k in TIME_KEYS if k in r)
@@ -161,18 +175,24 @@ def main():
     assert n_ranks > 0, "no traces found"
 
     # ---- the question and its gold answer
-    q_rank, q_step = choose_question(contrib)
-    info = contrib[q_rank][q_step]
-    n_blocks = 1 + max(block_of(n)[0] for n in info)
-    names = [f"blocks.{b}.{kind}" for b in range(n_blocks) for kind in ("weight", "bias")]
-    assert sorted(names) == sorted(info), "unexpected parameter names"
+    assert not foreign, f"unrelated operations wrote memory that a reduction still used: {foreign}"
+    sys.path.insert(0, os.path.join(ROOT, "repro"))
+    from model import MixedMLP  # only for the names, in model.named_parameters() order
+    names = [n for n, _ in MixedMLP().named_parameters()]
+    accepted = {}
+    for r in range(n_ranks):
+        accepted[r] = {}
+        for step, table in states[GAPS_US[0]][r].items():
+            assert sorted(table) == sorted(names), "unexpected parameter names"
+            accepted[r][step] = {n: accepted_answers([states[g][r][step][n]["state"] for g in GAPS_US],
+                                                     table[n]["elements"] > bucket_size) for n in names}
+    q_rank, q_step = choose_question(accepted)
     gold = {
         "rank": q_rank,
         "step": q_step,
-        "n_blocks": n_blocks,
-        "expected": {n: expected_value(info[n]) for n in names},
-        "produced_by": "taskgen/build_task.py from tracer/contrib.py; question chosen by choose_question()",
-        "min_margin_us_of_graded_entries": min(x["margin_us"] for x in info.values() if x["state"] != "indeterminate"),
+        "accepted": accepted[q_rank][q_step],
+        "produced_by": "taskgen/build_task.py from tracer/replay.py; question chosen by choose_question()",
+        "gaps_us": list(GAPS_US),
     }
     json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=1)
 
@@ -180,7 +200,7 @@ def main():
     for rel in ("task.toml", "environment/Dockerfile", "solution/solve.py", "tests/test.sh", "tests/grade.py"):
         shutil.copy2(os.path.join(STATIC, rel), os.path.join(out, rel))
     fill = {"@RANK@": q_rank, "@STEP@": q_step, "@FIRST@": FIRST_STEP, "@LAST@": last_step,
-            "@NTENSORS@": 2 * n_blocks, "@LASTBLOCK@": n_blocks - 1}
+            "@NTENSORS@": len(names)}
     for src, dst in ((os.path.join(STATIC, "instruction.md"), os.path.join(out, "instruction.md")),
                      (os.path.join(STATIC, "trace_docs", "README.md"), os.path.join(data, "trace", "README.md")),
                      (os.path.join(STATIC, "solution", "solve.sh"), os.path.join(out, "solution", "solve.sh"))):
@@ -239,38 +259,43 @@ def main():
         assert not re.search(pattern, instr), f"instruction matches {pattern!r}"
     assert "recorder" not in open(os.path.join(data, "src", "train.py")).read()
 
-    # ---- cross-check: the reference solution (agent-visible files only) against tracer/contrib.py,
-    #      for every rank and every step that is in the trace given to the agent
-    dump = os.path.join(out, "tests", ".solver_dump.json")
-    subprocess.run([sys.executable, os.path.join(out, "solution", "solve.py"), "--dump-all", dump], check=True,
-                   env=dict(os.environ, APP_DIR=data))
-    solver = json.load(open(dump))
-    os.remove(dump)
-    cmp = {"entries": 0, "agree": 0, "determinate_in_gold": 0, "disagreements": []}
-    for r in range(n_ranks):
-        for step, table in contrib[r].items():
-            if step < FIRST_STEP:
-                continue
-            for name, x in table.items():
-                want = expected_value(x)
-                got = solver[str(r)][str(step)][name]
-                same = (got == "unknown") if want is None else (got == want)
-                cmp["entries"] += 1
-                cmp["agree"] += same
-                cmp["determinate_in_gold"] += want is not None
-                if not same:
-                    cmp["disagreements"].append([r, step, name, want, got])
+    # ---- cross-check: the reference solution (agent-visible files only) against tracer/replay.py,
+    #      for every rank, every step that is in the trace given to the agent, and every gap
+    cmp = {"entries": 0, "agree": 0, "disagreements": []}
+    for g in GAPS_US:
+        dump = os.path.join(out, "tests", ".solver_dump.json")
+        subprocess.run([sys.executable, os.path.join(out, "solution", "solve.py"), "--gap-us", str(g), "--dump-all",
+                        dump], check=True, env=dict(os.environ, APP_DIR=data))
+        solver = json.load(open(dump))
+        os.remove(dump)
+        for r in range(n_ranks):
+            for step, table in states[g][r].items():
+                if step < FIRST_STEP:
+                    continue
+                for name, x in table.items():
+                    got = solver[str(r)][str(step)][name]
+                    cmp["entries"] += 1
+                    cmp["agree"] += got == x["state"]
+                    if got != x["state"]:
+                        cmp["disagreements"].append([g, r, step, name, x["state"], got])
     cmp["disagreements"] = cmp["disagreements"][:20]
 
     counts = {}
-    for v in gold["expected"].values():
-        k = "not graded" if v is None else "other" if v == "other" else "block index"
+    for a in gold["accepted"].values():
+        k = "not graded" if len(a) == len(STATES) else " or ".join(a)
         counts[k] = counts.get(k, 0) + 1
+    overview = {}
+    for r in range(n_ranks):
+        for step, table in accepted[r].items():
+            if step >= FIRST_STEP:
+                overview[f"rank {r} step {step}"] = "".join(
+                    "?" if len(table[n]) == len(STATES) else "o" if len(table[n]) == 2 else table[n][0][0].upper()
+                    for n in names)
     print(json.dumps({"task_dir": os.path.relpath(out, ROOT), "ranks": n_ranks, "library_py_files": n_py,
                       "per_rank": stats, "question": {"rank": q_rank, "step": q_step}, "gold_entries": counts,
-                      "min_margin_us_of_graded_entries": gold["min_margin_us_of_graded_entries"],
-                      "reference_solution_vs_contrib": cmp}, indent=1))
-    assert cmp["agree"] == cmp["entries"], "reference solution and tracer/contrib.py disagree"
+                      "gold_overview (I intact, C corrupted, o oversized, ? not graded)": overview,
+                      "reference_solution_vs_replay": cmp}, indent=1))
+    assert cmp["agree"] == cmp["entries"], "reference solution and tracer/replay.py disagree"
 
 
 if __name__ == "__main__":

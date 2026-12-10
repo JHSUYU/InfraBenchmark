@@ -28,11 +28,10 @@ def main():
         l = read_losses(d)
         identical = all(torch.equal(ref_w[k], w[k]) for k in ref_w)
         max_abs = max((ref_w[k] - w[k]).abs().max().item() for k in ref_w)
-        n_blocks_diff = sum(1 for k in ref_w if k.endswith("weight") and not torch.equal(ref_w[k], w[k]))
-        n_blocks = sum(1 for k in ref_w if k.endswith("weight"))
+        n_diff = sum(1 for k in ref_w if not torch.equal(ref_w[k], w[k]))
         first_div = next((i for i, (a, b) in enumerate(zip(ref_l, l)) if a != b), None)
         print(f"{d}: bit_identical={identical} max_abs_weight_diff={max_abs:.6e} "
-              f"blocks_with_different_weight={n_blocks_diff}/{n_blocks} "
+              f"tensors_different={n_diff}/{len(ref_w)} "
               f"first_step_with_different_loss={first_div} final_loss={l[-1]:.9f} "
               f"(reference {ref_l[-1]:.9f})")
 

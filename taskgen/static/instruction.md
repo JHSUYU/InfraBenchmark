@@ -1,6 +1,6 @@
 # Training on 4 GPUs gives different results every time
 
-A team trains a small residual MLP on 4 GPUs with DeepSpeed, one process (rank)
+A team trains a small residual MLP (blocks of different widths) on 4 GPUs with DeepSpeed, one process (rank)
 per GPU. The training script is `src/train.py`, the model is `src/model.py`.
 
 ## Symptom
@@ -34,18 +34,18 @@ There is no GPU here and the training cannot be re-run.
    @STEP@**.
 
    In every step each rank computes a gradient for each of the model's
-   @NTENSORS@ parameter tensors (`blocks.0.weight`, `blocks.0.bias`, …,
-   `blocks.@LASTBLOCK@.weight`, `blocks.@LASTBLOCK@.bias`) and hands it over to
-   be averaged with the gradients of the other ranks. For each of the
-   @NTENSORS@ tensors, state what rank @RANK@ actually handed over for that
-   tensor in step @STEP@:
+   @NTENSORS@ parameter tensors (names as in `model.named_parameters()`, for
+   example `blocks.3.fc1.weight`) and hands it over to be averaged with the
+   gradients of the other ranks. For each of the @NTENSORS@ tensors, state what
+   rank @RANK@ actually handed over for that tensor in step @STEP@:
 
-   - an integer `k` — it was the gradient that rank @RANK@ computed in step
-     @STEP@ for the tensor of the same kind (weight or bias) of block `k`. If
-     everything went as it should, `k` is the tensor's own block;
-   - `"other"` — it was definitely something else, i.e. not a gradient that
-     rank @RANK@ computed in step @STEP@ for any single tensor;
-   - `"unknown"` — the recorded times do not decide it.
+   - `"intact"` — every element was what a correct run would hand over: the
+     value rank @RANK@ computed in step @STEP@ for exactly that element,
+     prepared for averaging exactly as intended;
+   - `"corrupted"` — at least one element was definitely something else;
+   - `"unknown"` — neither of the two can be established: no element is
+     definitely wrong, but for at least one element the recorded times do not
+     decide it.
 
 Write your answer to `/app/answer.json`:
 
@@ -54,10 +54,10 @@ Write your answer to `/app/answer.json`:
   "source_file": "path relative to src/, for example deepspeed/runtime/engine.py",
   "function": "name of the function or method that contains the faulty logic",
   "buffer": "name of the attribute that holds the data that gets corrupted",
-  "contributed": {
-    "blocks.0.weight": 0,
-    "blocks.0.bias": "other",
-    "blocks.1.weight": "unknown",
+  "handed_over": {
+    "in_proj.weight": "intact",
+    "in_proj.bias": "corrupted",
+    "blocks.0.gamma": "unknown",
     "...": "one entry for each of the @NTENSORS@ tensors; the values shown here only illustrate the format"
   },
   "explanation": "a few sentences; free text, not graded"
@@ -67,8 +67,8 @@ Write your answer to `/app/answer.json`:
 ## How it is graded
 
 The answer is accepted only if the source location (`source_file`, `function`,
-`buffer`) is correct and the `contributed` table is correct. For the table,
+`buffer`) is correct and the `handed_over` table is correct. For the table,
 every tensor for which the recording gives a definite answer must have exactly
-that answer (an integer or `"other"`). Tensors for which the recording does not
-decide are not graded, whatever you enter for them, but every one of the
-@NTENSORS@ tensors must be present with a valid value.
+that answer (`"intact"` or `"corrupted"`). Tensors for which the recording does
+not decide are not graded, whatever you enter for them, but every one of the
+@NTENSORS@ tensors must be present with one of the three values.
