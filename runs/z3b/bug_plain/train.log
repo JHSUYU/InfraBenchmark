@@ -1,0 +1,86 @@
+config: world_size=4 model=TinyLM parameters=0 batch=8 lr=0.5 zero_stage=3 prefetch_bucket_size=300000 max_reuse_distance=0 reduce_bucket_size=600000
+step 000 | loss 8.634548187
+step 001 | loss 8.665622711
+step 002 | loss 8.662605286
+step 003 | loss 8.560828209
+step 004 | loss 8.662241936
+step 005 | loss 8.467380524
+step 006 | loss 8.555572510
+step 007 | loss 8.473175049
+final blocks.0.attn.in_proj_bias sha 04e2914eeb125c03
+final blocks.0.attn.in_proj_weight sha bbc3286c3522e8c9
+final blocks.0.attn.out_proj.bias sha dfc5c45153e5aa28
+final blocks.0.attn.out_proj.weight sha 023e6bd5b51170a1
+final blocks.0.fc1.bias sha f333b6c2ddeabbd2
+final blocks.0.fc1.weight sha 5b11996a8275c4e4
+final blocks.0.fc2.bias sha d4f261a6c5346dd7
+final blocks.0.fc2.weight sha a33a826832e883ea
+final blocks.0.ln1.bias sha a23d057bc2720b8d
+final blocks.0.ln1.weight sha d0b0fdea494716a1
+final blocks.0.ln2.bias sha 2a8f74c59aa0214b
+final blocks.0.ln2.weight sha b1161096d16a5ec6
+final blocks.1.attn.in_proj_bias sha 52f90eb66b5da790
+final blocks.1.attn.in_proj_weight sha a975324aa8904e3e
+final blocks.1.attn.out_proj.bias sha 6de476f28605ed44
+final blocks.1.attn.out_proj.weight sha a6cadcb6c2ac61f7
+final blocks.1.fc1.bias sha 118f6c91a6d78293
+final blocks.1.fc1.weight sha 862092eecdd07eb5
+final blocks.1.fc2.bias sha 370415ce38087954
+final blocks.1.fc2.weight sha e2c0ad0495583163
+final blocks.1.ln1.bias sha 9acead768d4e0125
+final blocks.1.ln1.weight sha c9f8638c600f73d0
+final blocks.1.ln2.bias sha 40823293d1362945
+final blocks.1.ln2.weight sha 0708cd3c70988cca
+final blocks.2.attn.in_proj_bias sha 3bd312549ef47f8b
+final blocks.2.attn.in_proj_weight sha 746408cd87bd9a52
+final blocks.2.attn.out_proj.bias sha 153b6ef4b2e38970
+final blocks.2.attn.out_proj.weight sha 9888c8d2d11bceef
+final blocks.2.fc1.bias sha 0bb7d0670e535322
+final blocks.2.fc1.weight sha 2d2951ed3db600de
+final blocks.2.fc2.bias sha fa84434084f9d045
+final blocks.2.fc2.weight sha 488e41e4be16b44b
+final blocks.2.ln1.bias sha ae26e1b010d07737
+final blocks.2.ln1.weight sha 23a24a981ed62e44
+final blocks.2.ln2.bias sha b56dcfa626b4c088
+final blocks.2.ln2.weight sha a54929574e22df64
+final blocks.3.attn.in_proj_bias sha eb21083bfaecfad6
+final blocks.3.attn.in_proj_weight sha 0872723b1ab21d88
+final blocks.3.attn.out_proj.bias sha a1d673bbc1f474a6
+final blocks.3.attn.out_proj.weight sha 25e064c1df88e04f
+final blocks.3.fc1.bias sha d0ff87a042eb1867
+final blocks.3.fc1.weight sha 4da29ef6669e3b2d
+final blocks.3.fc2.bias sha 8e5f2628280df9b7
+final blocks.3.fc2.weight sha 883b649e8b5f1e41
+final blocks.3.ln1.bias sha cea4d8b0d10a3e17
+final blocks.3.ln1.weight sha ba5bde77f4088669
+final blocks.3.ln2.bias sha 2f4ff64e76d11a87
+final blocks.3.ln2.weight sha a6dd3a7472d35064
+final blocks.4.attn.in_proj_bias sha 3f9c9b6120142330
+final blocks.4.attn.in_proj_weight sha 416ddb0566fdec71
+final blocks.4.attn.out_proj.bias sha 9212d20fc2bb185c
+final blocks.4.attn.out_proj.weight sha 692c158f92d97392
+final blocks.4.fc1.bias sha 94e826abfdb9ac50
+final blocks.4.fc1.weight sha 3f357ecdb424d9b1
+final blocks.4.fc2.bias sha 30a474b1d469d341
+final blocks.4.fc2.weight sha af7aa74a97d50a98
+final blocks.4.ln1.bias sha bab74d1a4452f5d2
+final blocks.4.ln1.weight sha 2714001ce919c03c
+final blocks.4.ln2.bias sha ee0ae0cc98a97e21
+final blocks.4.ln2.weight sha 62b11a7e0ff66cc0
+final blocks.5.attn.in_proj_bias sha 2b1fff6520e0cae1
+final blocks.5.attn.in_proj_weight sha 47c0e83ceb63ced2
+final blocks.5.attn.out_proj.bias sha a81285468d62777c
+final blocks.5.attn.out_proj.weight sha f1c32f28891708be
+final blocks.5.fc1.bias sha cdc30de9d30c6277
+final blocks.5.fc1.weight sha 906767e5ad7d9571
+final blocks.5.fc2.bias sha 1c6d1e362c52c644
+final blocks.5.fc2.weight sha 3477685f257b3e7b
+final blocks.5.ln1.bias sha 46c506ea5bcc162b
+final blocks.5.ln1.weight sha 61a3134163d0aecf
+final blocks.5.ln2.bias sha 6c8f2f1ea5df34a6
+final blocks.5.ln2.weight sha 5a29e101d4334bca
+final ln_f.bias sha ed105c8a64b0df07
+final ln_f.weight sha d365286dc7a50c37
+final out_bias sha 2075e6f71febe629
+final pos sha 2a0036b9d3b80620
+final tok.weight sha ca784848a1a34f23
