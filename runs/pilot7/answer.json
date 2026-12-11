@@ -1,0 +1,76 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "flush_grad_queue",
+ "handed_over": [
+  {
+   "rank": 2,
+   "step": 5,
+   "tensor": "blocks.1.ln2.bias",
+   "value": "intact"
+  },
+  {
+   "rank": 1,
+   "step": 2,
+   "tensor": "blocks.1.ln2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 1,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.1.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.1.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 6,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 6,
+   "tensor": "blocks.5.ln1.weight",
+   "value": "corrupted"
+  }
+ ],
+ "applied": [
+  {
+   "step": 6,
+   "tensor": "blocks.2.fc1.weight",
+   "value": "wrong"
+  },
+  {
+   "step": 1,
+   "tensor": "blocks.1.attn.out_proj.weight",
+   "value": "not_recorded"
+  },
+  {
+   "step": 4,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "wrong"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.3.attn.out_proj.weight",
+   "value": "wrong"
+  },
+  {
+   "step": 2,
+   "tensor": "blocks.1.attn.out_proj.bias",
+   "value": "wrong"
+  }
+ ],
+ "explanation": "With async_grad_sync + packed_grads, flush_grad_queue starts the bucket reduction on the side stream (div_, cat, nccl all_reduce, copy-back, keep_owned_grad copies) and then drops every reference to the bucket buffer (non-owned grads are dropped, owned grads re-pointed, self.grad_queue_buffers = []). There is no record_stream / wait, so the CUDA caching allocator hands the same block to the torch.empty in push_grad_to_queue for the next bucket, and the default stream copies the next gradients into memory the side stream is still dividing, reading, all-reducing in place and writing back into. (The original design kept two buffers and swapped between them.) Steps 2-7 are fully in the trace; step 1 is cut, so its entries are not_recorded."
+}

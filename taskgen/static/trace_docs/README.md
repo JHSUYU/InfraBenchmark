@@ -66,6 +66,12 @@ between them, the recording does not tell which of them came first.
 - Any marker of where a training step begins or ends.
 - Calls that did no GPU work (views, shape manipulation, CPU-only work).
 - Memory addresses and source code locations.
+- CUDA events that are not recorded or waited for through PyTorch's event
+  objects. The `event_record` / `event_wait` records are the ones made by
+  `torch.cuda.Event`, by `Stream.wait_stream` / `Stream.wait_event` and by
+  PyTorch's communication backend around its collective calls. Internal
+  bookkeeping of PyTorch that calls CUDA directly is not listed, so the
+  absence of a record does not show that no such call was made.
 - Streams and events that the communication library creates internally.
   (PyTorch issues every collective call on a dedicated CUDA stream of its own.
   That stream, the `nccl::*` ops on it and the events PyTorch records and waits
