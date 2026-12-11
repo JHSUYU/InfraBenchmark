@@ -1,0 +1,4538 @@
+[
+{
+"first": 233,
+"second": 247,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 234,
+"second": 247,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 10.0
+},
+{
+"first": 233,
+"second": 252,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -111.0
+},
+{
+"first": 234,
+"second": 252,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -105.0
+},
+{
+"first": 233,
+"second": 253,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -116.0
+},
+{
+"first": 234,
+"second": 253,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 241,
+"second": 253,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65401.0
+},
+{
+"first": 243,
+"second": 253,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65406.0
+},
+{
+"first": 233,
+"second": 256,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -167.0
+},
+{
+"first": 234,
+"second": 256,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -161.0
+},
+{
+"first": 243,
+"second": 256,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65355.0
+},
+{
+"first": 233,
+"second": 257,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -189.0
+},
+{
+"first": 234,
+"second": 257,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -183.0
+},
+{
+"first": 243,
+"second": 257,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65333.0
+},
+{
+"first": 233,
+"second": 262,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -236.0
+},
+{
+"first": 234,
+"second": 262,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -230.0
+},
+{
+"first": 242,
+"second": 262,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65283.0
+},
+{
+"first": 244,
+"second": 262,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65288.0
+},
+{
+"first": 233,
+"second": 263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -241.0
+},
+{
+"first": 234,
+"second": 263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -235.0
+},
+{
+"first": 242,
+"second": 263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65278.0
+},
+{
+"first": 245,
+"second": 263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65284.0
+},
+{
+"first": 246,
+"second": 263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 65286.0
+},
+{
+"first": 373,
+"second": 388,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 374,
+"second": 388,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 12.0
+},
+{
+"first": 381,
+"second": 388,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62689.0
+},
+{
+"first": 383,
+"second": 388,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62693.0
+},
+{
+"first": 373,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -113.0
+},
+{
+"first": 374,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -105.0
+},
+{
+"first": 381,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62572.0
+},
+{
+"first": 384,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62577.0
+},
+{
+"first": 385,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1049600,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62578.0
+},
+{
+"first": 386,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1050624,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62580.0
+},
+{
+"first": 387,
+"second": 393,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1051648,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62583.0
+},
+{
+"first": 373,
+"second": 394,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -119.0
+},
+{
+"first": 374,
+"second": 394,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -111.0
+},
+{
+"first": 382,
+"second": 394,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1298432,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62568.0
+},
+{
+"first": 387,
+"second": 394,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62577.0
+},
+{
+"first": 373,
+"second": 397,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -197.0
+},
+{
+"first": 374,
+"second": 397,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -189.0
+},
+{
+"first": 373,
+"second": 398,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -202.0
+},
+{
+"first": 374,
+"second": 398,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -194.0
+},
+{
+"first": 373,
+"second": 403,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -250.0
+},
+{
+"first": 374,
+"second": 403,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -242.0
+},
+{
+"first": 373,
+"second": 404,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -255.0
+},
+{
+"first": 374,
+"second": 404,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -247.0
+},
+{
+"first": 452,
+"second": 496,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2400256,
+"overlap_len": 1794048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -32943.0
+},
+{
+"first": 455,
+"second": 496,
+"first_stream": 16,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2400256,
+"overlap_len": 1794048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -632.0
+},
+{
+"first": 833,
+"second": 847,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 834,
+"second": 847,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 833,
+"second": 852,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -113.0
+},
+{
+"first": 834,
+"second": 852,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -106.0
+},
+{
+"first": 833,
+"second": 853,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -117.0
+},
+{
+"first": 834,
+"second": 853,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 841,
+"second": 853,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68714.0
+},
+{
+"first": 843,
+"second": 853,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68718.0
+},
+{
+"first": 833,
+"second": 856,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -174.0
+},
+{
+"first": 834,
+"second": 856,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -167.0
+},
+{
+"first": 843,
+"second": 856,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68661.0
+},
+{
+"first": 833,
+"second": 857,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -183.0
+},
+{
+"first": 834,
+"second": 857,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -176.0
+},
+{
+"first": 843,
+"second": 857,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68652.0
+},
+{
+"first": 833,
+"second": 862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -230.0
+},
+{
+"first": 834,
+"second": 862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -223.0
+},
+{
+"first": 842,
+"second": 862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68603.0
+},
+{
+"first": 844,
+"second": 862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68607.0
+},
+{
+"first": 833,
+"second": 863,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -235.0
+},
+{
+"first": 834,
+"second": 863,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -228.0
+},
+{
+"first": 842,
+"second": 863,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68598.0
+},
+{
+"first": 845,
+"second": 863,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68604.0
+},
+{
+"first": 846,
+"second": 863,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 68605.0
+},
+{
+"first": 973,
+"second": 988,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 6594560,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 3.0
+},
+{
+"first": 974,
+"second": 988,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 6594560,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 981,
+"second": 988,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 6594560,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62730.0
+},
+{
+"first": 983,
+"second": 988,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 6594560,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62734.0
+},
+{
+"first": 973,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7643136,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -112.0
+},
+{
+"first": 974,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7643136,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -104.0
+},
+{
+"first": 981,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7643136,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62615.0
+},
+{
+"first": 984,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7643136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62620.0
+},
+{
+"first": 985,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7644160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62622.0
+},
+{
+"first": 986,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7645184,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62623.0
+},
+{
+"first": 987,
+"second": 993,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7646208,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62627.0
+},
+{
+"first": 973,
+"second": 994,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7647232,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -118.0
+},
+{
+"first": 974,
+"second": 994,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7647232,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 982,
+"second": 994,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7892992,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62611.0
+},
+{
+"first": 987,
+"second": 994,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 7647232,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62621.0
+},
+{
+"first": 973,
+"second": 997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8695808,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -188.0
+},
+{
+"first": 974,
+"second": 997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8695808,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -180.0
+},
+{
+"first": 973,
+"second": 998,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8696832,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -193.0
+},
+{
+"first": 974,
+"second": 998,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8696832,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -185.0
+},
+{
+"first": 973,
+"second": 1003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8697856,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -240.0
+},
+{
+"first": 974,
+"second": 1003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8697856,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -232.0
+},
+{
+"first": 973,
+"second": 1004,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8698880,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -246.0
+},
+{
+"first": 974,
+"second": 1004,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8698880,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -238.0
+},
+{
+"first": 1434,
+"second": 1448,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 3.0
+},
+{
+"first": 1435,
+"second": 1448,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 1434,
+"second": 1453,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -109.0
+},
+{
+"first": 1435,
+"second": 1453,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -101.0
+},
+{
+"first": 1434,
+"second": 1454,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -114.0
+},
+{
+"first": 1435,
+"second": 1454,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -106.0
+},
+{
+"first": 1442,
+"second": 1454,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50630.0
+},
+{
+"first": 1444,
+"second": 1454,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50636.0
+},
+{
+"first": 1434,
+"second": 1457,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -155.0
+},
+{
+"first": 1435,
+"second": 1457,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -147.0
+},
+{
+"first": 1444,
+"second": 1457,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50595.0
+},
+{
+"first": 1434,
+"second": 1458,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -169.0
+},
+{
+"first": 1435,
+"second": 1458,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -161.0
+},
+{
+"first": 1444,
+"second": 1458,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50581.0
+},
+{
+"first": 1434,
+"second": 1463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -231.0
+},
+{
+"first": 1435,
+"second": 1463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -223.0
+},
+{
+"first": 1443,
+"second": 1463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50516.0
+},
+{
+"first": 1445,
+"second": 1463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50520.0
+},
+{
+"first": 1434,
+"second": 1464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -236.0
+},
+{
+"first": 1435,
+"second": 1464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -228.0
+},
+{
+"first": 1443,
+"second": 1464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50511.0
+},
+{
+"first": 1446,
+"second": 1464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50517.0
+},
+{
+"first": 1447,
+"second": 1464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50518.0
+},
+{
+"first": 1574,
+"second": 1589,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 1575,
+"second": 1589,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 1582,
+"second": 1589,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50495.0
+},
+{
+"first": 1584,
+"second": 1589,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50499.0
+},
+{
+"first": 1574,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -112.0
+},
+{
+"first": 1575,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -105.0
+},
+{
+"first": 1582,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50379.0
+},
+{
+"first": 1585,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50384.0
+},
+{
+"first": 1586,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1049600,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50386.0
+},
+{
+"first": 1587,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1050624,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50387.0
+},
+{
+"first": 1588,
+"second": 1594,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1051648,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50391.0
+},
+{
+"first": 1574,
+"second": 1595,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -121.0
+},
+{
+"first": 1575,
+"second": 1595,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -114.0
+},
+{
+"first": 1583,
+"second": 1595,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1298432,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50372.0
+},
+{
+"first": 1588,
+"second": 1595,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50382.0
+},
+{
+"first": 1574,
+"second": 1598,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -187.0
+},
+{
+"first": 1575,
+"second": 1598,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -180.0
+},
+{
+"first": 1574,
+"second": 1599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -192.0
+},
+{
+"first": 1575,
+"second": 1599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -185.0
+},
+{
+"first": 1574,
+"second": 1604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -239.0
+},
+{
+"first": 1575,
+"second": 1604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -232.0
+},
+{
+"first": 1574,
+"second": 1605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -245.0
+},
+{
+"first": 1575,
+"second": 1605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -238.0
+},
+{
+"first": 2036,
+"second": 2050,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 2037,
+"second": 2050,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 10.0
+},
+{
+"first": 2036,
+"second": 2055,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 2037,
+"second": 2055,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -104.0
+},
+{
+"first": 2036,
+"second": 2056,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -115.0
+},
+{
+"first": 2037,
+"second": 2056,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -109.0
+},
+{
+"first": 2044,
+"second": 2056,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84311.0
+},
+{
+"first": 2046,
+"second": 2056,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84316.0
+},
+{
+"first": 2036,
+"second": 2059,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -144.0
+},
+{
+"first": 2037,
+"second": 2059,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -138.0
+},
+{
+"first": 2046,
+"second": 2059,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84287.0
+},
+{
+"first": 2036,
+"second": 2060,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -164.0
+},
+{
+"first": 2037,
+"second": 2060,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -158.0
+},
+{
+"first": 2046,
+"second": 2060,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84267.0
+},
+{
+"first": 2036,
+"second": 2065,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -238.0
+},
+{
+"first": 2037,
+"second": 2065,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -232.0
+},
+{
+"first": 2045,
+"second": 2065,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84189.0
+},
+{
+"first": 2047,
+"second": 2065,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84194.0
+},
+{
+"first": 2036,
+"second": 2066,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -243.0
+},
+{
+"first": 2037,
+"second": 2066,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -237.0
+},
+{
+"first": 2045,
+"second": 2066,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84184.0
+},
+{
+"first": 2048,
+"second": 2066,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84190.0
+},
+{
+"first": 2049,
+"second": 2066,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 84191.0
+},
+{
+"first": 2638,
+"second": 2652,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 2639,
+"second": 2652,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 10.0
+},
+{
+"first": 2638,
+"second": 2657,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -109.0
+},
+{
+"first": 2639,
+"second": 2657,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -103.0
+},
+{
+"first": 2638,
+"second": 2658,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -114.0
+},
+{
+"first": 2639,
+"second": 2658,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -108.0
+},
+{
+"first": 2646,
+"second": 2658,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63416.0
+},
+{
+"first": 2648,
+"second": 2658,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63420.0
+},
+{
+"first": 2638,
+"second": 2661,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -141.0
+},
+{
+"first": 2639,
+"second": 2661,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -135.0
+},
+{
+"first": 2648,
+"second": 2661,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63393.0
+},
+{
+"first": 2638,
+"second": 2662,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -145.0
+},
+{
+"first": 2639,
+"second": 2662,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -139.0
+},
+{
+"first": 2648,
+"second": 2662,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63389.0
+},
+{
+"first": 2638,
+"second": 2667,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -188.0
+},
+{
+"first": 2639,
+"second": 2667,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -182.0
+},
+{
+"first": 2647,
+"second": 2667,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63343.0
+},
+{
+"first": 2649,
+"second": 2667,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63348.0
+},
+{
+"first": 2638,
+"second": 2668,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -193.0
+},
+{
+"first": 2639,
+"second": 2668,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -187.0
+},
+{
+"first": 2647,
+"second": 2668,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63338.0
+},
+{
+"first": 2650,
+"second": 2668,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63344.0
+},
+{
+"first": 2651,
+"second": 2668,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 63346.0
+},
+{
+"first": 3240,
+"second": 3254,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 3241,
+"second": 3254,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 3240,
+"second": 3259,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 3241,
+"second": 3259,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -103.0
+},
+{
+"first": 3240,
+"second": 3260,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -115.0
+},
+{
+"first": 3241,
+"second": 3260,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -108.0
+},
+{
+"first": 3248,
+"second": 3260,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62306.0
+},
+{
+"first": 3250,
+"second": 3260,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62311.0
+},
+{
+"first": 3240,
+"second": 3263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -153.0
+},
+{
+"first": 3241,
+"second": 3263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -146.0
+},
+{
+"first": 3250,
+"second": 3263,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62273.0
+},
+{
+"first": 3240,
+"second": 3264,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -168.0
+},
+{
+"first": 3241,
+"second": 3264,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -161.0
+},
+{
+"first": 3250,
+"second": 3264,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62258.0
+},
+{
+"first": 3240,
+"second": 3269,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -233.0
+},
+{
+"first": 3241,
+"second": 3269,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -226.0
+},
+{
+"first": 3249,
+"second": 3269,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62191.0
+},
+{
+"first": 3251,
+"second": 3269,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62195.0
+},
+{
+"first": 3240,
+"second": 3270,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -237.0
+},
+{
+"first": 3241,
+"second": 3270,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -230.0
+},
+{
+"first": 3249,
+"second": 3270,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62187.0
+},
+{
+"first": 3252,
+"second": 3270,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62192.0
+},
+{
+"first": 3253,
+"second": 3270,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62194.0
+},
+{
+"first": 3380,
+"second": 3395,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 5.0
+},
+{
+"first": 3381,
+"second": 3395,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 3388,
+"second": 3395,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62739.0
+},
+{
+"first": 3390,
+"second": 3395,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62743.0
+},
+{
+"first": 3380,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -108.0
+},
+{
+"first": 3381,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -102.0
+},
+{
+"first": 3388,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62626.0
+},
+{
+"first": 3391,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62631.0
+},
+{
+"first": 3392,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1049600,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62632.0
+},
+{
+"first": 3393,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1050624,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62634.0
+},
+{
+"first": 3394,
+"second": 3400,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1051648,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62637.0
+},
+{
+"first": 3380,
+"second": 3401,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -113.0
+},
+{
+"first": 3381,
+"second": 3401,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -107.0
+},
+{
+"first": 3389,
+"second": 3401,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1298432,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62622.0
+},
+{
+"first": 3394,
+"second": 3401,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 62632.0
+},
+{
+"first": 3380,
+"second": 3404,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -176.0
+},
+{
+"first": 3381,
+"second": 3404,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -170.0
+},
+{
+"first": 3380,
+"second": 3405,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -185.0
+},
+{
+"first": 3381,
+"second": 3405,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -179.0
+},
+{
+"first": 3380,
+"second": 3410,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -229.0
+},
+{
+"first": 3381,
+"second": 3410,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -223.0
+},
+{
+"first": 3380,
+"second": 3411,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -233.0
+},
+{
+"first": 3381,
+"second": 3411,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -227.0
+},
+{
+"first": 3842,
+"second": 3856,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 3843,
+"second": 3856,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 3842,
+"second": 3861,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -110.0
+},
+{
+"first": 3843,
+"second": 3861,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -103.0
+},
+{
+"first": 3842,
+"second": 3862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -115.0
+},
+{
+"first": 3843,
+"second": 3862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -108.0
+},
+{
+"first": 3850,
+"second": 3862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51818.0
+},
+{
+"first": 3852,
+"second": 3862,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51822.0
+},
+{
+"first": 3842,
+"second": 3865,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -161.0
+},
+{
+"first": 3843,
+"second": 3865,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -154.0
+},
+{
+"first": 3852,
+"second": 3865,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51776.0
+},
+{
+"first": 3842,
+"second": 3866,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -177.0
+},
+{
+"first": 3843,
+"second": 3866,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -170.0
+},
+{
+"first": 3852,
+"second": 3866,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51760.0
+},
+{
+"first": 3842,
+"second": 3871,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -239.0
+},
+{
+"first": 3843,
+"second": 3871,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -232.0
+},
+{
+"first": 3851,
+"second": 3871,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51695.0
+},
+{
+"first": 3853,
+"second": 3871,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51700.0
+},
+{
+"first": 3842,
+"second": 3872,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -243.0
+},
+{
+"first": 3843,
+"second": 3872,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -236.0
+},
+{
+"first": 3851,
+"second": 3872,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51691.0
+},
+{
+"first": 3854,
+"second": 3872,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51697.0
+},
+{
+"first": 3855,
+"second": 3872,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 51699.0
+},
+{
+"first": 3982,
+"second": 3997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 5.0
+},
+{
+"first": 3983,
+"second": 3997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 15.0
+},
+{
+"first": 3990,
+"second": 3997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50953.0
+},
+{
+"first": 3992,
+"second": 3997,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 0,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50957.0
+},
+{
+"first": 3982,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -109.0
+},
+{
+"first": 3983,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -99.0
+},
+{
+"first": 3990,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50839.0
+},
+{
+"first": 3993,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1048576,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50844.0
+},
+{
+"first": 3994,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1049600,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50846.0
+},
+{
+"first": 3995,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1050624,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50847.0
+},
+{
+"first": 3996,
+"second": 4002,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1051648,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50851.0
+},
+{
+"first": 3982,
+"second": 4003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -116.0
+},
+{
+"first": 3983,
+"second": 4003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -106.0
+},
+{
+"first": 3991,
+"second": 4003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1298432,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50833.0
+},
+{
+"first": 3996,
+"second": 4003,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 1052672,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50844.0
+},
+{
+"first": 3982,
+"second": 4006,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -185.0
+},
+{
+"first": 3983,
+"second": 4006,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2101248,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -175.0
+},
+{
+"first": 3982,
+"second": 4007,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -190.0
+},
+{
+"first": 3983,
+"second": 4007,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2102272,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -180.0
+},
+{
+"first": 3982,
+"second": 4012,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -238.0
+},
+{
+"first": 3983,
+"second": 4012,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2103296,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -228.0
+},
+{
+"first": 3982,
+"second": 4013,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -243.0
+},
+{
+"first": 3983,
+"second": 4013,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 15,
+"overlap_offset": 2104320,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -233.0
+},
+{
+"first": 4444,
+"second": 4458,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 4445,
+"second": 4458,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 8994816,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 4444,
+"second": 4463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -105.0
+},
+{
+"first": 4445,
+"second": 4463,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10043392,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -98.0
+},
+{
+"first": 4444,
+"second": 4464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -108.0
+},
+{
+"first": 4445,
+"second": 4464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10047488,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -101.0
+},
+{
+"first": 4452,
+"second": 4464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 518144,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87807.0
+},
+{
+"first": 4454,
+"second": 4464,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 10311680,
+"overlap_len": 784384,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87813.0
+},
+{
+"first": 4444,
+"second": 4467,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -131.0
+},
+{
+"first": 4445,
+"second": 4467,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -124.0
+},
+{
+"first": 4454,
+"second": 4467,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11096064,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87790.0
+},
+{
+"first": 4444,
+"second": 4468,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -135.0
+},
+{
+"first": 4445,
+"second": 4468,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -128.0
+},
+{
+"first": 4454,
+"second": 4468,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11097088,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87786.0
+},
+{
+"first": 4444,
+"second": 4473,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -207.0
+},
+{
+"first": 4445,
+"second": 4473,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -200.0
+},
+{
+"first": 4453,
+"second": 4473,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87710.0
+},
+{
+"first": 4455,
+"second": 4473,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11098112,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87715.0
+},
+{
+"first": 4444,
+"second": 4474,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -211.0
+},
+{
+"first": 4445,
+"second": 4474,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -204.0
+},
+{
+"first": 4453,
+"second": 4474,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87706.0
+},
+{
+"first": 4456,
+"second": 4474,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11099136,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87712.0
+},
+{
+"first": 4457,
+"second": 4474,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11100160,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 87714.0
+},
+{
+"first": 4584,
+"second": 4599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11395072,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 4.0
+},
+{
+"first": 4585,
+"second": 4599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11395072,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 11.0
+},
+{
+"first": 4592,
+"second": 4599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11395072,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50760.0
+},
+{
+"first": 4594,
+"second": 4599,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 11395072,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50764.0
+},
+{
+"first": 4584,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12443648,
+"overlap_len": 4096,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -103.0
+},
+{
+"first": 4585,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12443648,
+"overlap_len": 4096,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -96.0
+},
+{
+"first": 4592,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12443648,
+"overlap_len": 3072,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50653.0
+},
+{
+"first": 4595,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12443648,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50658.0
+},
+{
+"first": 4596,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12444672,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50659.0
+},
+{
+"first": 4597,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12445696,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50661.0
+},
+{
+"first": 4598,
+"second": 4604,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12446720,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50664.0
+},
+{
+"first": 4584,
+"second": 4605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12447744,
+"overlap_len": 1048576,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -106.0
+},
+{
+"first": 4585,
+"second": 4605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12447744,
+"overlap_len": 1048576,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -99.0
+},
+{
+"first": 4593,
+"second": 4605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12693504,
+"overlap_len": 15360,
+"access": [
+"WW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50652.0
+},
+{
+"first": 4598,
+"second": 4605,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 12447744,
+"overlap_len": 261120,
+"access": [
+"RW"
+],
+"manifested": true,
+"second_started_before_first_ended_by_us": 50661.0
+},
+{
+"first": 4584,
+"second": 4608,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13496320,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -128.0
+},
+{
+"first": 4585,
+"second": 4608,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13496320,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -121.0
+},
+{
+"first": 4584,
+"second": 4609,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13497344,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -135.0
+},
+{
+"first": 4585,
+"second": 4609,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13497344,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -128.0
+},
+{
+"first": 4584,
+"second": 4614,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13498368,
+"overlap_len": 1024,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -187.0
+},
+{
+"first": 4585,
+"second": 4614,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13498368,
+"overlap_len": 1024,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -180.0
+},
+{
+"first": 4584,
+"second": 4615,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13499392,
+"overlap_len": 2048,
+"access": [
+"WW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -190.0
+},
+{
+"first": 4585,
+"second": 4615,
+"first_stream": 20,
+"second_stream": 7,
+"buffer": 21,
+"overlap_offset": 13499392,
+"overlap_len": 2048,
+"access": [
+"RW"
+],
+"manifested": false,
+"second_started_before_first_ended_by_us": -183.0
+}
+]

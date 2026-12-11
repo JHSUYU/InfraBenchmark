@@ -1,0 +1,73 @@
+--- a/deepspeed/runtime/zero/stage_1_and_2.py
++++ b/deepspeed/runtime/zero/stage_1_and_2.py
+@@ -930,9 +930,6 @@
+         if self.elements_in_ipg_bucket + param.numel() > self.reduce_bucket_size:
+             self.report_ipg_memory_usage("In ipg_remove_grads before reduce_ipg_grads", param.numel())
+             self.reduce_ipg_grads()
+-            if self.contiguous_gradients and self.overlap_comm:
+-                # Swap ipg_index between 0 and 1
+-                self.ipg_index = 1 - self.ipg_index
+             self.report_ipg_memory_usage("In ipg_remove_grads after reduce_ipg_grads", param.numel())
+ 
+         param_id = self.get_param_id(param)
+@@ -946,6 +943,11 @@
+                 self.extra_large_param_to_reduce = param
+             else:
+                 # keeping the gradients contiguous to prevent memory fragmentation, and avoid flattening
++                if len(self.ipg_buffer) == 0:
++                    self.ipg_buffer.append(
++                        torch.empty(int(self.reduce_bucket_size),
++                                    dtype=self.dtype,
++                                    device=get_accelerator().current_device_name()))
+                 new_grad_tensor = self.ipg_buffer[self.ipg_index].narrow(0, self.elements_in_ipg_bucket, param.numel())
+                 new_grad_tensor.copy_(grad_reduc.view(-1))
+                 grad_reduc.data = new_grad_tensor.data.view_as(grad_reduc)
+@@ -1039,6 +1041,7 @@
+             stream = self.reduction_stream
+             if not get_accelerator().resolves_data_dependency():
+                 stream.wait_stream(get_accelerator().current_stream())
++                get_accelerator().current_stream().wait_stream(stream)
+         else:
+             stream = get_accelerator().current_stream()
+ 
+@@ -1402,13 +1405,23 @@
+                     elif self.contiguous_gradients:
+                         self.copy_grads_in_partition(param)
+                 else:  # zero stage 1 - partition only optimizer state
+-                    if self.contiguous_gradients and self.is_param_in_current_partition[param_id]:
+-                        self.copy_grads_in_partition(param)
++                    if self.contiguous_gradients:
++                        if self.is_param_in_current_partition[param_id]:
++                            self.copy_grads_in_partition(param)
++                        else:
++                            # owned by another rank: this rank does not use it after the reduction
++                            self.clear_grad_attribute(param)
+ 
+         self.grads_in_ipg_bucket = []
+         self.params_in_ipg_bucket = []
+         self.ipg_bucket_has_moe_params = False
+         self.elements_in_ipg_bucket = 0
++        if self.contiguous_gradients and self.overlap_comm:
++            # The reduction stream works on this buffer from here on; the next bucket takes a new one.
++            # Until that work has run, the memory pool must not hand the buffer's memory out again.
++            for buf in self.ipg_buffer:
++                buf.record_stream(get_accelerator().current_stream())
++            self.ipg_buffer = []
+         #####################################################################
+ 
+     def reduce_ready_partitions_and_remove_grads(self, param, i):
+@@ -2041,12 +2054,8 @@
+                                 device=get_accelerator().current_device_name())
+             self.ipg_buffer.append(buf_0)
+ 
+-            # Use double buffers to avoid data access conflict when overlap_comm is enabled.
+-            if self.overlap_comm:
+-                buf_1 = torch.empty(int(self.reduce_bucket_size),
+-                                    dtype=self.dtype,
+-                                    device=get_accelerator().current_device_name())
+-                self.ipg_buffer.append(buf_1)
++            # With overlap_comm a bucket is never collected in a buffer that was handed to the
++            # reduction stream: every bucket gets a buffer of its own (see reduce_ipg_grads).
+             self.ipg_index = 0
+ 
+         if self.custom_loss_scaler:

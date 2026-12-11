@@ -1,0 +1,292 @@
+RANK 0
+all_reduce16 c7x10 
+  FLUSH@43: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@89: div_20 all_reduce16 c7x6 
+  FLUSH@115: div_20 all_reduce16 c7x10 
+  FLUSH@163: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@209: div_20 all_reduce16 c7x6 
+  FLUSH@235: div_20 all_reduce16 c7x10 
+  FLUSH@284: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@308: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV 
+FWD@766 BWD c7x12 
+  FLUSH@919: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@948: div_20 all_reduce16 c7x10 
+  FLUSH@996: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1042: div_20 all_reduce16 c7x6 
+  FLUSH@1068: div_20 all_reduce16 c7x10 
+  FLUSH@1116: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1162: div_20 all_reduce16 c7x6 
+  FLUSH@1188: div_20 all_reduce16 c7x10 
+  FLUSH@1237: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@1261: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@1720 BWD c7x12 
+  FLUSH@1873: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@1902: div_20 all_reduce16 c7x10 
+  FLUSH@1950: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1996: div_20 all_reduce16 c7x6 
+  FLUSH@2022: div_20 all_reduce16 c7x10 
+  FLUSH@2070: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2116: div_20 all_reduce16 c7x6 
+  FLUSH@2142: div_20 all_reduce16 c7x10 
+  FLUSH@2191: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@2215: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2674 BWD c7x12 
+  FLUSH@2827: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@2856: div_20 all_reduce16 c7x10 
+  FLUSH@2904: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2950: div_20 all_reduce16 c7x6 
+  FLUSH@2976: div_20 all_reduce16 c7x10 
+  FLUSH@3024: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@3070: div_20 all_reduce16 c7x6 
+  FLUSH@3096: div_20 all_reduce16 c7x10 
+  FLUSH@3145: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@3169: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@3628 BWD c7x12 
+  FLUSH@3781: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@3810: div_20 all_reduce16 c7x10 
+  FLUSH@3858: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@3904: div_20 all_reduce16 c7x6 
+  FLUSH@3930: div_20 all_reduce16 c7x10 
+  FLUSH@3978: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@4024: div_20 all_reduce16 c7x6 
+  FLUSH@4050: div_20 all_reduce16 c7x10 
+  FLUSH@4099: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@4123: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@4582 BWD c7x12 
+  FLUSH@4735: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@4764: div_20 all_reduce16 c7x10 
+  FLUSH@4812: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@4858: div_20 all_reduce16 c7x6 
+  FLUSH@4884: div_20 all_reduce16 c7x10 
+  FLUSH@4932: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@4978: div_20 all_reduce16 c7x6 
+  FLUSH@5004: div_20 all_reduce16 c7x10 
+  FLUSH@5053: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@5077: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@5536 BWD c7x12 
+  FLUSH@5689: div_20 cat20 all_reduce16 copy20x2 c7x6 
+  FLUSH@5718: div_20 all_reduce16 c7x10 
+  FLUSH@5766: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@5812: div_20 all_reduce16 c7x6 
+  FLUSH@5838: div_20 all_reduce16 c7x10 
+  FLUSH@5886: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@5932: div_20 all_reduce16 c7x6 
+  FLUSH@5958: div_20 all_reduce16 c7x10 
+  FLUSH@6007: div_20 cat20 all_reduce16 copy20x12 
+  FLUSH@6031: div_20 all_reduce16 copy20x1 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV
+RANK 1
+cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@49: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@83: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@138: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@152: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV 
+FWD@240 BWD c7x12 
+  FLUSH@393: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@420: div_20 all_reduce16 c7x10 
+  FLUSH@468: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@514: div_20 all_reduce16 c7x6 
+  FLUSH@540: div_20 all_reduce16 c7x10 
+  FLUSH@588: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@642: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@676: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@731: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@745: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@834 BWD c7x12 
+  FLUSH@987: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@1014: div_20 all_reduce16 c7x10 
+  FLUSH@1062: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1108: div_20 all_reduce16 c7x6 
+  FLUSH@1134: div_20 all_reduce16 c7x10 
+  FLUSH@1182: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@1236: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@1270: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@1325: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@1339: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@1428 BWD c7x12 
+  FLUSH@1581: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@1608: div_20 all_reduce16 c7x10 
+  FLUSH@1656: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1702: div_20 all_reduce16 c7x6 
+  FLUSH@1728: div_20 all_reduce16 c7x10 
+  FLUSH@1776: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@1830: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@1864: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@1919: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@1933: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2022 BWD c7x12 
+  FLUSH@2175: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@2202: div_20 all_reduce16 c7x10 
+  FLUSH@2250: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2296: div_20 all_reduce16 c7x6 
+  FLUSH@2322: div_20 all_reduce16 c7x10 
+  FLUSH@2370: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@2424: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@2458: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@2513: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@2527: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2616 BWD c7x12 
+  FLUSH@2769: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@2796: div_20 all_reduce16 c7x10 
+  FLUSH@2844: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2890: div_20 all_reduce16 c7x6 
+  FLUSH@2916: div_20 all_reduce16 c7x10 
+  FLUSH@2964: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@3018: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@3052: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@3107: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@3121: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@3210 BWD c7x12 
+  FLUSH@3363: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@3390: div_20 all_reduce16 c7x10 
+  FLUSH@3438: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@3484: div_20 all_reduce16 c7x6 
+  FLUSH@3510: div_20 all_reduce16 c7x10 
+  FLUSH@3558: div_20 cat20 all_reduce16 copy20x8 c7x8 
+  FLUSH@3612: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@3646: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@3701: div_20 cat20 all_reduce16 copy20x2 
+  FLUSH@3715: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV
+RANK 2
+all_reduce16 copy20x8 c7x6 
+  FLUSH@29: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@83: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@136: div_20 all_reduce16 c7x6 
+  FLUSH@162: div_20 all_reduce16 c7x10 
+  FLUSH@211: div_20 cat20 all_reduce16 
+  FLUSH@223: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV 
+FWD@315 BWD c7x12 
+  FLUSH@468: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@495: div_20 all_reduce16 c7x10 
+  FLUSH@543: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@595: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@629: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@683: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@736: div_20 all_reduce16 c7x6 
+  FLUSH@762: div_20 all_reduce16 c7x10 
+  FLUSH@811: div_20 cat20 all_reduce16 
+  FLUSH@823: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@916 BWD c7x12 
+  FLUSH@1069: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@1096: div_20 all_reduce16 c7x10 
+  FLUSH@1144: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@1196: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@1230: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@1284: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@1337: div_20 all_reduce16 c7x6 
+  FLUSH@1363: div_20 all_reduce16 c7x10 
+  FLUSH@1412: div_20 cat20 all_reduce16 
+  FLUSH@1424: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@1517 BWD c7x12 
+  FLUSH@1670: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@1697: div_20 all_reduce16 c7x10 
+  FLUSH@1745: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@1797: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@1831: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@1885: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@1938: div_20 all_reduce16 c7x6 
+  FLUSH@1964: div_20 all_reduce16 c7x10 
+  FLUSH@2013: div_20 cat20 all_reduce16 
+  FLUSH@2025: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2118 BWD c7x12 
+  FLUSH@2271: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@2298: div_20 all_reduce16 c7x10 
+  FLUSH@2346: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@2398: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@2432: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@2486: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@2539: div_20 all_reduce16 c7x6 
+  FLUSH@2565: div_20 all_reduce16 c7x10 
+  FLUSH@2614: div_20 cat20 all_reduce16 
+  FLUSH@2626: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2719 BWD c7x12 
+  FLUSH@2872: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@2899: div_20 all_reduce16 c7x10 
+  FLUSH@2947: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@2999: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@3033: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@3087: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@3140: div_20 all_reduce16 c7x6 
+  FLUSH@3166: div_20 all_reduce16 c7x10 
+  FLUSH@3215: div_20 cat20 all_reduce16 
+  FLUSH@3227: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@3320 BWD c7x12 
+  FLUSH@3473: div_20 cat20 all_reduce16 c7x6 
+  FLUSH@3500: div_20 all_reduce16 c7x10 
+  FLUSH@3548: div_20 cat20 all_reduce16 copy20x6 c7x8 
+  FLUSH@3600: div_20 all_reduce16 copy20x8 c7x6 
+  FLUSH@3634: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@3688: div_20 cat20 all_reduce16 copy20x7 c7x8 
+  FLUSH@3741: div_20 all_reduce16 c7x6 
+  FLUSH@3767: div_20 all_reduce16 c7x10 
+  FLUSH@3816: div_20 cat20 all_reduce16 
+  FLUSH@3828: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV
+RANK 3
+all_reduce16 c7x10 
+  FLUSH@44: div_20 cat20 all_reduce16 
+  FLUSH@56: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV 
+FWD@150 BWD c7x12 
+  FLUSH@303: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@342: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@396: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@451: div_20 all_reduce16 c7x6 
+  FLUSH@477: div_20 all_reduce16 c7x10 
+  FLUSH@525: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@571: div_20 all_reduce16 c7x6 
+  FLUSH@597: div_20 all_reduce16 c7x10 
+  FLUSH@646: div_20 cat20 all_reduce16 
+  FLUSH@658: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@753 BWD c7x12 
+  FLUSH@906: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@945: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@999: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@1054: div_20 all_reduce16 c7x6 
+  FLUSH@1080: div_20 all_reduce16 c7x10 
+  FLUSH@1128: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1174: div_20 all_reduce16 c7x6 
+  FLUSH@1200: div_20 all_reduce16 c7x10 
+  FLUSH@1249: div_20 cat20 all_reduce16 
+  FLUSH@1261: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@1356 BWD c7x12 
+  FLUSH@1509: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@1548: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@1602: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@1657: div_20 all_reduce16 c7x6 
+  FLUSH@1683: div_20 all_reduce16 c7x10 
+  FLUSH@1731: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@1777: div_20 all_reduce16 c7x6 
+  FLUSH@1803: div_20 all_reduce16 c7x10 
+  FLUSH@1852: div_20 cat20 all_reduce16 
+  FLUSH@1864: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@1959 BWD c7x12 
+  FLUSH@2112: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@2151: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@2205: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@2260: div_20 all_reduce16 c7x6 
+  FLUSH@2286: div_20 all_reduce16 c7x10 
+  FLUSH@2334: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2380: div_20 all_reduce16 c7x6 
+  FLUSH@2406: div_20 all_reduce16 c7x10 
+  FLUSH@2455: div_20 cat20 all_reduce16 
+  FLUSH@2467: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@2562 BWD c7x12 
+  FLUSH@2715: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@2754: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@2808: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@2863: div_20 all_reduce16 c7x6 
+  FLUSH@2889: div_20 all_reduce16 c7x10 
+  FLUSH@2937: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@2983: div_20 all_reduce16 c7x6 
+  FLUSH@3009: div_20 all_reduce16 c7x10 
+  FLUSH@3058: div_20 cat20 all_reduce16 
+  FLUSH@3070: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV 
+FWD@3165 BWD c7x12 
+  FLUSH@3318: div_20 cat20 all_reduce16 copy20x12 c7x6 
+  FLUSH@3357: div_20 all_reduce16 copy20x6 c7x10 
+  FLUSH@3411: div_20 cat20 all_reduce16 copy20x9 c7x8 
+  FLUSH@3466: div_20 all_reduce16 c7x6 
+  FLUSH@3492: div_20 all_reduce16 c7x10 
+  FLUSH@3540: div_20 cat20 all_reduce16 c7x8 
+  FLUSH@3586: div_20 all_reduce16 c7x6 
+  FLUSH@3612: div_20 all_reduce16 c7x10 
+  FLUSH@3661: div_20 cat20 all_reduce16 
+  FLUSH@3673: div_20 all_reduce16 SYNCDEV all_reduce16 c7x1 ALLGATHER SYNCDEV SYNCDEV

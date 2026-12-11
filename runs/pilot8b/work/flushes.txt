@@ -1,0 +1,372 @@
+=== rank 0
+   all_reduce(589) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@43: div_(6) cat(4) all_reduce(686) c7 c7 c7 c7 c7 c7 c7 c7
+   F@89: div_(8) all_reduce(755) c7 c7 c7 c7 c7 c7
+   F@115: div_(5) all_reduce(596) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@163: div_(5) cat(4) all_reduce(680) c7 c7 c7 c7 c7 c7 c7 c7
+   F@209: div_(8) all_reduce(765) c7 c7 c7 c7 c7 c7
+   F@235: div_(5) all_reduce(587) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@284: div_(7) cat(3) all_reduce(691) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) copy_(2) copy_(0) copy_(0) copy_(0)
+   F@308: div_(16) all_reduce(1307) copy_(9) SYNC all_reduce(1137) c7
+ --allgather at seq 374
+   SYNC
+ --forward at seq 766
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@919: div_(9) cat(4) all_reduce(772) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7
+   F@948: div_(5) all_reduce(601) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@996: div_(6) cat(6) all_reduce(686) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1042: div_(8) all_reduce(775) c7 c7 c7 c7 c7 c7
+   F@1068: div_(5) all_reduce(611) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1116: div_(6) cat(6) all_reduce(703) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1162: div_(9) all_reduce(801) c7 c7 c7 c7 c7 c7
+   F@1188: div_(5) all_reduce(601) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1237: div_(8) cat(5) all_reduce(695) copy_(2) copy_(2) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(3) copy_(1) copy_(1) copy_(1)
+   F@1261: div_(16) all_reduce(1330) copy_(9) SYNC all_reduce(26113) c7
+ --allgather at seq 1327
+   SYNC SYNC
+ --forward at seq 1720
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1873: div_(9) cat(6) all_reduce(754) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@1902: div_(5) all_reduce(30481) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1950: div_(6) cat(5) all_reduce(58539) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1996: div_(8) all_reduce(83417) c7 c7 c7 c7 c7 c7
+   F@2022: div_(7) all_reduce(32313) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2070: div_(8) cat(9) all_reduce(64071) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2116: div_(8) all_reduce(55823) c7 c7 c7 c7 c7 c7
+   F@2142: div_(8) all_reduce(32296) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2191: div_(7) cat(3) all_reduce(60221) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) copy_(2) copy_(0) copy_(0) copy_(1)
+   F@2215: div_(16) all_reduce(12462) copy_(9) SYNC all_reduce(50966) c7
+ --allgather at seq 2281
+   SYNC SYNC
+ --forward at seq 2674
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2827: div_(8) cat(4) all_reduce(776) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7
+   F@2856: div_(4) all_reduce(606) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2904: div_(6) cat(4) all_reduce(675) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2950: div_(8) all_reduce(755) c7 c7 c7 c7 c7 c7
+   F@2976: div_(5) all_reduce(600) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3024: div_(5) cat(4) all_reduce(671) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3070: div_(8) all_reduce(780) c7 c7 c7 c7 c7 c7
+   F@3096: div_(5) all_reduce(596) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3145: div_(7) cat(3) all_reduce(679) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) copy_(2) copy_(0) copy_(0) copy_(1)
+   F@3169: div_(16) all_reduce(1313) copy_(10) SYNC all_reduce(65290) c7
+ --allgather at seq 3235
+   SYNC SYNC
+ --forward at seq 3628
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3781: div_(9) cat(6) all_reduce(778) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@3810: div_(5) all_reduce(610) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3858: div_(6) cat(5) all_reduce(677) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3904: div_(9) all_reduce(773) c7 c7 c7 c7 c7 c7
+   F@3930: div_(5) all_reduce(593) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3978: div_(6) cat(6) all_reduce(669) c7 c7 c7 c7 c7 c7 c7 c7
+   F@4024: div_(8) all_reduce(767) c7 c7 c7 c7 c7 c7
+   F@4050: div_(5) all_reduce(595) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@4099: div_(8) cat(5) all_reduce(2580) copy_(2) copy_(2) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(3) copy_(1) copy_(1) copy_(1)
+   F@4123: div_(15) all_reduce(1337) copy_(10) SYNC all_reduce(40696) c7
+ --allgather at seq 4189
+   SYNC SYNC
+ --forward at seq 4582
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@4735: div_(9) cat(6) all_reduce(787) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@4764: div_(5) all_reduce(604) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@4812: div_(6) cat(5) all_reduce(717) c7 c7 c7 c7 c7 c7 c7 c7
+   F@4858: div_(8) all_reduce(761) c7 c7 c7 c7 c7 c7
+   F@4884: div_(5) all_reduce(610) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@4932: div_(6) cat(6) all_reduce(701) c7 c7 c7 c7 c7 c7 c7 c7
+   F@4978: div_(9) all_reduce(776) c7 c7 c7 c7 c7 c7
+   F@5004: div_(5) all_reduce(597) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@5053: div_(8) cat(5) all_reduce(716) copy_(2) copy_(2) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(3) copy_(1) copy_(1) copy_(1)
+   F@5077: div_(16) all_reduce(1321) copy_(9) SYNC all_reduce(66877) c7
+ --allgather at seq 5143
+   SYNC SYNC
+ --forward at seq 5536
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@5689: div_(9) cat(6) all_reduce(776) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@5718: div_(5) all_reduce(592) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@5766: div_(6) cat(6) all_reduce(675) c7 c7 c7 c7 c7 c7 c7 c7
+   F@5812: div_(8) all_reduce(773) c7 c7 c7 c7 c7 c7
+   F@5838: div_(5) all_reduce(603) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@5886: div_(6) cat(6) all_reduce(726) c7 c7 c7 c7 c7 c7 c7 c7
+   F@5932: div_(8) all_reduce(787) c7 c7 c7 c7 c7 c7
+   F@5958: div_(5) all_reduce(594) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@6007: div_(8) cat(5) all_reduce(682) copy_(2) copy_(2) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(3) copy_(1) copy_(1) copy_(1)
+   F@6031: div_(16) all_reduce(1366) copy_(9) SYNC all_reduce(29011) c7
+ --allgather at seq 6097
+   SYNC SYNC
+=== rank 1
+   cat(11) all_reduce(62579) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@49: div_(5) all_reduce(60420) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@83: div_(6) all_reduce(32367) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@138: div_(8) cat(4) all_reduce(60433) copy_(1) copy_(1)
+   F@152: div_(16) all_reduce(44873) SYNC all_reduce(30196) c7
+ --allgather at seq 235
+   SYNC
+ --forward at seq 240
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@393: div_(9) cat(4) all_reduce(248911) c7 c7 c7 c7 c7 c7
+   F@420: div_(7) all_reduce(42773) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@468: div_(8) cat(6) all_reduce(64336) c7 c7 c7 c7 c7 c7 c7 c7
+   F@514: div_(8) all_reduce(57676) c7 c7 c7 c7 c7 c7
+   F@540: div_(7) all_reduce(33872) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@588: div_(9) cat(5) all_reduce(64468) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@642: div_(8) all_reduce(56958) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@676: div_(7) all_reduce(32622) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@731: div_(8) cat(4) all_reduce(61469) copy_(1) copy_(1)
+   F@745: div_(16) all_reduce(46656) SYNC all_reduce(29226) c7
+ --allgather at seq 828
+   SYNC SYNC
+ --forward at seq 834
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@987: div_(9) cat(4) all_reduce(157286) c7 c7 c7 c7 c7 c7
+   F@1014: div_(8) all_reduce(58523) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1062: div_(8) cat(6) all_reduce(90317) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1108: div_(8) all_reduce(83402) c7 c7 c7 c7 c7 c7
+   F@1134: div_(7) all_reduce(32315) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1182: div_(8) cat(5) all_reduce(64077) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1236: div_(5) all_reduce(55792) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@1270: div_(6) all_reduce(32324) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1325: div_(7) cat(4) all_reduce(60202) copy_(1) copy_(1)
+   F@1339: div_(16) all_reduce(12402) SYNC all_reduce(24604) c7
+ --allgather at seq 1422
+   SYNC SYNC
+ --forward at seq 1428
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1581: div_(9) cat(4) all_reduce(229032) c7 c7 c7 c7 c7 c7
+   F@1608: div_(7) all_reduce(52218) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1656: div_(9) cat(5) all_reduce(64381) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1702: div_(8) all_reduce(58908) c7 c7 c7 c7 c7 c7
+   F@1728: div_(8) all_reduce(33079) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1776: div_(9) cat(8) all_reduce(64683) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1830: div_(8) all_reduce(57589) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@1864: div_(6) all_reduce(32627) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1919: div_(8) cat(4) all_reduce(61948) copy_(1) copy_(1)
+   F@1933: div_(16) all_reduce(45833) SYNC all_reduce(51253) c7
+ --allgather at seq 2016
+   SYNC SYNC
+ --forward at seq 2022
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2175: div_(8) cat(4) all_reduce(351533) c7 c7 c7 c7 c7 c7
+   F@2202: div_(8) all_reduce(28528) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2250: div_(8) cat(7) all_reduce(46897) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2296: div_(8) all_reduce(41728) c7 c7 c7 c7 c7 c7
+   F@2322: div_(8) all_reduce(26252) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2370: div_(8) cat(6) all_reduce(46629) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2424: div_(5) all_reduce(41387) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@2458: div_(6) all_reduce(23520) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2513: div_(8) cat(3) all_reduce(46148) copy_(1) copy_(1)
+   F@2527: div_(16) all_reduce(34503) SYNC all_reduce(4622) c7
+ --allgather at seq 2610
+   SYNC SYNC
+ --forward at seq 2616
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2769: div_(9) cat(4) all_reduce(220323) c7 c7 c7 c7 c7 c7
+   F@2796: div_(8) all_reduce(46534) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2844: div_(8) cat(6) all_reduce(71119) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2890: div_(8) all_reduce(46738) c7 c7 c7 c7 c7 c7
+   F@2916: div_(8) all_reduce(27112) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2964: div_(9) cat(5) all_reduce(52378) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3018: div_(9) all_reduce(46377) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@3052: div_(6) all_reduce(26375) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3107: div_(8) cat(4) all_reduce(50389) copy_(1) copy_(1)
+   F@3121: div_(16) all_reduce(36809) SYNC all_reduce(10) c7
+ --allgather at seq 3204
+   SYNC SYNC
+ --forward at seq 3210
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3363: div_(8) cat(4) all_reduce(235118) c7 c7 c7 c7 c7 c7
+   F@3390: div_(8) all_reduce(66586) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3438: div_(8) cat(8) all_reduce(72304) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3484: div_(9) all_reduce(63933) c7 c7 c7 c7 c7 c7
+   F@3510: div_(9) all_reduce(36393) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3558: div_(8) cat(5) all_reduce(74389) copy_(1) copy_(2) copy_(1) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3612: div_(5) all_reduce(63872) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@3646: div_(6) all_reduce(36412) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3701: div_(8) cat(4) all_reduce(69505) copy_(1) copy_(1)
+   F@3715: div_(16) all_reduce(54917) SYNC all_reduce(23773) c7
+ --allgather at seq 3798
+   SYNC SYNC
+=== rank 2
+   all_reduce(56214) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@29: div_(6) all_reduce(32960) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@83: div_(9) cat(6) all_reduce(62559) copy_(3) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@136: div_(8) all_reduce(60410) c7 c7 c7 c7 c7 c7
+   F@162: div_(8) all_reduce(32401) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@211: div_(7) cat(4) all_reduce(60447)
+   F@223: div_(14) all_reduce(44812) SYNC all_reduce(25726) c7
+ --allgather at seq 310
+   SYNC
+ --forward at seq 315
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@468: div_(9) cat(4) all_reduce(243037) c7 c7 c7 c7 c7 c7
+   F@495: div_(7) all_reduce(42795) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@543: div_(8) cat(5) all_reduce(64332) copy_(2) copy_(1) copy_(2) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@595: div_(6) all_reduce(57657) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@629: div_(6) all_reduce(33874) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@683: div_(7) cat(7) all_reduce(64452) copy_(3) copy_(0) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@736: div_(8) all_reduce(56946) c7 c7 c7 c7 c7 c7
+   F@762: div_(7) all_reduce(32653) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@811: div_(8) cat(3) all_reduce(61475)
+   F@823: div_(14) all_reduce(46592) SYNC all_reduce(3743) c7
+ --allgather at seq 910
+   SYNC SYNC
+ --forward at seq 916
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1069: div_(8) cat(4) all_reduce(178995) c7 c7 c7 c7 c7 c7
+   F@1096: div_(8) all_reduce(58536) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1144: div_(8) cat(5) all_reduce(90312) copy_(1) copy_(1) copy_(2) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1196: div_(6) all_reduce(83374) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@1230: div_(6) all_reduce(32332) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1284: div_(8) cat(7) all_reduce(64047) copy_(3) copy_(0) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1337: div_(8) all_reduce(55790) c7 c7 c7 c7 c7 c7
+   F@1363: div_(8) all_reduce(32351) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1412: div_(7) cat(3) all_reduce(60206)
+   F@1424: div_(14) all_reduce(12343) SYNC all_reduce(57235) c7
+ --allgather at seq 1511
+   SYNC SYNC
+ --forward at seq 1517
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1670: div_(8) cat(4) all_reduce(355629) c7 c7 c7 c7 c7 c7
+   F@1697: div_(7) all_reduce(52235) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1745: div_(8) cat(5) all_reduce(64370) copy_(2) copy_(1) copy_(3) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1797: div_(6) all_reduce(58889) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@1831: div_(7) all_reduce(33086) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1885: div_(8) cat(6) all_reduce(64659) copy_(3) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1938: div_(4) all_reduce(57588) c7 c7 c7 c7 c7 c7
+   F@1964: div_(9) all_reduce(32650) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2013: div_(7) cat(3) all_reduce(61953)
+   F@2025: div_(14) all_reduce(45780) SYNC all_reduce(26544) c7
+ --allgather at seq 2112
+   SYNC SYNC
+ --forward at seq 2118
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2271: div_(8) cat(4) all_reduce(357339) c7 c7 c7 c7 c7 c7
+   F@2298: div_(8) all_reduce(28544) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2346: div_(8) cat(5) all_reduce(46890) copy_(1) copy_(1) copy_(3) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2398: div_(6) all_reduce(41707) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@2432: div_(6) all_reduce(26250) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2486: div_(8) cat(5) all_reduce(46612) copy_(3) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2539: div_(4) all_reduce(41386) c7 c7 c7 c7 c7 c7
+   F@2565: div_(8) all_reduce(23542) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2614: div_(7) cat(3) all_reduce(46140)
+   F@2626: div_(14) all_reduce(34465) SYNC all_reduce(11) c7
+ --allgather at seq 2713
+   SYNC SYNC
+ --forward at seq 2719
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2872: div_(9) cat(4) all_reduce(286523) c7 c7 c7 c7 c7 c7
+   F@2899: div_(7) all_reduce(46552) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2947: div_(8) cat(5) all_reduce(71114) copy_(1) copy_(1) copy_(3) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2999: div_(6) all_reduce(46709) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@3033: div_(6) all_reduce(27128) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3087: div_(8) cat(6) all_reduce(52360) copy_(3) copy_(0) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3140: div_(5) all_reduce(46369) c7 c7 c7 c7 c7 c7
+   F@3166: div_(6) all_reduce(26410) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3215: div_(7) cat(3) all_reduce(50391)
+   F@3227: div_(14) all_reduce(36747) SYNC all_reduce(44720) c7
+ --allgather at seq 3314
+   SYNC SYNC
+ --forward at seq 3320
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3473: div_(8) cat(4) all_reduce(371967) c7 c7 c7 c7 c7 c7
+   F@3500: div_(7) all_reduce(66599) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3548: div_(8) cat(5) all_reduce(72301) copy_(1) copy_(1) copy_(3) copy_(0) copy_(0) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3600: div_(6) all_reduce(63915) copy_(2) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@3634: div_(6) all_reduce(36400) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3688: div_(9) cat(5) all_reduce(74362) copy_(3) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3741: div_(4) all_reduce(63883) c7 c7 c7 c7 c7 c7
+   F@3767: div_(8) all_reduce(36442) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3816: div_(7) cat(3) all_reduce(69514)
+   F@3828: div_(14) all_reduce(54866) SYNC all_reduce(41719) c7
+ --allgather at seq 3915
+   SYNC SYNC
+=== rank 3
+   all_reduce(32385) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@44: div_(7) cat(4) all_reduce(60448)
+   F@56: div_(15) all_reduce(44835) SYNC all_reduce(9) c7
+ --allgather at seq 145
+   SYNC
+ --forward at seq 150
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@303: div_(9) cat(4) all_reduce(103988) copy_(5) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@342: div_(6) all_reduce(42755) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@396: div_(8) cat(4) all_reduce(64325) copy_(4) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) copy_(3) c7 c7 c7 c7 c7 c7 c7 c7
+   F@451: div_(8) all_reduce(51141) c7 c7 c7 c7 c7 c7
+   F@477: div_(9) all_reduce(33879) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@525: div_(7) cat(4) all_reduce(50948) c7 c7 c7 c7 c7 c7 c7 c7
+   F@571: div_(8) all_reduce(50103) c7 c7 c7 c7 c7 c7
+   F@597: div_(8) all_reduce(32647) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@646: div_(7) cat(4) all_reduce(49180)
+   F@658: div_(15) all_reduce(46624) SYNC all_reduce(10) c7
+ --allgather at seq 747
+   SYNC SYNC
+ --forward at seq 753
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@906: div_(8) cat(4) all_reduce(46327) copy_(4) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@945: div_(5) all_reduce(461) copy_(2) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@999: div_(6) cat(4) all_reduce(519) copy_(7) copy_(1) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(2) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1054: div_(8) all_reduce(608) c7 c7 c7 c7 c7 c7
+   F@1080: div_(5) all_reduce(478) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1128: div_(6) cat(4) all_reduce(549) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1174: div_(8) all_reduce(617) c7 c7 c7 c7 c7 c7
+   F@1200: div_(5) all_reduce(487) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1249: div_(7) cat(4) all_reduce(530)
+   F@1261: div_(15) all_reduce(982) SYNC all_reduce(10) c7
+ --allgather at seq 1350
+   SYNC SYNC
+ --forward at seq 1356
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1509: div_(9) cat(6) all_reduce(139227) copy_(6) copy_(1) copy_(1) copy_(1) copy_(2) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@1548: div_(8) all_reduce(52184) copy_(2) copy_(1) copy_(1) copy_(1) copy_(2) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1602: div_(7) cat(5) all_reduce(64365) copy_(4) copy_(1) copy_(2) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(3) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1657: div_(8) all_reduce(54531) c7 c7 c7 c7 c7 c7
+   F@1683: div_(7) all_reduce(33096) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1731: div_(7) cat(4) all_reduce(53857) c7 c7 c7 c7 c7 c7 c7 c7
+   F@1777: div_(8) all_reduce(53600) c7 c7 c7 c7 c7 c7
+   F@1803: div_(8) all_reduce(32645) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@1852: div_(7) cat(4) all_reduce(51868)
+   F@1864: div_(15) all_reduce(45795) SYNC all_reduce(9) c7
+ --allgather at seq 1953
+   SYNC SYNC
+ --forward at seq 1959
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2112: div_(8) cat(4) all_reduce(208795) copy_(5) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@2151: div_(6) all_reduce(28513) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2205: div_(8) cat(10) all_reduce(46885) copy_(4) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) copy_(3) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2260: div_(3) all_reduce(41703) c7 c7 c7 c7 c7 c7
+   F@2286: div_(8) all_reduce(26264) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2334: div_(7) cat(4) all_reduce(38727) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2380: div_(8) all_reduce(23832) c7 c7 c7 c7 c7 c7
+   F@2406: div_(6) all_reduce(15161) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2455: div_(8) cat(4) all_reduce(556)
+   F@2467: div_(15) all_reduce(24778) SYNC all_reduce(21103) c7
+ --allgather at seq 2556
+   SYNC SYNC
+ --forward at seq 2562
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2715: div_(8) cat(4) all_reduce(301469) copy_(5) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7
+   F@2754: div_(6) all_reduce(46525) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(0) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2808: div_(9) cat(5) all_reduce(71102) copy_(4) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) copy_(3) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2863: div_(3) all_reduce(46713) c7 c7 c7 c7 c7 c7
+   F@2889: div_(10) all_reduce(27127) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@2937: div_(8) cat(11) all_reduce(52374) c7 c7 c7 c7 c7 c7 c7 c7
+   F@2983: div_(8) all_reduce(46393) c7 c7 c7 c7 c7 c7
+   F@3009: div_(8) all_reduce(26400) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3058: div_(8) cat(4) all_reduce(50387)
+   F@3070: div_(15) all_reduce(36768) SYNC all_reduce(39781) c7
+ --allgather at seq 3159
+   SYNC SYNC
+ --forward at seq 3165
+   c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3318: div_(9) cat(4) all_reduce(332885) copy_(5) copy_(0) copy_(0) copy_(0) copy_(1) copy_(1) copy_(1) copy_(1) copy_(1) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7
+   F@3357: div_(6) all_reduce(66572) copy_(2) copy_(1) copy_(0) copy_(0) copy_(1) copy_(1) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3411: div_(7) cat(6) all_reduce(72291) copy_(4) copy_(1) copy_(1) copy_(0) copy_(0) copy_(0) copy_(1) copy_(0) copy_(3) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3466: div_(3) all_reduce(63914) c7 c7 c7 c7 c7 c7
+   F@3492: div_(9) all_reduce(36408) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3540: div_(8) cat(6) all_reduce(74372) c7 c7 c7 c7 c7 c7 c7 c7
+   F@3586: div_(9) all_reduce(63900) c7 c7 c7 c7 c7 c7
+   F@3612: div_(8) all_reduce(36441) c7 c7 c7 c7 c7 c7 c7 c7 c7 c7
+   F@3661: div_(7) cat(4) all_reduce(69506)
+   F@3673: div_(15) all_reduce(54888) SYNC all_reduce(9) c7
+ --allgather at seq 3762
+   SYNC SYNC

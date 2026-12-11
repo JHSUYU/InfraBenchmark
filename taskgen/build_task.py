@@ -69,8 +69,8 @@ CUT_STEP = 1  # the given trace starts inside this training step
 # per rank: the file starts right after the bucket hand-off that is this fraction of the way through CUT_STEP
 CUT_FRACTION = (0.16, 0.53, 0.34, 0.75)
 GAPS_US = (0.0, 50.0, 500.0)
-# The questions (choose_questions): few entries, chosen as contrasts. 10 are graded
-# (handed_over: 2 corrupted, 3 intact, 1 not recorded; applied: 2 wrong, 1 correct, 1 not recorded), 2 are not
+# The questions (choose_questions): few entries, chosen as contrasts against simpler ideas of the memory pool.
+# 10 are graded (handed_over: 5 decided + 1 not recorded; applied: 3 decided + 1 not recorded), 2 are not
 # (one per table that the recording does not decide).
 N_GRADED = 10
 N_LISTED = N_GRADED + 2
@@ -231,73 +231,65 @@ def accepted_answers(states_per_gap, all_states):
     return [states_per_gap[0]]
 
 
+IDEAS = ("fresh", "previous", "unregistered", "first_freed", "lifo", "held", "lowest")
+
+
 def choose_questions(acc_h, acc_a, naive, names, world, steps, all_steps):
     """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = decided, three = undecided).
-    naive[idea] = (handed_over, applied) tables that a simpler, wrong idea of the memory would give.
-    Deterministic. -> (handed_over questions, applied questions, notes) with the questions as key tuples.
+    naive[idea] = (handed_over, applied) tables that a simpler, wrong idea of the memory pool would give
+    (solve.memory_of_buckets() lists them). Deterministic.
+    -> (handed_over questions, applied questions, notes) with the questions as key tuples.
 
-    Version 7 asks few entries (10 graded), chosen as CONTRASTS, so that no simple rule answers them:
-      handed_over  two "corrupted" entries (different ranks); an "intact" entry of the same rank and tensor
-                   as one of them in a neighbouring step (same code path, other timing); an "intact" entry
-                   that "every bucket is collected in the memory of the one before" AND "the pool gives
-                   freed memory back at once, always" both call corrupted; an "intact" entry that is called
-                   corrupted if the first buffer of the step is taken to be freed like the others (else a
-                   second one of the previous kind); one entry of a step that is not completely in the
-                   trace; one that the recording does not decide
-      applied      two "wrong" entries (different tensors and steps), one "correct" entry that "memory of
-                   the bucket before" calls wrong (else one next to a wrong tensor), one entry of a step
-                   that is not completely in the trace, one undecided"""
+    10 graded entries: handed_over 5 decided + 1 of a step that is not completely in the trace, applied 3 decided
+    + 1 not completely in the trace; plus one undecided entry per table. The decided ones are chosen greedily so
+    that every wrong idea answers at least TARGET of them wrongly (as far as the run allows), with at least two
+    corrupted and two intact handed_over entries and at least one wrong and one correct applied entry."""
+    TARGET = 2
     rng = random.Random(QUESTION_SEED)
     missing = [s for s in all_steps if s not in steps]
     assert missing, "need a step that is not completely in the trace"
-    idx = {n: i for i, n in enumerate(names)}
-    H = lambda r, s, n: acc_h.get((r, s, n), [None] * 3)  # noqa: E731
-    nh = lambda idea, k: naive[idea][0][k[0]][k[1]][k[2]]  # noqa: E731
-    na = lambda idea, k: naive[idea][1][k[0]][k[1]]  # noqa: E731
-    notes = {}
-
-    def choice(pool, what, fallback=None):
-        pool = sorted(set(pool))
-        notes[what] = len(pool)
-        if not pool and fallback is not None:
-            return choice(fallback[0], fallback[1])
-        assert pool, f"nothing to choose from: {what}"
-        return rng.choice(pool)
-
-    corrupted = [k for k, a in acc_h.items() if a == ["corrupted"]]
-    intact = [k for k, a in acc_h.items() if a == ["intact"]]
-    # (1) a corrupted entry whose neighbouring step is intact for the same rank and tensor, and that neighbour
-    flips = [(k, (k[0], s2, k[2])) for k in corrupted for s2 in (k[1] - 1, k[1] + 1) if H(k[0], s2, k[2]) == ["intact"]]
-    bad, good = choice(flips, "corrupted with an intact neighbouring step")
-    q_h = [bad, good]
-    # (2) a corrupted entry of another rank (and another step if there is one)
-    q_h.append(choice([k for k in corrupted if k[0] != bad[0] and k[1] != bad[1]], "corrupted, other rank and step",
-                      ([k for k in corrupted if k[0] != bad[0]], "corrupted, other rank")))
-    # (3) intact, although both simpler ideas of the memory say corrupted
-    both = [k for k in intact if k not in q_h and nh("previous", k) == "corrupted" and nh("unregistered", k) == "corrupted"]
-    q_h.append(choice(both, "intact; 'memory of the bucket before' and 'freed at once' say corrupted",
-                      ([k for k in intact if k not in q_h and nh("previous", k) == "corrupted"],
-                       "intact; 'memory of the bucket before' says corrupted")))
-    # (4) intact, corrupted if the first buffer of the step were freed like the others
-    first = [k for k in intact if k not in q_h and nh("first_freed", k) == "corrupted"]
-    q_h.append(choice(first, "intact; corrupted if the first buffer were freed",
-                      ([k for k in intact if k not in q_h and nh("previous", k) == "corrupted"
-                        and k[2] != q_h[-1][2]], "intact; 'memory of the bucket before' says corrupted (second)")))
-    hot = sorted({k[2] for k in corrupted})  # tensors that are corrupted somewhere
-    q_h.append(choice([(r, missing[-1], n) for r in range(1, world) for n in hot], "not recorded"))
-    q_h.append(choice([k for k, a in acc_h.items() if len(a) == 3 and k[2] in hot], "undecided"))
-
-    wrong = [k for k, a in acc_a.items() if a == ["wrong"]]
-    w1 = choice(wrong, "wrong")
-    q_a = [w1, choice([k for k in wrong if abs(idx[k[1]] - idx[w1[1]]) > 8 and k[0] != w1[0]], "second wrong",
-                      ([k for k in wrong if k[1] != w1[1]], "second wrong (other tensor)"))]
-    wrong_idx = {idx[k[1]] for k in wrong}
-    q_a.append(choice([k for k, a in acc_a.items() if a == ["correct"] and na("previous", k) == "wrong"],
-                      "correct; 'memory of the bucket before' says wrong",
-                      ([k for k, a in acc_a.items() if a == ["correct"] and any(abs(idx[k[1]] - w) == 1 for w in wrong_idx)],
-                       "correct next to a wrong tensor")))
-    q_a.append(choice([(missing[-1], n) for n in sorted({k[1] for k in wrong})], "not recorded (applied)"))
-    q_a.append(choice([k for k, a in acc_a.items() if len(a) == 3], "undecided (applied)"))
+    wrong_ideas = {}
+    for k, a in acc_h.items():
+        if len(a) == 1:
+            wrong_ideas[("h",) + k] = {m for m in IDEAS if naive[m][0][k[0]][k[1]][k[2]] != a[0]}
+    for k, a in acc_a.items():
+        if len(a) == 1:
+            wrong_ideas[("a",) + k] = {m for m in IDEAS if naive[m][1][k[0]][k[1]] != a[0]}
+    value = {key: (acc_h[key[1:]] if key[0] == "h" else acc_a[key[1:]])[0] for key in wrong_ideas}
+    need = {("h", "corrupted"): 2, ("h", "intact"): 2, ("a", "wrong"): 1, ("a", "correct"): 1}
+    budget = {"h": 5, "a": 3}
+    covered = collections.Counter()
+    chosen = []
+    order = sorted(wrong_ideas)
+    rng.shuffle(order)
+    while budget["h"] or budget["a"]:
+        def score(key):
+            t = key[0]
+            if not budget[t] or key in chosen:
+                return None
+            # the categories that still have to be filled leave no room for anything else
+            open_needs = {c: n for c, n in need.items() if c[0] == t and n > 0}
+            if sum(open_needs.values()) >= budget[t] and (t, value[key]) not in open_needs:
+                return None
+            gain = sum(max(0, TARGET - covered[m]) for m in wrong_ideas[key])
+            # no two questions about the same rank, step and bucket neighbourhood
+            same = sum(1 for c in chosen if c[0] == t and c[1:-1] == key[1:-1])
+            return (gain, -same, len(wrong_ideas[key]))
+        best = max((k for k in order if score(k) is not None), key=score)
+        chosen.append(best)
+        budget[best[0]] -= 1
+        if (best[0], value[best]) in need:
+            need[(best[0], value[best])] -= 1
+        covered.update(wrong_ideas[best])
+    notes = {"answered_wrongly_by_idea": {m: covered[m] for m in IDEAS}}
+    q_h = [c[1:] for c in chosen if c[0] == "h"]
+    q_a = [c[1:] for c in chosen if c[0] == "a"]
+    hot = sorted({k[2] for k, a in acc_h.items() if a == ["corrupted"]})
+    q_h.append(rng.choice(sorted((r, missing[-1], n) for r in range(1, world) for n in hot)))
+    q_h.append(rng.choice(sorted(k for k, a in acc_h.items() if len(a) == 3 and k[2] in hot)))
+    wrong_t = sorted({k[1] for k, a in acc_a.items() if a == ["wrong"]})
+    q_a.append(rng.choice(sorted((missing[-1], n) for n in wrong_t)))
+    q_a.append(rng.choice(sorted(k for k, a in acc_a.items() if len(a) == 3)))
     rng.shuffle(q_h)
     rng.shuffle(q_a)
     return q_h, q_a, notes
@@ -337,6 +329,7 @@ def main():
     ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v7"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "silent-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
+    ap.add_argument("--lib", default=PATCHED_PKG, help="the library copy the recording imported (repro/make_patched.py)")
     args = ap.parse_args()
     out = args.out
     if os.path.exists(out):
@@ -348,12 +341,12 @@ def main():
     os.makedirs(os.path.join(out, "tests"))
 
     # ---- source of the library (renamed) and the renaming function for everything else
-    pkg = PATCHED_PKG  # made by repro/make_patched.py; the recording job imported exactly this copy
+    pkg = os.path.abspath(args.lib)  # made by repro/make_patched.py; the recording job imported exactly this copy
     patched = open(os.path.join(pkg, "runtime", "zero", "stage_1_and_2.py")).read()
     assert "the next bucket takes a new one" in patched and "% len(self.ipg_buffer)" not in patched, \
         "not the version-7 copy"
     rec0 = open(os.path.join(args.run, "buggy_traced", "trace", "rank0.recorder.json")).read()
-    assert "third_party/injected/deepspeed" in rec0 and "site-packages/deepspeed" not in rec0, \
+    assert os.path.relpath(pkg, ROOT) + "/" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"
     modules = os.path.join(args.run, "buggy_traced", "loaded_modules.json")
     if args.no_disguise:
@@ -508,7 +501,7 @@ def main():
              for s in steps for n in names}
     # what simpler (wrong) ideas of where the buckets are collected would answer: used to choose questions
     # that such an idea gets wrong
-    naive = {m: solver.solve(memory=m) for m in ("fresh", "previous", "unregistered", "first_freed")}
+    naive = {m: solver.solve(memory=m) for m in IDEAS}
     # the ranks at fault for an applied gradient, as two sets; a set is decided only if it is decided for
     # every rank: (input) the rank handed over something corrupted, (output) the rank kept, for its part of the
     # tensor, something other than the output of the right all_reduce
@@ -620,7 +613,12 @@ def main():
     # ---- cross-check: the reference solution (agent-visible files only) against tracer/replay.py.
     # "unknown" from the reference solution where the replay is definite is allowed (it does not know
     # which memory a bucket really got); anything else that differs is a contradiction.
-    cmp = {"entries": 0, "agree": 0, "reference_unknown_replay_definite": 0, "contradictions": []}
+    # "unknown" from the replay where the reference solution is definite is allowed as well: the replay sees
+    # writes of unrelated operations into memory a bucket had used (the memory pool handed it to them), which
+    # nothing in the agent's files shows. Such an entry is not graded (accepted_answers() needs every gap of
+    # both to agree on a definite state).
+    cmp = {"entries": 0, "agree": 0, "reference_unknown_replay_definite": 0, "replay_unknown_reference_definite": 0,
+           "contradictions": []}
 
     def one(what, where, real, mine):
         cmp["entries"] += 1
@@ -629,6 +627,9 @@ def main():
         elif mine == "unknown" or (isinstance(mine, dict) and all(
                 mine[r] in (real[r], "unknown") for r in real)):
             cmp["reference_unknown_replay_definite"] += 1
+        elif real == "unknown" or (isinstance(real, dict) and all(
+                real[r] in (mine[r], "unknown") for r in real)):
+            cmp["replay_unknown_reference_definite"] += 1
         else:
             cmp["contradictions"].append([what] + where + [real, mine])
 

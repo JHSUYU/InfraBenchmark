@@ -120,11 +120,29 @@ EDITS = [
 '''),
 ]
 
+# Version 8: version 7 plus a "protection" that is not one. Before the buffer is given up, every bucket buffer is
+# registered with the memory pool for "the stream that uses it" - but the line runs after the
+# `with stream(reduction_stream)` block, where the current stream is the compute stream again, i.e. the stream
+# the buffer was allocated on. PyTorch's record_stream() with the tensor's own stream does nothing
+# (repro/probe/alloc_rules.py, cases A1 and C2). The behaviour is that of version 7.
+EDITS_V8 = EDITS[:-1] + [(EDITS[-1][0], EDITS[-1][1].replace(
+    """            # The reduction stream works on this buffer from here on; the next bucket takes a new one.
+            self.ipg_buffer = []
+""", """            # The reduction stream works on this buffer from here on; the next bucket takes a new one.
+            # Until that work has run, the memory pool must not hand the buffer's memory out again.
+            for buf in self.ipg_buffer:
+                buf.record_stream(get_accelerator().current_stream())
+            self.ipg_buffer = []
+"""))]
+assert EDITS_V8[-1][1] != EDITS[-1][1]
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(ROOT, "third_party", "injected"))
+    ap.add_argument("--version", type=int, default=7, choices=(7, 8))
     args = ap.parse_args()
+    edits = EDITS_V8 if args.version == 8 else EDITS
     src = os.path.dirname(importlib.util.find_spec("deepspeed").origin)
     dst = os.path.join(args.out, "deepspeed")
     if os.path.exists(dst):
@@ -132,13 +150,14 @@ def main():
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     old = open(os.path.join(src, REL)).read()
     new = old
-    for a, b in EDITS:
+    for a, b in edits:
         assert new.count(a) == 1, (new.count(a), a[:80])
         new = new.replace(a, b)
     open(os.path.join(dst, REL), "w").write(new)
     diff = "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True),
                                         "a/deepspeed/" + REL, "b/deepspeed/" + REL))
-    open(os.path.join(ROOT, "repro", "injected_bug.patch"), "w").write(diff)
+    open(os.path.join(ROOT, "repro", "injected_bug.patch" if args.version == 7 else "injected_bug_v8.patch"),
+         "w").write(diff)
     print(diff)
 
 

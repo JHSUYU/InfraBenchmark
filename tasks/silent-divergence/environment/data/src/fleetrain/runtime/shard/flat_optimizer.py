@@ -1351,6 +1351,9 @@ class FleetrainShardOptimizer(ShardOptimizer):
         self.grad_queue_numel = 0
         if self.packed_grads and self.async_grad_sync:
 
+
+            for buf in self.grad_queue_buffers:
+                buf.record_stream(get_accelerator().current_stream())
             self.grad_queue_buffers = []
 
 

@@ -1,0 +1,146 @@
+chunk A 12 597248
+    out_bias 0 4096 [0]
+    ln_f.weight 4096 256 [3]
+    ln_f.bias 4352 256 [3]
+    blocks.5.fc2.bias 4608 256 [3]
+    blocks.5.fc2.weight 4864 262144 [3]
+    blocks.5.fc1.bias 267008 1024 [3]
+    blocks.5.fc1.weight 268032 262144 [3]
+    blocks.5.ln2.weight 530176 256 [3]
+    blocks.5.ln2.bias 530432 256 [3]
+    blocks.5.attn.out_proj.bias 530688 256 [3]
+    blocks.5.attn.out_proj.weight 530944 65536 [3]
+    blocks.5.attn.in_proj_bias 596480 768 [3]
+   SPAN P0 off=0 n=4096 [('out_bias', 0, 4096)]
+   SPAN P3 off=4096 n=593152 [('ln_f.weight', 0, 256), ('ln_f.bias', 0, 256), ('blocks.5.fc2.bias', 0, 256), ('blocks.5.fc2.weight', 0, 262144), ('blocks.5.fc1.bias', 0, 1024), ('blocks.5.fc1.weight', 0, 262144), ('blocks.5.ln2.weight', 0, 256), ('blocks.5.ln2.bias', 0, 256), ('blocks.5.attn.out_proj.bias', 0, 256), ('blocks.5.attn.out_proj.weight', 0, 65536), ('blocks.5.attn.in_proj_bias', 0, 768)]
+   rank 0 B 1 K 1 total 2 cat
+   rank 1 B 0 K 0 total 0 cat
+   rank 2 B 0 K 0 total 0 cat
+   rank 3 B 1 K 11 total 12 cat
+chunk B 6 460544
+    blocks.5.attn.in_proj_weight 0 196608 [3]
+    blocks.5.ln1.weight 196608 256 [3]
+    blocks.5.ln1.bias 196864 256 [3]
+    blocks.4.fc2.bias 197120 256 [3]
+    blocks.4.fc2.weight 197376 262144 [3]
+    blocks.4.fc1.bias 459520 1024 [3]
+   SPAN P3 off=0 n=460544 [('blocks.5.attn.in_proj_weight', 0, 196608), ('blocks.5.ln1.weight', 0, 256), ('blocks.5.ln1.bias', 0, 256), ('blocks.4.fc2.bias', 0, 256), ('blocks.4.fc2.weight', 0, 262144), ('blocks.4.fc1.bias', 0, 1024)]
+   rank 0 B 0 K 0 total 0 inplace
+   rank 1 B 0 K 0 total 0 inplace
+   rank 2 B 0 K 0 total 0 inplace
+   rank 3 B 0 K 6 total 6 inplace
+chunk C 10 526592
+    blocks.4.fc1.weight 0 262144 [3]
+    blocks.4.ln2.weight 262144 256 [3]
+    blocks.4.ln2.bias 262400 256 [3]
+    blocks.4.attn.out_proj.bias 262656 256 [3]
+    blocks.4.attn.out_proj.weight 262912 65536 [3]
+    blocks.4.attn.in_proj_bias 328448 768 [3]
+    blocks.4.attn.in_proj_weight 329216 196608 [2, 3]
+    blocks.4.ln1.weight 525824 256 [2]
+    blocks.4.ln1.bias 526080 256 [2]
+    blocks.3.fc2.bias 526336 256 [2]
+   SPAN P3 off=0 n=329216 [('blocks.4.fc1.weight', 0, 262144), ('blocks.4.ln2.weight', 0, 256), ('blocks.4.ln2.bias', 0, 256), ('blocks.4.attn.out_proj.bias', 0, 256), ('blocks.4.attn.out_proj.weight', 0, 65536), ('blocks.4.attn.in_proj_bias', 0, 768)]
+   SPAN P2 off=329216 n=129536 [('blocks.4.attn.in_proj_weight', 0, 129536)]
+   SPAN P3 off=458752 n=67072 [('blocks.4.attn.in_proj_weight', 129536, 67072)]
+   SPAN P2 off=525824 n=768 [('blocks.4.ln1.weight', 0, 256), ('blocks.4.ln1.bias', 0, 256), ('blocks.3.fc2.bias', 0, 256)]
+   rank 0 B 0 K 0 total 0 cat
+   rank 1 B 0 K 0 total 0 cat
+   rank 2 B 2 K 4 total 6 cat
+   rank 3 B 2 K 7 total 9 cat
+chunk D 8 592384
+    blocks.3.fc2.weight 0 262144 [2]
+    blocks.3.fc1.bias 262144 1024 [2]
+    blocks.3.fc1.weight 263168 262144 [2]
+    blocks.3.ln2.weight 525312 256 [2]
+    blocks.3.ln2.bias 525568 256 [2]
+    blocks.3.attn.out_proj.bias 525824 256 [2]
+    blocks.3.attn.out_proj.weight 526080 65536 [2]
+    blocks.3.attn.in_proj_bias 591616 768 [2]
+   SPAN P2 off=0 n=592384 [('blocks.3.fc2.weight', 0, 262144), ('blocks.3.fc1.bias', 0, 1024), ('blocks.3.fc1.weight', 0, 262144), ('blocks.3.ln2.weight', 0, 256), ('blocks.3.ln2.bias', 0, 256), ('blocks.3.attn.out_proj.bias', 0, 256), ('blocks.3.attn.out_proj.weight', 0, 65536), ('blocks.3.attn.in_proj_bias', 0, 768)]
+   rank 0 B 0 K 0 total 0 inplace
+   rank 1 B 0 K 0 total 0 inplace
+   rank 2 B 0 K 8 total 8 inplace
+   rank 3 B 0 K 0 total 0 inplace
+chunk E 6 460544
+    blocks.3.attn.in_proj_weight 0 196608 [2]
+    blocks.3.ln1.weight 196608 256 [2]
+    blocks.3.ln1.bias 196864 256 [2]
+    blocks.2.fc2.bias 197120 256 [2]
+    blocks.2.fc2.weight 197376 262144 [2]
+    blocks.2.fc1.bias 459520 1024 [2]
+   SPAN P2 off=0 n=460544 [('blocks.3.attn.in_proj_weight', 0, 196608), ('blocks.3.ln1.weight', 0, 256), ('blocks.3.ln1.bias', 0, 256), ('blocks.2.fc2.bias', 0, 256), ('blocks.2.fc2.weight', 0, 262144), ('blocks.2.fc1.bias', 0, 1024)]
+   rank 0 B 0 K 0 total 0 inplace
+   rank 1 B 0 K 0 total 0 inplace
+   rank 2 B 0 K 6 total 6 inplace
+   rank 3 B 0 K 0 total 0 inplace
+chunk F 10 526592
+    blocks.2.fc1.weight 0 262144 [2]
+    blocks.2.ln2.weight 262144 256 [2]
+    blocks.2.ln2.bias 262400 256 [2]
+    blocks.2.attn.out_proj.bias 262656 256 [2]
+    blocks.2.attn.out_proj.weight 262912 65536 [1, 2]
+    blocks.2.attn.in_proj_bias 328448 768 [1]
+    blocks.2.attn.in_proj_weight 329216 196608 [1]
+    blocks.2.ln1.weight 525824 256 [1]
+    blocks.2.ln1.bias 526080 256 [1]
+    blocks.1.fc2.bias 526336 256 [1]
+   SPAN P2 off=0 n=262912 [('blocks.2.fc1.weight', 0, 262144), ('blocks.2.ln2.weight', 0, 256), ('blocks.2.ln2.bias', 0, 256), ('blocks.2.attn.out_proj.bias', 0, 256)]
+   SPAN P1 off=262912 n=61696 [('blocks.2.attn.out_proj.weight', 0, 61696)]
+   SPAN P2 off=324608 n=3840 [('blocks.2.attn.out_proj.weight', 61696, 3840)]
+   SPAN P1 off=328448 n=198144 [('blocks.2.attn.in_proj_bias', 0, 768), ('blocks.2.attn.in_proj_weight', 0, 196608), ('blocks.2.ln1.weight', 0, 256), ('blocks.2.ln1.bias', 0, 256), ('blocks.1.fc2.bias', 0, 256)]
+   rank 0 B 0 K 0 total 0 cat
+   rank 1 B 2 K 6 total 8 cat
+   rank 2 B 2 K 5 total 7 cat
+   rank 3 B 0 K 0 total 0 cat
+chunk G 8 592384
+    blocks.1.fc2.weight 0 262144 [1]
+    blocks.1.fc1.bias 262144 1024 [1]
+    blocks.1.fc1.weight 263168 262144 [1]
+    blocks.1.ln2.weight 525312 256 [1]
+    blocks.1.ln2.bias 525568 256 [1]
+    blocks.1.attn.out_proj.bias 525824 256 [1]
+    blocks.1.attn.out_proj.weight 526080 65536 [1]
+    blocks.1.attn.in_proj_bias 591616 768 [1]
+   SPAN P1 off=0 n=592384 [('blocks.1.fc2.weight', 0, 262144), ('blocks.1.fc1.bias', 0, 1024), ('blocks.1.fc1.weight', 0, 262144), ('blocks.1.ln2.weight', 0, 256), ('blocks.1.ln2.bias', 0, 256), ('blocks.1.attn.out_proj.bias', 0, 256), ('blocks.1.attn.out_proj.weight', 0, 65536), ('blocks.1.attn.in_proj_bias', 0, 768)]
+   rank 0 B 0 K 0 total 0 inplace
+   rank 1 B 0 K 8 total 8 inplace
+   rank 2 B 0 K 0 total 0 inplace
+   rank 3 B 0 K 0 total 0 inplace
+chunk H 6 460544
+    blocks.1.attn.in_proj_weight 0 196608 [1]
+    blocks.1.ln1.weight 196608 256 [1]
+    blocks.1.ln1.bias 196864 256 [1]
+    blocks.0.fc2.bias 197120 256 [1]
+    blocks.0.fc2.weight 197376 262144 [1]
+    blocks.0.fc1.bias 459520 1024 [1]
+   SPAN P1 off=0 n=460544 [('blocks.1.attn.in_proj_weight', 0, 196608), ('blocks.1.ln1.weight', 0, 256), ('blocks.1.ln1.bias', 0, 256), ('blocks.0.fc2.bias', 0, 256), ('blocks.0.fc2.weight', 0, 262144), ('blocks.0.fc1.bias', 0, 1024)]
+   rank 0 B 0 K 0 total 0 inplace
+   rank 1 B 0 K 6 total 6 inplace
+   rank 2 B 0 K 0 total 0 inplace
+   rank 3 B 0 K 0 total 0 inplace
+chunk I 10 534528
+    blocks.0.fc1.weight 0 262144 [0, 1]
+    blocks.0.ln2.weight 262144 256 [0]
+    blocks.0.ln2.bias 262400 256 [0]
+    blocks.0.attn.out_proj.bias 262656 256 [0]
+    blocks.0.attn.out_proj.weight 262912 65536 [0]
+    blocks.0.attn.in_proj_bias 328448 768 [0]
+    blocks.0.attn.in_proj_weight 329216 196608 [0]
+    blocks.0.ln1.weight 525824 256 [0]
+    blocks.0.ln1.bias 526080 256 [0]
+    pos 526336 8192 [0]
+   SPAN P0 off=0 n=124928 [('blocks.0.fc1.weight', 0, 124928)]
+   SPAN P1 off=124928 n=137216 [('blocks.0.fc1.weight', 124928, 137216)]
+   SPAN P0 off=262144 n=272384 [('blocks.0.ln2.weight', 0, 256), ('blocks.0.ln2.bias', 0, 256), ('blocks.0.attn.out_proj.bias', 0, 256), ('blocks.0.attn.out_proj.weight', 0, 65536), ('blocks.0.attn.in_proj_bias', 0, 768), ('blocks.0.attn.in_proj_weight', 0, 196608), ('blocks.0.ln1.weight', 0, 256), ('blocks.0.ln1.bias', 0, 256), ('pos', 0, 8192)]
+   rank 0 B 2 K 10 total 12 cat
+   rank 1 B 1 K 1 total 2 cat
+   rank 2 B 0 K 0 total 0 cat
+   rank 3 B 0 K 0 total 0 cat
+chunk J 1 1048576
+    tok.weight 0 1048576 [0]
+   SPAN P0 off=0 n=1048576 [('tok.weight', 0, 1048576)]
+   rank 0 B 0 K 1 total 1 inplace
+   rank 1 B 0 K 0 total 0 inplace
+   rank 2 B 0 K 0 total 0 inplace
+   rank 3 B 0 K 0 total 0 inplace

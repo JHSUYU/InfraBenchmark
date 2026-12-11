@@ -374,7 +374,7 @@ def happens_before(recs):
     return snap
 
 
-MAX_ALTERNATIVES = 64
+MAX_ALTERNATIVES = 512
 
 
 def memory_of_buckets(buckets, L, gap_us, memory="pool"):
@@ -415,7 +415,12 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
       "fresh"      every bucket has memory of its own (what the library text suggests)
       "previous"   every bucket is collected in the memory of the bucket before it
       "unregistered"  as "pool", but in-place buckets are free at once as well
-      "first_freed"   as "pool", but the first buffer of the step is freed like the others"""
+      "first_freed"   as "pool", but the first buffer of the step is freed like the others
+      "lifo"          as "pool", but of several free blocks the one freed last is handed out
+      "lowest"        as "pool", but of several free blocks the one that was used first is handed out (it
+                      has the lowest address if the blocks were cut one after the other from fresh memory;
+                      true in the recordings checked, but not something the trace shows)
+      "held"          as "pool", but a block reduced in place by NCCL stays reserved for the rest of the step"""
     normal = [j for j, B in enumerate(L["buckets"]) if not B["oversized"]]
     if memory == "fresh":
         return [[B["space"] or f"block of bucket {j}" for j, B in enumerate(L["buckets"])]]
@@ -424,8 +429,22 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
 
     alternatives = []
 
-    def go(pos, held, free_now, kept_back, names):
-        """held: blocks in use; free_now: blocks certainly free; kept_back: [(block, end of all_reduce)]"""
+    def pick(avail, busy, freed_at):
+        """-> the blocks the request can get"""
+        if not avail:
+            return [min(x for x in range(len(L["buckets"]) + 1) if x not in busy)]  # a block not used before
+        if memory == "lifo":
+            return [max(avail, key=lambda b: (freed_at.get(b, -1), b))]
+        if memory == "lowest":
+            return [min(avail)]
+        # Of several free blocks of the same size the pool takes the one with the lowest address. The trace
+        # has no addresses, so every free block is a possibility.
+        return sorted(avail)
+
+    def go(pos, held, free_now, kept_back, names, freed_at=None):
+        """held: blocks in use; free_now: blocks certainly free; kept_back: [(block, end of all_reduce)];
+        freed_at: block -> position of the bucket whose hand-off freed it (only for memory="lifo")"""
+        freed_at = freed_at or {}
         if len(alternatives) >= MAX_ALTERNATIVES:
             return
         if pos == len(normal):
@@ -442,6 +461,9 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
             t_hi = seen["fills"][0]["t_submit_us"]
             sure, maybe, still = [], [], []
             for blk, t_end in kept_back:
+                if memory == "held":
+                    still.append((blk, t_end))
+                    continue
                 (sure if t_end + gap_us <= t_lo else still if t_end >= t_hi + gap_us else maybe).append((blk, t_end))
             options = []
             for mask in range(1 << len(maybe)):
@@ -449,8 +471,8 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
                 rest = still + [m for i, m in enumerate(maybe) if not mask >> i & 1]
                 avail = set(free_now) | {blk for blk, _ in sure + back}
                 busy = held | {blk for blk, _ in rest}
-                blk = min(avail) if avail else min(x for x in range(len(L["buckets"]) + 1) if x not in busy)
-                options.append((blk, rest, avail - {blk}))
+                for blk in pick(avail, busy, freed_at):
+                    options.append((blk, rest, avail - {blk}))
         for opt in options:
             blk = opt[0]
             rest = opt[1]
@@ -458,6 +480,8 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
             names2 = dict(names)
             names2[j] = f"block {blk}"
             held2, free2, kept2 = set(held), set(avail), list(rest)
+            freed2 = dict(freed_at)
+            freed2[blk] = pos
             if pos == 0 and memory != "first_freed":
                 held2.add(blk)  # buf_0 in backward() keeps it alive
             elif B["in_place"] and memory != "unregistered":
@@ -465,7 +489,7 @@ def memory_of_buckets(buckets, L, gap_us, memory="pool"):
                 kept2.append((blk, t_end))
             else:
                 free2.add(blk)
-            go(pos + 1, held2, free2, kept2, names2)
+            go(pos + 1, held2, free2, kept2, names2, freed2)
 
     go(0, set(), set(), [], {})
     return alternatives

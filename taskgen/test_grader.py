@@ -113,7 +113,7 @@ def main():
     #     unregistered  the pool gives every freed buffer back at once (NCCL's registration not known)
     #     first_freed   the first buffer of the step is freed like the others (buf_0 not noticed)
     ideas = {m: from_tables(*solve.solve(with_kept=True, memory=m))
-             for m in ("fresh", "previous", "unregistered", "first_freed")}
+             for m in ("fresh", "previous", "unregistered", "first_freed", "lifo", "held")}
     # (2) from the internal trace: only "another parameter's gradient was copied over it" counts as
     #     corruption; results written back by late reductions are ignored
     copies_only = {}
@@ -266,6 +266,7 @@ def main():
     models = (("memory of its own per bucket", ideas["fresh"]), ("memory of the bucket before", ideas["previous"]),
               ("freed buffers given back at once", ideas["unregistered"]),
               ("first buffer freed like the others", ideas["first_freed"]),
+
               ("copies only", copies_only), ("next step", later),
               ("previous step", earlier), ("ranks rotated", rotated), ("partial step taken as complete", partly),
               )
@@ -281,6 +282,10 @@ def main():
                       ans(*public_bug, function=src["functions_not_accepted_examples"][0])))
     for label, (h, a) in models:
         assert wrong_somewhere(h, a), f"the wrong answer '{label}' happens to be right on every graded entry"
+    # Ideas that differ from the real pool only in WHICH of several free blocks is handed out, or in how long a
+    # block stays reserved: the graded entries do not depend on that (the reference solution tries every
+    # choice), so these may well be right everywhere. Reported, not asserted.
+    models += (("last freed block handed out first", ideas["lifo"]), ("in-place blocks reserved all step", ideas["held"]))
     print("applied is 'wrong' exactly when some rank handed over something corrupted, on every asked graded entry:",
           naive_is_enough)
 
