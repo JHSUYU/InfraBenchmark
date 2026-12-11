@@ -1210,7 +1210,8 @@ class FleetrainShardOptimizer(ShardOptimizer):
         start = source_offset
         accumulated_grad = accumulated_grad.view(-1).narrow(0, start, num_elements)
 
-        self.param_grad_norms[param_id] = accumulated_grad.data.double().norm(2)
+
+        self.param_grad_norms[param_id] = accumulated_grad.data
 
     def host_copy_grad_to_master_async(self, param):
         param_id = self.get_param_id(param)
@@ -1243,7 +1244,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
 
                 if param_id in self.param_grad_norms:
-                    param_norm = self.param_grad_norms[param_id]
+                    param_norm = self.param_grad_norms[param_id].double().norm(2)
                     total_norm += param_norm.item()**2
                 else:
 
@@ -1280,7 +1281,9 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if self.is_gradient_accumulation_boundary:
                 self.record_grad_norm_on_device(param)
 
-                self.track_grad_overflow(param)
+
+                if self.dtype == torch.float16:
+                    self.track_grad_overflow(param)
 
                 self.host_copy_grad_to_master_async(param)
 

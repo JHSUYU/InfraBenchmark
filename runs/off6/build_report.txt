@@ -1,0 +1,320 @@
+wrote 41 files to /u/vnr3ne/InfraBenchmark/tasks/offload-divergence/.disguise_tmp/fleetrain, 644 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/offload-divergence/.disguise_tmp/rename_map.json
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+kept: decided 956 {'correct': 709, 'wrong': 247} undecided 4 order-dependent 0
+    idea after_next       wrong on 151: gold {'correct': 129, 'wrong': 22} ; with per_param also wrong: 131
+    idea bucket_end_only  wrong on 0: gold {} ; with per_param also wrong: 0
+    idea first_fit        wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_carry         wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_clipping      wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_late_read     wrong on 0: gold {} ; with per_param also wrong: 0
+    idea norm_view_until_next_step wrong on 48: gold {'correct': 28, 'wrong': 20} ; with per_param also wrong: 28
+    idea nothing_wrong    wrong on 247: gold {'wrong': 247} ; with per_param also wrong: 2
+    idea per_param        wrong on 153: gold {'correct': 151, 'wrong': 2} ; with per_param also wrong: 153
+    idea zeros_harmful    wrong on 12: gold {'correct': 12} ; with per_param also wrong: 8
+handed_over: decided 476 {'wrong': 232, 'correct': 244} undecided 4 order-dependent 0
+    idea after_next       wrong on 131: gold {'correct': 113, 'wrong': 18} ; with per_param also wrong: 113
+    idea bucket_end_only  wrong on 10: gold {'correct': 10} ; with per_param also wrong: 10
+    idea first_fit        wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_carry         wrong on 232: gold {'wrong': 232} ; with per_param also wrong: 0
+    idea no_clipping      wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_late_read     wrong on 0: gold {} ; with per_param also wrong: 0
+    idea norm_view_until_next_step wrong on 48: gold {'correct': 28, 'wrong': 20} ; with per_param also wrong: 28
+    idea nothing_wrong    wrong on 232: gold {'wrong': 232} ; with per_param also wrong: 0
+    idea per_param        wrong on 126: gold {'correct': 126} ; with per_param also wrong: 126
+    idea zeros_harmful    wrong on 0: gold {} ; with per_param also wrong: 0
+applied: decided 462 {'wrong': 462} undecided 0 order-dependent 0
+    idea after_next       wrong on 0: gold {} ; with per_param also wrong: 0
+    idea bucket_end_only  wrong on 0: gold {} ; with per_param also wrong: 0
+    idea first_fit        wrong on 0: gold {} ; with per_param also wrong: 0
+    idea no_carry         wrong on 462: gold {'wrong': 462} ; with per_param also wrong: 0
+    idea no_clipping      wrong on 230: gold {'wrong': 230} ; with per_param also wrong: 0
+    idea no_late_read     wrong on 0: gold {} ; with per_param also wrong: 0
+    idea norm_view_until_next_step wrong on 0: gold {} ; with per_param also wrong: 0
+    idea nothing_wrong    wrong on 462: gold {'wrong': 462} ; with per_param also wrong: 0
+    idea per_param        wrong on 0: gold {} ; with per_param also wrong: 0
+    idea zeros_harmful    wrong on 0: gold {} ; with per_param also wrong: 0
+replay vs reference: {'agree': 5706} contradictions: []
+{
+ "task_dir": "tasks/offload-divergence",
+ "library_py_files": 41,
+ "per_rank": {
+  "0": {
+   "records": 12625
+  },
+  "1": {
+   "records": 10955
+  },
+  "2": {
+   "records": 11125
+  },
+  "3": {
+   "records": 11783
+  }
+ },
+ "entries": {
+  "kept": {
+   "correct": 709,
+   "wrong": 247,
+   "not graded": 4
+  },
+  "handed_over": {
+   "wrong": 232,
+   "correct": 244,
+   "not graded": 4
+  },
+  "applied": {
+   "wrong": 462
+  }
+ },
+ "graded_entries_each_idea_gets_right": {
+  "zeros_harmful": {
+   "kept": 944,
+   "handed_over": 476,
+   "applied": 462
+  },
+  "no_carry": {
+   "kept": 956,
+   "handed_over": 244,
+   "applied": 0
+  },
+  "no_clipping": {
+   "kept": 956,
+   "handed_over": 476,
+   "applied": 232
+  },
+  "nothing_wrong": {
+   "kept": 709,
+   "handed_over": 244,
+   "applied": 0
+  },
+  "per_param": {
+   "kept": 803,
+   "handed_over": 350,
+   "applied": 462
+  },
+  "after_next": {
+   "kept": 805,
+   "handed_over": 345,
+   "applied": 462
+  },
+  "first_fit": {
+   "kept": 956,
+   "handed_over": 476,
+   "applied": 462
+  },
+  "bucket_end_only": {
+   "kept": 956,
+   "handed_over": 466,
+   "applied": 462
+  },
+  "norm_view_until_next_step": {
+   "kept": 908,
+   "handed_over": 428,
+   "applied": 462
+  },
+  "no_late_read": {
+   "kept": 956,
+   "handed_over": 476,
+   "applied": 462
+  }
+ },
+ "questions": {
+  "kept": [
+   [
+    [
+     1,
+     0,
+     0,
+     "blocks.1.ln1.weight"
+    ],
+    "correct",
+    [
+     "after_next",
+     "per_param",
+     "zeros_harmful"
+    ]
+   ],
+   [
+    [
+     2,
+     1,
+     1,
+     "blocks.2.fc2.bias"
+    ],
+    "correct",
+    [
+     "after_next",
+     "norm_view_until_next_step",
+     "per_param"
+    ]
+   ],
+   [
+    [
+     1,
+     3,
+     1,
+     "blocks.1.fc2.bias"
+    ],
+    "wrong",
+    [
+     "after_next",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     2,
+     1,
+     1,
+     "blocks.3.ln2.bias"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     0,
+     4,
+     1,
+     "blocks.0.attn.in_proj_bias"
+    ],
+    "correct",
+    [
+     "after_next",
+     "norm_view_until_next_step",
+     "per_param"
+    ]
+   ],
+   [
+    [
+     3,
+     0,
+     0,
+     "blocks.5.ln1.bias"
+    ],
+    "correct",
+    [
+     "after_next",
+     "per_param"
+    ]
+   ]
+  ],
+  "handed_over": [
+   [
+    [
+     2,
+     5,
+     "blocks.3.fc1.weight"
+    ],
+    "correct",
+    [
+     "after_next",
+     "bucket_end_only",
+     "per_param"
+    ]
+   ],
+   [
+    [
+     2,
+     2,
+     "blocks.3.ln1.weight"
+    ],
+    "correct",
+    [
+     "after_next",
+     "norm_view_until_next_step",
+     "per_param"
+    ]
+   ],
+   [
+    [
+     2,
+     1,
+     "blocks.3.attn.out_proj.bias"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     1,
+     3,
+     "blocks.0.fc2.bias"
+    ],
+    "wrong",
+    [
+     "no_carry",
+     "norm_view_until_next_step",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     0,
+     "blocks.4.ln2.weight"
+    ],
+    "correct",
+    [
+     "after_next",
+     "per_param"
+    ]
+   ],
+   [
+    [
+     0,
+     1,
+     "pos"
+    ],
+    "wrong",
+    [
+     "no_carry",
+     "nothing_wrong"
+    ]
+   ]
+  ],
+  "applied": [
+   [
+    [
+     2,
+     "blocks.4.attn.out_proj.bias"
+    ],
+    "wrong",
+    [
+     "no_carry",
+     "no_clipping",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     4,
+     "blocks.2.attn.out_proj.weight"
+    ],
+    "wrong",
+    [
+     "no_carry",
+     "no_clipping",
+     "nothing_wrong"
+    ]
+   ]
+  ]
+ },
+ "reference_solution_vs_replay": {
+  "agree": 5706
+ },
+ "contradictions": [],
+ "entries_depending_on_layernorm_order (not graded)": {},
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/flat_optimizer.py",
+  "functions": [
+   "accumulate_gradients",
+   "host_accumulate_grad_async"
+  ],
+  "functions_not_accepted_examples": [
+   "backward",
+   "sync_flat_grads"
+  ]
+ }
+}

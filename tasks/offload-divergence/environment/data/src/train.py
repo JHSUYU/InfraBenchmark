@@ -23,6 +23,8 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--chunk", type=int, default=600000, help="sync_chunk_numel (elements)")
+    ap.add_argument("--clip", type=float, default=0.0, help="gradient_clipping (0: off)")
+    ap.add_argument("--untied", action="store_true", help="output projection with its own weight")
     ap.add_argument("--out", required=True, help="output directory for this run")
     args = ap.parse_args()
 
@@ -37,7 +39,7 @@ def main():
     torch.cuda.set_device(device)
 
     # Same initial weights on every rank; different data on every rank.
-    model = TinyLM()
+    model = TinyLM(tied=not args.untied)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
 
     ft_config = {
@@ -45,6 +47,7 @@ def main():
         "gradient_accumulation_steps": args.accum,
         "report_every_steps": 10**9,
         "shard_allow_untested_optimizer": True,
+        "gradient_clipping": args.clip,
         "shard_force_ft_cpu_optimizer": False,
         "shard_optimization": {
             "stage": 2,
@@ -79,7 +82,7 @@ def main():
         emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} shard_stage=2 async_grad_sync={bool(args.async_sync)} "
              f"packed_grads=True sync_chunk_numel={args.chunk} offload_optimizer=cpu "
-             f"gradient_accumulation_steps={args.accum}")
+             f"gradient_accumulation_steps={args.accum} gradient_clipping={args.clip}")
 
 
     for step in range(args.steps):
@@ -92,7 +95,8 @@ def main():
             losses.append(loss)
         if rank == 0:
             norm = sum(p.detach().double().pow(2).sum().item() for p in model.parameters())**0.5
-            emit(f"step {step:03d} | loss {sum(l.item() for l in losses) / len(losses):.9f} | weight_norm {norm:.9f}")
+            emit(f"step {step:03d} | loss {sum(l.item() for l in losses) / len(losses):.9f} | weight_norm {norm:.9f}"
+                 f" | grad_norm {float(engine.get_global_grad_norm()):.9f}")
 
 
     if rank == 0:

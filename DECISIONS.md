@@ -1479,3 +1479,25 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   - 盖到 k 段：sink 也错。
 - 复现脚本的改动：`tracer/replay_z3.py` 按 q/k/v 三段分别判断；`affected_by` 对只错 q 段的情况去掉本层 sink。出题器加了错误想法 `chunk_blind`（以为 q 段错也会传到 sink）。
 - 磁盘：15:54 用户配额满了，两个作业因此失败（不是训练出错）。删了第 2 题旧版本（runs/z3a–z3d、z3f、z3g）里被 git 忽略的大文件（验证数据、原始 profiler 文件），git 跟踪的文件没动。第 3 题的 runs/off* 没动。
+
+### 第 3 题第 4 版出题（`taskgen/offload/build.py --run runs/off6`，报告 `runs/off6/build_report.txt`）
+- 参考解答对标准答案：5706 项全部一致，0 个矛盾。参考解答的检查"小参数拷贝不超过 8 微秒"改成 15 微秒（off6 rank 1 有一次 10 微秒；大参数最短 22 微秒）。
+- 已确定的项：kept 709 对 / 247 错（4 项不确定）；handed_over 244 对 / 232 错（4 项不确定）；applied 462 项全错（6 步都裁剪了）。
+- 各种错误想法在已确定的项里会答错的数目（kept / handed / applied）：
+
+  | 想法 | kept | handed | applied | 说明 |
+  |---|---|---|---|---|
+  | per_param | 153 | 126 | 0 | 以为清掉梯度就释放（第 3 版的主要陷阱） |
+  | after_next | 151 | 131 | 0 | 第 2 版的规则 |
+  | bucket_end_only | 0 | 10 | 0 | 漏掉范数字典拿着缓冲区 |
+  | norm_view_until_next_step | 48 | 48 | 0 | 漏掉 step() 末尾清空字典 |
+  | no_clipping | 0 | 0 | 230 | 漏掉裁剪：各部分都对就以为整体对 |
+  | zeros_harmful | 12 | 0 | 0 | 以为加 0 也算错 |
+  | no_carry | 0 | 232 | 462 | 以为错误不会带到后面 |
+  | first_fit、no_late_read | 0 | 0 | 0 | 这次录制上没有差别 |
+
+- 出题：12 道计分题（kept 5、handed_over 5、applied 2），另外 2 道不计分（录制定不下来）。
+  - 每道计分题至少挡一个想法：bucket_end_only 1 道，norm_view_until_next_step 3 道，no_clipping 2 道，zeros_harmful 1 道，per_param/after_next 6 道，no_carry 4 道。
+  - 计分题的答案：7 个 correct，5 个 wrong。
+- 参考解答 12/12 接受；26 个改错的答案（每个计分项换成另两个值、换函数、换文件）全部被拒（`build_dev/mutate_check.py`）。
+- 已知弱点：applied 一栏全是"错"；看出裁剪的人，把 applied 全答"错"就对了。

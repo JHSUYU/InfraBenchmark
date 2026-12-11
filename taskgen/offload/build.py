@@ -59,7 +59,7 @@ STATIC1 = os.path.join(ROOT, "taskgen", "static")  # task 1: Dockerfile, test.sh
 GAPS_US = (0.0, 50.0, 500.0)
 STATES = ("correct", "wrong", "unknown")
 # graded entries per table, plus one entry per table (kept, handed_over) that the recording does not decide
-QUESTIONS = {"kept": 4, "handed_over": 4, "applied": 2}
+QUESTIONS = {"kept": 5, "handed_over": 5, "applied": 2}
 N_UNGRADED = {"kept": 1, "handed_over": 1}
 QUESTION_SEED = 3
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
@@ -210,21 +210,25 @@ def choose(acc, ideas, keys, plan, n_ungraded, rng):
     return out, {k: score.get(k) for k in out}
 
 
-# Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong", "no_late_read").
-# The main trap is per_param: the staging buffer taken as released when the gradient attribute is cleared (it is
-# released only at the end of the bucket, see FUNCTIONS); after_next is version 2's rule. Both see overwrites where
-# there were none; after_next also misses some that happened. On recording off4 first_fit and no_late_read change
-# nothing.
+# Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong", "no_late_read",
+# "no_clipping"). Version 4 on recording off6: per_param (buffer taken as released when the gradient attribute is
+# cleared) and after_next (version 2's rule) see overwrites where there were none; norm_view_until_next_step (the
+# norm view taken to hold the last micro-batch's buffers until the next step) gets the next steps' memory wrong;
+# bucket_end_only (the norm view missed) sees overwrites at the last micro-batch; no_clipping takes a tensor's update
+# as right when all its parts are, although the clipping factor came from wrong sums. first_fit and no_late_read
+# change nothing on off6.
 PLAN = {
-    "kept": [{"per_param", "after_next"}, {"per_param"}, {"nothing_wrong"}, {"zeros_harmful"}],
-    "handed_over": [{"per_param", "after_next"}, {"per_param"}, {"after_next"}, {"no_carry"}],
-    "applied": [{"per_param", "after_next"}, {"nothing_wrong"}],
+    "kept": [{"per_param", "after_next"}, {"norm_view_until_next_step"}, {"per_param"}, {"zeros_harmful"},
+             {"nothing_wrong"}],
+    "handed_over": [{"bucket_end_only"}, {"norm_view_until_next_step"}, {"per_param", "after_next"}, {"no_carry"},
+                    {"per_param"}],
+    "applied": [{"no_clipping"}, {"no_clipping"}],
 }
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off4"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off6"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "offload-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)

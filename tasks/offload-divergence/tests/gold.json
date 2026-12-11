@@ -18,10 +18,10 @@
  ],
  "kept": [
   {
-   "rank": 2,
+   "rank": 1,
    "step": 0,
    "micro_batch": 0,
-   "tensor": "blocks.3.fc2.weight",
+   "tensor": "blocks.1.ln1.weight",
    "accepted": [
     "correct"
    ],
@@ -31,17 +31,7 @@
    "rank": 2,
    "step": 1,
    "micro_batch": 1,
-   "tensor": "blocks.2.fc1.bias",
-   "accepted": [
-    "correct"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 3,
-   "step": 3,
-   "micro_batch": 1,
-   "tensor": "blocks.5.fc2.bias",
+   "tensor": "blocks.2.fc2.bias",
    "accepted": [
     "correct"
    ],
@@ -49,9 +39,9 @@
   },
   {
    "rank": 1,
-   "step": 2,
+   "step": 3,
    "micro_batch": 1,
-   "tensor": "blocks.1.ln2.bias",
+   "tensor": "blocks.1.fc2.bias",
    "accepted": [
     "wrong"
    ],
@@ -59,21 +49,59 @@
   },
   {
    "rank": 2,
-   "step": 3,
+   "step": 1,
    "micro_batch": 1,
-   "tensor": "blocks.3.attn.out_proj.bias",
+   "tensor": "blocks.3.ln2.bias",
    "accepted": [
     "correct",
     "wrong",
     "unknown"
    ],
    "graded": false
+  },
+  {
+   "rank": 0,
+   "step": 4,
+   "micro_batch": 1,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "micro_batch": 0,
+   "tensor": "blocks.5.ln1.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
   }
  ],
  "handed_over": [
   {
    "rank": 2,
-   "step": 3,
+   "step": 5,
+   "tensor": "blocks.3.fc1.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.3.ln1.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 1,
    "tensor": "blocks.3.attn.out_proj.bias",
    "accepted": [
     "correct",
@@ -83,9 +111,18 @@
    "graded": false
   },
   {
+   "rank": 1,
+   "step": 3,
+   "tensor": "blocks.0.fc2.bias",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
    "rank": 3,
-   "step": 4,
-   "tensor": "blocks.4.ln1.weight",
+   "step": 0,
+   "tensor": "blocks.4.ln2.weight",
    "accepted": [
     "correct"
    ],
@@ -93,36 +130,18 @@
   },
   {
    "rank": 0,
-   "step": 3,
-   "tensor": "blocks.0.attn.in_proj_weight",
+   "step": 1,
+   "tensor": "pos",
    "accepted": [
     "wrong"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 1,
-   "step": 5,
-   "tensor": "blocks.2.ln1.weight",
-   "accepted": [
-    "wrong"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 2,
-   "step": 2,
-   "tensor": "blocks.3.attn.in_proj_weight",
-   "accepted": [
-    "correct"
    ],
    "graded": true
   }
  ],
  "applied": [
   {
-   "step": 3,
-   "tensor": "blocks.1.ln1.weight",
+   "step": 2,
+   "tensor": "blocks.4.attn.out_proj.bias",
    "accepted": [
     "wrong"
    ],
@@ -130,9 +149,9 @@
   },
   {
    "step": 4,
-   "tensor": "blocks.4.ln2.weight",
+   "tensor": "blocks.2.attn.out_proj.weight",
    "accepted": [
-    "correct"
+    "wrong"
    ],
    "graded": true
   }

@@ -26,6 +26,16 @@ Part 1 (source), from src/fleetrain/runtime/shard/flat_optimizer.py:
     object into self.grad_queue_tensors, and its .data is now the staging buffer. That list is only replaced at
     the end of flush_grad_queue. So all staging buffers of a bucket stay allocated until the bucket is done; only
     the next buckets' buffers can be given their memory, following the pool's rules (staging_memory() below).
+  * At the last micro-batch of a step the buffer is held longer: record_grad_norm_on_device stores a view of
+    the rank's part of it in self.param_grad_norms (the norms are taken together in step(), for clipping), and
+    only step() empties that dict at its end (reset_cpu_buffers). So at the last micro-batch no buffer of the step
+    is released before the step is over: nothing can overwrite them, although keep_owned_grad no longer
+    checks for inf/nan there in fp32 (that check was a host synchronisation per parameter).
+  * Gradient clipping (gradient_clipping in the log's configuration line): step() divides every gradient by
+    (global norm + 1e-6) / clip when that is above 1. The global norm is made of the norms of every rank's part of
+    every tensor (host_finish_grad_norm, all-reduced). One wrong sum on any rank makes it
+    wrong, and then - if the run clipped (the log's grad_norm is the global norm it computed) - every tensor's
+    update of that step is scaled by a wrong factor.
   * micro_step_id starts at 0 and backward() increments it before the gradients are produced, so in the very first
     micro-batch of the run accumulate_gradients() already runs (micro_step_id 1) - with host sums that are still the
     zeros they were created with. Whatever another parameter's copy put there is zeros as well: no harm. step()
@@ -128,6 +138,9 @@ def config():
     return {"bucket": int(re.search(r"sync_chunk_numel=(\d+)", c).group(1)),
             "world": int(re.search(r"world_size=(\d+)", c).group(1)),
             "accum": int(re.search(r"gradient_accumulation_steps=(\d+)", c).group(1)),
+            "clip": float(re.search(r"gradient_clipping=([0-9.]+)", c).group(1)),
+            "grad_norm": [float(re.search(r"grad_norm ([0-9.]+)", x).group(1)) for x in lines
+                          if re.match(r"step \d+ ", x)],
             "steps": sum(bool(re.match(r"step \d+ ", x)) for x in lines)}
 
 
@@ -190,7 +203,11 @@ def accumulations(recs, order, cfg):
         # or at the last micro-batch the optimizer's copy; .item() reads are aten::_local_scalar_dense)
         fin = next(r for r in ops if r["seq"] > nxt["seq"] and r["stream"] == nxt["stream"]
                    and r["name"] == "aten::copy_" and r["kernels"] and r["kernels"][0].startswith("Memcpy DtoH"))
-        pairs.append((c, nxt, fin))
+        # at the last micro-batch, the norm of the rank's part (for clipping) is taken in between: .double() reads
+        # the staging buffer (record_grad_norm_on_device)
+        nrm = next((r for r in ops if nxt["seq"] < r["seq"] < fin["seq"] and r["stream"] == nxt["stream"]
+                    and r["name"] == "aten::_to_copy"), None)
+        pairs.append((c, nxt, fin, nrm))
     n = len(order)
     accum, steps = cfg["accum"], cfg["steps"]
     micro_with_add = list(range(accum)) + [s * accum + m for s in range(1, steps) for m in range(1, accum)]
@@ -199,8 +216,10 @@ def accumulations(recs, order, cfg):
     out = []
     for i, m in enumerate(micro_with_add):
         group = [(order[k],) + pairs[i * n + k] for k in range(n)]
-        for p, c, _, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
-            assert (c["t_end_us"] - c["t_start_us"] > 8) == (size[p] > 10000), (p, c)
+        last = m % accum == accum - 1
+        assert all(x[4] is None or last for x in group), m
+        for p, c, _, _, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
+            assert (c["t_end_us"] - c["t_start_us"] > 15) == (size[p] > 10000), (p, c)
         out.append((m, group))
     return out, copy_stream
 
@@ -270,22 +289,29 @@ class Pool:
 
 
 def staging_memory(sequence, seg_order=None):
-    """sequence: the buckets (lists of parameters) in the order their staging buffers are allocated (all
-    micro-batches of the run). Every staging buffer of a bucket stays allocated until the bucket is done (the list
-    grad_queue_tensors holds the gradient tensors, whose .data are the staging buffers), then all are released.
+    """sequence: (bucket, last) for every bucket (list of parameters) in the order their staging buffers are
+    allocated (all micro-batches of the run); last: the bucket belongs to the last micro-batch of a step.
+    Every staging buffer of a bucket stays allocated until the bucket is done (the list grad_queue_tensors holds
+    the gradient tensors, whose .data are the staging buffers). At the last micro-batch of a step it stays longer:
+    record_grad_norm_on_device keeps a view of the rank's part of it in self.param_grad_norms (the norm is
+    taken in step()), and step() empties that dict at its end (reset_cpu_buffers).
     -> list of (segment, offset, bytes) per parameter, number of ties decided by an assumed segment order, number
     of segments."""
     size = dict(model_parameters())
     pool = Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
-    out = []
-    for bucket in sequence:
+    out, norm_view = [], []
+    for i, (bucket, last) in enumerate(sequence):
         held = []
         for p in bucket:
             where = pool.alloc(4 * size[p])
-            held.append(where)
             out.append((where[0], where[1], 4 * size[p]))
+            (norm_view if last else held).append(where)
         for where in held:
             pool.free(where)
+        if last and (i + 1 == len(sequence) or not sequence[i + 1][1]):  # end of the step
+            for where in norm_view:
+                pool.free(where)
+            norm_view = []
     return out, pool.ties, len(pool.segs)
 
 
@@ -329,15 +355,17 @@ def simulate(group, mem, snap, gap_us, copy_stream, last_micro, owned):
     -> {param: [[first, end, label], ...] over its elements}: what its last reader (the copy to the host) read, with
     label "unknown", "never", or (q, shift, ((p', shift'), ...)): element i held A(q)[i + shift] + G(p')[i + shift']."""
     events = []
-    for j, (p, c, a, f) in enumerate(group):
+    for j, (p, c, a, f, nrm) in enumerate(group):
         seg, off, nb = mem[j]
         lo, hi = off // 4, (off + nb) // 4
-        if last_micro:  # the optimizer's copy reads the rank's part only
+        if last_micro:  # the optimizer's copy (and the norm) read the rank's part only
             first, count = owned[p]
             flo, fhi = lo + first, lo + first + count
         else:
             flo, fhi = lo, hi
         events += [("h2d", j, c, seg, lo, hi), ("add", j, a, seg, lo, hi), ("fin", j, f, seg, flo, fhi)]
+        if nrm is not None:
+            events.append(("nrm", j, nrm, seg, flo, fhi))
     races = collections.defaultdict(list)
     for x in events:
         for y in events:
@@ -357,7 +385,7 @@ def simulate(group, mem, snap, gap_us, copy_stream, last_micro, owned):
             races[id(x)].append((lo, hi))
             races[id(y)].append((lo, hi))
     content = collections.defaultdict(lambda: [[0, 1 << 40, "never"]])
-    out = {}
+    out, norm_out = {}, {}
     for ev in sorted(events, key=lambda e: (e[2]["t_start_us"], e[2]["seq"])):
         kind, j, op, seg, lo, hi = ev
         p = group[j][0]
@@ -365,7 +393,7 @@ def simulate(group, mem, snap, gap_us, copy_stream, last_micro, owned):
         if kind == "h2d":
             content[seg] = runs_set(content[seg], lo, hi, lambda _, p=p, lo=lo: ((p, lo), ()))
         else:
-            if kind == "fin":
+            if kind in ("fin", "nrm"):
                 rd = []
                 for x0, x1, lab in content[seg]:
                     if x1 <= lo or x0 >= hi:
@@ -376,14 +404,14 @@ def simulate(group, mem, snap, gap_us, copy_stream, last_micro, owned):
                     rd.append([max(x0, lo) - plo, min(x1, hi) - plo, lab])
                 for r0, r1 in races.get(id(ev), ()):
                     rd = runs_set(rd, r0 - plo, r1 - plo, lambda _: "unknown")
-                out[p] = rd
+                (out if kind == "fin" else norm_out)[p] = rd
             else:
                 content[seg] = runs_set(content[seg], lo, hi, lambda lab, t=(p, plo): lab if lab in (
                     "unknown", "never") else (lab[0], lab[1] + (t,)))
         if kind in ("h2d", "add"):
             for r0, r1 in races.get(id(ev), ()):
                 content[seg] = runs_set(content[seg], r0, r1, lambda _: "unknown")
-    return out
+    return out, norm_out
 
 
 def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
@@ -394,11 +422,34 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
     bks = buckets(cfg["bucket"], rank, world, norm_weight_first)
     order = [p for b in bks for p in b]
     acc, copy_stream = accumulations(recs, order, cfg)
-    mem_all, ties, n_segs = staging_memory([b for _ in acc for b in bks], seg_order)
+    mem_all, ties, n_segs = staging_memory([(b, m % accum == accum - 1) for m, _ in acc for b in bks], seg_order)
     snap = happens_before(recs)
     owned = {p: (a, a + k) for p, (a, k) in parts[rank].items()}
     state = {p: [(0, size[p], SHARD)] for p in owned}
-    kept, handed = {}, {}
+    kept, handed, norms = {}, {}, {}
+
+    def judge(p, reads):
+        runs = []
+        for lo, hi, lab in reads:
+            if lab == "unknown":
+                part = [(lo, hi, UNK)]
+            elif lab == "never" or lab[2] != ((p, 0),):
+                part = [(lo, hi, BAD)]  # another gradient added, or p's own missing (overwritten after the add)
+            else:
+                q, shift, _ = lab
+                mine = rl_slice(state[p], lo, hi)
+                if q == p and shift == 0:
+                    part = [(x, y, BAD if v == BAD else UNK if v == UNK else OK) for x, y, v in mine]
+                else:  # another parameter's host sum: harmless only if both were still zeros
+                    other = rl_slice(state[q], lo + shift, hi + shift)
+                    part = rl_combine(mine, other, lambda u, w: OK if (u == SHARD and w == SHARD) else BAD)
+                part = [(x + lo, y + lo, v) for x, y, v in part]
+            runs += part
+        return fill_unknown(runs, size[p])
+
+    def label(runs, a, b):
+        vs = {v for _, _, v in rl_slice(runs, a, b)}
+        return "wrong" if BAD in vs else "unknown" if UNK in vs else "correct"
     by_micro, mem_of = {}, {}
     i = 0
     for m, group in acc:
@@ -408,42 +459,26 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
     for m in range(steps * accum):
         step, micro = divmod(m, accum)
         group = by_micro.get(m)
-        reads = simulate(group, mem_of[m], snap, gap_us, copy_stream, micro == accum - 1, parts[rank]) \
-            if group is not None else None
+        reads, norm_reads = simulate(group, mem_of[m], snap, gap_us, copy_stream, micro == accum - 1,
+                                     parts[rank]) if group is not None else (None, None)
         new = {}
         for p in owned:
             if group is None:
                 new[p] = [(0, size[p], OK)]  # nothing added: the gradient of this micro-batch only
                 continue
-            runs = []
-            for lo, hi, lab in reads[p]:
-                if lab == "unknown":
-                    part = [(lo, hi, UNK)]
-                elif lab == "never" or lab[2] != ((p, 0),):
-                    part = [(lo, hi, BAD)]  # another gradient added, or p's own missing (overwritten after the add)
-                else:
-                    q, shift, _ = lab
-                    mine = rl_slice(state[p], lo, hi)
-                    if q == p and shift == 0:
-                        part = [(x, y, BAD if v == BAD else UNK if v == UNK else OK) for x, y, v in mine]
-                    else:  # another parameter's host sum: harmless only if both were still zeros
-                        other = rl_slice(state[q], lo + shift, hi + shift)
-                        part = rl_combine(mine, other, lambda u, w: OK if (u == SHARD and w == SHARD) else BAD)
-                    part = [(x + lo, y + lo, v) for x, y, v in part]
-                runs += part
-            new[p] = fill_unknown(runs, size[p])
-        lab = {}
-        for p, (a, b) in owned.items():
-            vs = {v for _, _, v in rl_slice(new[p], a, b)}
-            lab[p] = "wrong" if BAD in vs else "unknown" if UNK in vs else "correct"
+            new[p] = judge(p, reads[p])
         if micro < accum - 1:
+            for p, (a, b) in owned.items():
+                kept[(rank, step, micro, p)] = label(new[p], a, b)
             state = new
-            for p in owned:
-                kept[(rank, step, micro, p)] = lab[p]
         else:
-            for p in owned:
-                handed[(rank, step, p)] = lab[p]
-    return kept, handed, ties, n_segs
+            for p, (a, b) in owned.items():
+                handed[(rank, step, p)] = label(new[p], a, b)
+                if norm_reads and p in norm_reads:
+                    norms[(rank, step, p)] = label(judge(p, norm_reads[p]), a, b)
+                else:  # the norm is taken in step() from the kept view: what the copy to the optimizer read
+                    norms[(rank, step, p)] = handed[(rank, step, p)]
+    return kept, handed, norms, ties, n_segs
 
 
 def fill_unknown(runs, n):
@@ -466,20 +501,30 @@ def solve(gap_us=GAP_US, norm_weight_first=True):
     cfg = config()
     world, accum, steps = cfg["world"], cfg["accum"], cfg["steps"]
     names = [n for n, _ in model_parameters()]
-    kept, handed = {}, {}
+    kept, handed, norms = {}, {}, {}
     for rank in range(world):
-        k, h, ties, n_segs = solve_rank(rank, cfg, gap_us, norm_weight_first)
+        k, h, n, ties, n_segs = solve_rank(rank, cfg, gap_us, norm_weight_first)
         if ties:
             for perm in itertools.permutations(range(n_segs)):
-                k2, h2, _, _ = solve_rank(rank, cfg, gap_us, norm_weight_first, list(perm))
+                k2, h2, n2, _, _ = solve_rank(rank, cfg, gap_us, norm_weight_first, list(perm))
                 k = {x: (v if k2[x] == v else "unknown") for x, v in k.items()}
                 h = {x: (v if h2[x] == v else "unknown") for x, v in h.items()}
+                n = {x: (v if n2[x] == v else "unknown") for x, v in n.items()}
         kept.update(k)
         handed.update(h)
+        norms.update(n)
+    # Gradient clipping (gradient_clipping in the configuration; step() -> unscale_and_clip_grads): every gradient
+    # of the step is divided by (global norm + 1e-6) / clip when that is above 1. The global norm is made of the
+    # norms of every rank's part of every tensor, each taken from the staging buffer at the last micro-batch. If
+    # one of them read something wrong and the run clipped (the log's grad_norm is its global norm), the factor is
+    # wrong for every tensor; if the run did not clip, whether it should have is not known.
     applied = {}
     for step in range(steps):
+        nv = [v for (r, st, p), v in norms.items() if st == step]
+        clipped = cfg["clip"] > 0 and (cfg["grad_norm"][step] + 1e-6) / cfg["clip"] > 1
+        factor = ("wrong" if clipped else "unknown") if "wrong" in nv else "unknown" if "unknown" in nv else "correct"
         for p in names:
-            vs = [handed[(r, step, p)] for r in range(world) if (r, step, p) in handed]
+            vs = [handed[(r, step, p)] for r in range(world) if (r, step, p) in handed] + [factor]
             applied[(step, p)] = "wrong" if "wrong" in vs else "unknown" if "unknown" in vs else "correct"
     return kept, handed, applied
 
@@ -504,9 +549,11 @@ def main():
         "handed_over": [dict(e, value=handed.get((e["rank"], e["step"], e["tensor"]), "unknown"))
                         for e in q["handed_over"]],
         "applied": [dict(e, value=applied[(e["step"], e["tensor"])]) for e in q["applied"]],
-        "explanation": "The host-to-GPU copy of the kept gradient sum into the shared scratch buffer runs on a stream "
-                       "of its own; nothing makes it wait for the add of the previous parameter, which still reads "
-                       "the buffer behind the averaging on the reduction stream.",
+        "explanation": "Each parameter's kept sum is copied to the GPU into a staging buffer allocated on a stream "
+                       "of its own; the add and the copy back to the host run later on the reduction stream, but "
+                       "nothing tells the memory pool, so once the bucket's list lets the buffer go, a later "
+                       "parameter's copy can overwrite it first. At the last micro-batch the norm views hold the "
+                       "buffers until step(); a wrong sum anywhere makes the clipping factor wrong for all tensors.",
     }
     json.dump(ans, open(os.path.join(APP, "answer.json"), "w"), indent=1)
 

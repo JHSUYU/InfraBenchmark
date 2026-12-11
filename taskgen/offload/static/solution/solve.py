@@ -219,7 +219,7 @@ def accumulations(recs, order, cfg):
         last = m % accum == accum - 1
         assert all(x[4] is None or last for x in group), m
         for p, c, _, _, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
-            assert (c["t_end_us"] - c["t_start_us"] > 8) == (size[p] > 10000), (p, c)
+            assert (c["t_end_us"] - c["t_start_us"] > 15) == (size[p] > 10000), (p, c)
         out.append((m, group))
     return out, copy_stream
 
