@@ -9,3 +9,4 @@ runs/**/*.kineto.json
 runs/**/*.recorder.json
 .cache/
 *.pt
+core.*
