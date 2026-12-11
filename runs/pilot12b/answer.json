@@ -1,0 +1,23 @@
+{
+  "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+  "function": "host_accumulate_grad_async",
+  "kept": [
+    {"rank": 3, "step": 0, "micro_batch": 0, "tensor": "blocks.5.ln1.weight", "value": "correct"},
+    {"rank": 2, "step": 3, "micro_batch": 1, "tensor": "blocks.2.ln2.bias", "value": "correct"},
+    {"rank": 0, "step": 3, "micro_batch": 1, "tensor": "blocks.0.attn.out_proj.bias", "value": "wrong"},
+    {"rank": 1, "step": 2, "micro_batch": 1, "tensor": "blocks.2.ln1.weight", "value": "correct"},
+    {"rank": 1, "step": 4, "micro_batch": 1, "tensor": "blocks.1.fc2.bias", "value": "correct"}
+  ],
+  "handed_over": [
+    {"rank": 0, "step": 1, "tensor": "blocks.0.ln1.bias", "value": "correct"},
+    {"rank": 1, "step": 4, "tensor": "blocks.2.ln1.weight", "value": "correct"},
+    {"rank": 3, "step": 0, "tensor": "ln_f.weight", "value": "correct"},
+    {"rank": 2, "step": 5, "tensor": "blocks.3.ln1.weight", "value": "wrong"},
+    {"rank": 2, "step": 3, "tensor": "blocks.2.ln2.weight", "value": "wrong"}
+  ],
+  "applied": [
+    {"step": 3, "tensor": "blocks.3.fc1.bias", "value": "wrong"},
+    {"step": 5, "tensor": "blocks.2.ln1.bias", "value": "correct"}
+  ],
+  "explanation": "With CPU offload and async_grad_sync, accumulate_gradients() inside host_accumulate_grad_async allocates a fresh staging tensor (self.offload_staging) on offload_copy_stream, copies the pinned host sum into it, makes sync_stream wait and then adds it on sync_stream. The tensor is never record_stream()'d for sync_stream; when the next parameter reassigns self.offload_staging the old block goes straight back to offload_copy_stream's pool of the caching allocator, and a later staging allocation (two or more parameters on) reuses that memory. The later H2D copy runs on offload_copy_stream, which never waits for sync_stream (backward() only makes it wait for the compute stream), so it overwrites the staging data before the delayed add_ on sync_stream (queued behind the NCCL all-reduce) reads it. The rank then adds another parameter's host sum. In the last micro-batch of a step this cannot happen because the overflow check (.item()) syncs sync_stream after every parameter. In step 0, micro-batch 0 it is harmless because all host sums are still zero. Which buffers overlap follows from simulating the PyTorch 2.2 caching allocator for the offload stream; the order comes from the trace times."
+}
