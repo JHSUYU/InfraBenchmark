@@ -1,0 +1,16 @@
+{
+ "local_gradient": [
+  {"rank": 0, "step": 0, "tensor": "blocks.2.fc1.weight"},
+  {"rank": 2, "step": 7, "tensor": "blocks.0.fc2.bias"},
+  {"rank": 2, "step": 0, "tensor": "blocks.4.fc1.bias"},
+  {"rank": 1, "step": 5, "tensor": "blocks.0.ln2.bias"},
+  {"rank": 3, "step": 2, "tensor": "blocks.0.attn.in_proj_weight"},
+  {"rank": 0, "step": 4, "tensor": "blocks.4.ln2.bias"}
+ ],
+ "applied": [
+  {"step": 2, "tensor": "blocks.0.fc1.weight"},
+  {"step": 6, "tensor": "blocks.5.attn.out_proj.weight"},
+  {"step": 0, "tensor": "blocks.5.ln2.bias"},
+  {"step": 4, "tensor": "blocks.0.fc2.bias"}
+ ]
+}

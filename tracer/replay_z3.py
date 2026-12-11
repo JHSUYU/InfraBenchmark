@@ -68,6 +68,9 @@ def affected_by(weight, own=False, later=False):
                                                        int(n.split(".")[1]) < k]
     if weight == "tok.weight":  # output projection: everything before it, and the embedding part of tok.weight
         return [n for n in names if n not in ("out_bias", )]
+    if not weight.endswith(("attn.in_proj_weight", "attn.out_proj.weight", "fc1.weight", "fc2.weight")):
+        # only reached by the WRONG ideas of the task builder (LayerNorm parameters): everything used before it
+        return names[:names.index(weight)]
     k = int(weight.split(".")[1])
     b = f"blocks.{k}."
     within = {

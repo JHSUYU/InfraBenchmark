@@ -1,0 +1,110 @@
+{
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/param_slicing.py",
+  "functions": [
+   "free_param",
+   "_take_empty_buffer",
+   "all_gather_coalesced"
+  ],
+  "functions_not_accepted_examples": [
+   "fetch_sub_module",
+   "release_sub_module"
+  ]
+ },
+ "produced_by": "taskgen/z3/build.py from tracer/replay_z3.py",
+ "gaps_us": [
+  0.0,
+  50.0,
+  500.0
+ ],
+ "local_gradient": [
+  {
+   "rank": 0,
+   "step": 0,
+   "tensor": "blocks.2.fc1.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 7,
+   "tensor": "blocks.0.fc2.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 0,
+   "tensor": "blocks.4.fc1.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.0.ln2.bias",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 3,
+   "step": 2,
+   "tensor": "blocks.0.attn.in_proj_weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 0,
+   "step": 4,
+   "tensor": "blocks.4.ln2.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  }
+ ],
+ "applied": [
+  {
+   "step": 2,
+   "tensor": "blocks.0.fc1.weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "step": 6,
+   "tensor": "blocks.5.attn.out_proj.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "step": 0,
+   "tensor": "blocks.5.ln2.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "step": 4,
+   "tensor": "blocks.0.fc2.bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  }
+ ]
+}
