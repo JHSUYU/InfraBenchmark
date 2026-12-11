@@ -1239,3 +1239,18 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 想法 3（`build_dev/v3_design3.py`）：库里别处设置 PyTorch 的 `roundup_power2_divisions`（2/4/8），会改变 6 种参数的块大小，
   但答案仍然 **0 项不同**。结论更明确了：第 3 题的答案只对"中转缓冲区的申请/释放先后"敏感（"先释放再申请"会变 87 项，
   "首次适配"变 18 项），对起始布局、块大小取整都不敏感。第 3 题要加难，陷阱必须改变释放的时机。
+
+### 第 2 题第 2 版：录制与验证（2026-12-11，`runs/z3d`，job 7148332 + 7148352，adriatic01 2×Quadro RTX 4000 + lynx04 2×GTX 1080 Ti）
+
+- 模型：注意力改成手写（`x @ in_proj_weight.t()`，参数名不变），其余线性层不变；train.py 在 `zero.Init()` 里建模型，
+  初始化放进 `GatheredParameters(..., modifier_rank=0)`。DeepSpeed 的注入改动和第 1 版相同，PyTorch 没动。
+- 最终 loss（第 7 步）：clean 8.420615；bug_plain 8.425990；bug_traced 8.426561；bug_validate 8.426561。
+- 第一次验证运行失败：我的梯度拷贝钩子是在参数被切开时注册的（autograd 节点记住了形状 [0]）。改成在 GatheredParameters 里注册
+  （库自己也这么做），只重跑了验证运行（job 7148352）。
+- 重放：每张卡第 1–7 步只有 `blocks.0.attn.in_proj_weight` 的读是错的；fc1/fc2/out_proj 都读对（换过的线性函数读的是当时的内存）。
+  按"所有线性层都保存旧视图"的读法重放，第 1–7 步每张卡还会多出 `blocks.0.fc2.weight` 错（另有第 0 步几个）。
+- 验证：2464/2464 一致（2352 对、112 错）。三个阈值下全部能定。
+- 出题：local 错 112 项、applied 错 28 项。错误想法答错的项数：linear_keeps_view（所有线性层都保存旧视图）local 374 / applied 114；
+  self_harmful 528/132；later_affected 1736/434；own_affected 56/14；nothing_wrong 112/28。
+  10 道计分题里 5 道专门防 linear_keeps_view，3 道防"什么都没错"，各 1 道防 own_affected、later_affected、self_harmful（有重叠）。
+  答案：7 个 correct，3 个 wrong。已知答案 10/10；23 个改错的答案全被拒。

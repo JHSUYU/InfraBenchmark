@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3, gathered parameter buffers kept and handed out again)
 from a real recorded run.
 
-usage: build.py [--run runs/z3c] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3d] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -88,14 +88,18 @@ def idea_variants():
         "self_harmful": ({"self_harmless": False}, {}),  # a later gather of the same weight into its memory hurts
         "own_affected": ({}, {"own": True}),  # the weight's own gradient (and its bias's) suffers as well
         "later_affected": ({}, {"later": True}),  # parameters used after the layer suffer as well
+        # every linear layer keeps, for the backward pass, a view of the memory its weight had in the forward pass
+        # (true for plain PyTorch; here the library has replaced the linear function by one that keeps the weight
+        # itself, so only the attention's hand-written projection does)
+        "linear_keeps_view": ({"stale_view": ("fc1.weight", "fc2.weight", "out_proj.weight", "tok.weight")}, {}),
     }
 
 
 # Per table, the ideas each graded entry must defeat.
 PLAN = {
-    "local_gradient": [{"own_affected"}, {"own_affected", "later_affected"}, {"self_harmful"}, {"nothing_wrong"},
-                       {"nothing_wrong"}, set()],
-    "applied": [{"own_affected"}, {"self_harmful"}, {"nothing_wrong"}, set()],
+    "local_gradient": [{"linear_keeps_view"}, {"linear_keeps_view", "own_affected"},
+                       {"linear_keeps_view", "self_harmful"}, {"own_affected"}, {"nothing_wrong"}, {"nothing_wrong"}],
+    "applied": [{"linear_keeps_view"}, {"linear_keeps_view", "self_harmful"}, {"nothing_wrong"}, {"later_affected"}],
 }
 
 
@@ -138,7 +142,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3c"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3d"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)

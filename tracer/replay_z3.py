@@ -88,10 +88,12 @@ def overlaps(a, b):
     return a[0] == b[0] and a[1] < b[1] + b[2] and b[1] < a[1] + a[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True):
+def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=()):
     """-> {step: {weight: {"label", "reads": [...]}}}, counters
     self_harmless=False: a WRONG idea used by the task builder (a later gather of the same weight into the memory
-    the saved tensor uses counts as damage, as if it brought other values)."""
+    the saved tensor uses counts as damage, as if it brought other values).
+    stale_view: a WRONG idea used by the task builder (weights whose names end with one of these were read, by the
+    backward pass, from the memory they had in the forward pass - as if every linear layer kept a view of it)."""
     saved_at = {r["tag"]: r["seq"] for r in records if r["type"] == "saved"}
     pairs = find_pairs(records)
     unordered = collections.defaultdict(set)
@@ -106,8 +108,12 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True):
     by_seq = {r["seq"]: r for r in records}
     out = collections.defaultdict(dict)
     stats = collections.Counter()
+    saved_range = {r["tag"]: r.get("range") for r in records if r["type"] == "saved"}
     for u in records:
         if u["type"] != "unsaved" or not u.get("range"):
+            continue
+        if u["param"].endswith("bias"):  # kept by some layers, never read by a backward step of this model
+            stats["bias_not_read"] += 1
             continue
         rng = u["range"]
         # the backward operation that reads it: the first op after the record that reads that memory
@@ -115,6 +121,9 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True):
         if b is None or b["seq"] - u["seq"] > 400:
             stats["saved_tensor_not_read_by_a_gpu_op"] += 1
             continue
+        if u["param"].endswith(tuple(stale_view)) and stale_view and saved_range.get(u["tag"]):
+            # WRONG idea used by the task builder: this layer reads the memory the weight had in the forward pass
+            rng = saved_range[u["tag"]]
         lo, hi = rng[1], rng[1] + rng[2]
         segs = [[lo, hi, None]]  # [start, end, candidate writer params (set) or None = not written]
         before = []

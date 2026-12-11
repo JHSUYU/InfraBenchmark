@@ -22,7 +22,7 @@ Everything is under `/app`:
   identical command.
 - `trace/rank0.jsonl` … `trace/rank3.jsonl` — GPU activity trace of run B, one
   file per rank, from the start of the training loop to its end. Run B was
-  executed on real hardware (ranks 0-1: RTX 4000 Ada Generation; ranks 2-3: GeForce GTX 1080 Ti) with a recorder attached;
+  executed on real hardware (ranks 0-1: Quadro RTX 4000; ranks 2-3: GeForce GTX 1080 Ti) with a recorder attached;
   run A was executed without it. The format is described in `trace/README.md`.
 - `src/fleetrain/` — the Python source of the library: the modules this run
   goes through, without comments. Modules of features the run does not use

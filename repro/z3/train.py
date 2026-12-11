@@ -59,35 +59,6 @@ def main():
     device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", "0")))
     torch.cuda.set_device(device)
 
-    # Same initial weights on every rank; different data on every rank.
-    model = TinyLM()
-    optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
-    # >>> recorder
-    if recorder is not None:
-        recorder.param_names = {id(p): name for name, p in model.named_parameters()}
-    vstore = None
-    if args.validate:
-        # Keep a private copy of every gradient this rank computes. The hook has
-        # to run before DeepSpeed's own hook on the same autograd node, so the
-        # model is moved to the GPU here (DeepSpeed would do it a moment later)
-        # and the hooks are registered before DeepSpeed is initialised.
-        model.to(device)
-        # The copies go into memory that is allocated once, here, and never freed. (A fresh allocation
-        # per copy would be handed memory that the library has just freed while work on it is still
-        # queued - the copy would then be damaged by the very problem under study. This happened.)
-        vstore = {"nodes": [], "step": 0, "weights": [],
-                  "room": [{name: torch.empty_like(p) for name, p in model.named_parameters()}
-                           for _ in range(args.steps)]}
-        for name, p in model.named_parameters():
-            node = p.expand_as(p).grad_fn.next_functions[0][0]
-
-            def keep(*_unused, name=name, p=p):
-                vstore["room"][vstore["step"]][name].copy_(p.grad.detach())
-
-            node.register_hook(keep)
-            vstore["nodes"].append(node)
-    # <<< recorder
-
     ds_config = {
         "train_micro_batch_size_per_gpu": args.batch,
         "gradient_accumulation_steps": 1,
@@ -102,6 +73,40 @@ def main():
             "stage3_max_reuse_distance": args.reuse,
         },
     }
+    # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
+    with deepspeed.zero.Init(config_dict_or_path=ds_config):
+        model = TinyLM(init=False)
+    # Same initial weights on every rank; different data on every rank.
+    with deepspeed.zero.GatheredParameters(list(model.parameters()), modifier_rank=0):
+        model.reset_parameters()
+    optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
+    # >>> recorder
+    if recorder is not None:
+        recorder.param_names = {id(p): name for name, p in model.named_parameters()}
+    vstore = None
+    if args.validate:
+        # Keep a private copy of every gradient this rank computes. The hook has
+        # to run before DeepSpeed's own hook on the same autograd node, so it is
+        # registered before DeepSpeed is initialised.
+        # The copies go into memory that is allocated once, here, and never freed. (A fresh allocation
+        # per copy would be handed memory that the library has just freed while work on it is still
+        # queued - the copy would then be damaged by the very problem under study. This happened.)
+        vstore = {"nodes": [], "step": 0, "weights": [],
+                  "room": [{name: torch.empty(p.ds_shape, dtype=p.dtype, device=device) for name, p in model.named_parameters()}
+                           for _ in range(args.steps)]}
+        # (registered while the parameters are whole, as the library does for its own hooks: the autograd node
+        # remembers the shape the parameter had when it was created)
+        with deepspeed.zero.GatheredParameters(list(model.parameters())):
+            for name, p in model.named_parameters():
+                node = p.expand_as(p).grad_fn.next_functions[0][0]
+
+                def keep(*_unused, name=name, p=p):
+                    vstore["room"][vstore["step"]][name].copy_(p.grad.detach())
+
+                node.register_hook(keep)
+                vstore["nodes"].append(node)
+    # <<< recorder
+
     engine, _, _, _ = deepspeed.initialize(model=model, optimizer=optimizer, config=ds_config)
 
     # Synthetic sequences: every token is a fixed permutation of the previous one; the first token is random.
@@ -123,7 +128,7 @@ def main():
             log.write(line + "\n")
             log.flush()
 
-        emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
+        emit(f"config: world_size={world} model=TinyLM parameters={sum(p.ds_numel for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} zero_stage=3 prefetch_bucket_size={args.prefetch} "
              f"max_reuse_distance={args.reuse} reduce_bucket_size={args.bucket}")
 

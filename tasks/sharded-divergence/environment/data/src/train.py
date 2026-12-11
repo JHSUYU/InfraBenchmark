@@ -36,10 +36,6 @@ def main():
     device = torch.device("cuda", int(os.environ.get("LOCAL_RANK", "0")))
     torch.cuda.set_device(device)
 
-    # Same initial weights on every rank; different data on every rank.
-    model = TinyLM()
-    optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
-
     ft_config = {
         "micro_batch_per_device": args.batch,
         "gradient_accumulation_steps": 1,
@@ -54,6 +50,14 @@ def main():
             "ondemand_max_reuse_distance": args.keep,
         },
     }
+    # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
+    with fleetrain.shard.Init(config_dict_or_path=ft_config):
+        model = TinyLM(init=False)
+    # Same initial weights on every rank; different data on every rank.
+    with fleetrain.shard.GatheredParameters(list(model.parameters()), modifier_rank=0):
+        model.reset_parameters()
+    optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
+
     engine, _, _, _ = fleetrain.initialize(model=model, optimizer=optimizer, config=ft_config)
 
     # Synthetic sequences: every token is a fixed permutation of the previous one; the first token is random.
@@ -75,7 +79,7 @@ def main():
             log.write(line + "\n")
             log.flush()
 
-        emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
+        emit(f"config: world_size={world} model=TinyLM parameters={sum(p.ft_numel for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} shard_stage=3 prefetch_bucket_size={args.ahead} "
              f"max_reuse_distance={args.keep} sync_chunk_numel={args.chunk}")
 
