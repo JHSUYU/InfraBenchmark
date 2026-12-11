@@ -1,0 +1,79 @@
+host: lynx10       4 NVIDIA GeForce RTX 2080 Ti
+=== clean_a (lib=clean prefetch=0) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== clean_b (lib=clean prefetch=0) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== pool_a (lib=pool prefetch=0) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== pool_b (lib=pool prefetch=0) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== clean_pf (lib=clean prefetch=300000) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== pool_pf_a (lib=pool prefetch=300000) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== pool_pf_b (lib=pool prefetch=300000) ===
+exit code 0
+step 000 | loss 8.634548187
+step 001 | loss 8.662784576
+step 002 | loss 8.648709297
+step 003 | loss 8.575861931
+step 004 | loss 8.641870499
+step 005 | loss 8.413945198
+step 006 | loss 8.576284409
+step 007 | loss 8.420615196
+=== comparison against clean_a ===
+reference: runs/z3probe/clean_a  final loss 8.420615196
+runs/z3probe/clean_b: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)
+runs/z3probe/pool_a: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)
+runs/z3probe/pool_b: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)
+runs/z3probe/clean_pf: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)
+runs/z3probe/pool_pf_a: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)
+runs/z3probe/pool_pf_b: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420615196 (reference 8.420615196)

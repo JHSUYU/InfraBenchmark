@@ -71,6 +71,13 @@ def _cuda_tensors(value):
 
 
 _FILL_FUNCTION = "reduce_independent_p_g_buckets_and_remove_grads"
+# Routines of the ZeRO-1/2 CPU-offload path that work on one parameter (a local or closure variable `param`).
+# Internal only: the parameter is noted on the operations they issue.
+_PARAM_FUNCTIONS = {
+    "async_accumulate_grad_in_cpu_via_gpu", "accumulate_gradients", "copy_gradients_to_cpu",
+    "async_inplace_copy_grad_to_fp32_buffer_from_gpu", "set_norm_for_param_grad_in_gpu",
+    "update_overflow_tracker_for_param_grad"
+}
 
 
 def _where(limit=12):
@@ -85,11 +92,11 @@ def _where(limit=12):
     Calls made by the autograd engine itself (backward of an operator) run on a
     worker thread with no Python frames: frames is then empty.
     """
-    frames, opt, fill_param = [], None, None
+    frames, opt, fill_param, op_param = [], None, None, None
     try:
         f = sys._getframe(1)
     except ValueError:
-        return frames, opt, fill_param
+        return frames, opt, fill_param, op_param
     while f is not None:
         fn = f.f_code.co_filename
         if "/site-packages/torch/" not in fn and not fn.startswith("<") and os.path.realpath(fn) != _THIS_FILE:
@@ -97,6 +104,8 @@ def _where(limit=12):
                 # innermost frame is the routine that copies one parameter's
                 # gradient into the bucket buffer: remember which parameter
                 fill_param = f.f_locals.get("param")
+            if not frames and f.f_code.co_name in _PARAM_FUNCTIONS:
+                op_param = f.f_locals.get("param")
             if len(frames) < limit:
                 frames.append(f"{fn}:{f.f_lineno}:{f.f_code.co_name}")
             if opt is None:
@@ -104,7 +113,7 @@ def _where(limit=12):
                 if obj is not None and hasattr(obj, "ipg_buffer") and hasattr(obj, "ipg_index"):
                     opt = obj
         f = f.f_back
-    return frames, opt, fill_param
+    return frames, opt, fill_param, op_param
 
 
 class _Serial:
@@ -138,6 +147,7 @@ class Recorder(TorchDispatchMode):
         self._host_seq = itertools.count()
         self._op_id = itertools.count()
         self.step = -1
+        self.micro = -1  # set by a training loop with gradient accumulation (internal only)
         self._prof = None
         self._installed = False
         self._orig = {}
@@ -158,6 +168,8 @@ class Recorder(TorchDispatchMode):
             fields["host_us"] = time.time_ns() / 1000.0
             fields["tid"] = threading.get_native_id()
             fields["step"] = self.step
+            if self.micro >= 0:
+                fields["micro"] = self.micro
             self.entries.append(fields)
         return fields
 
@@ -198,13 +210,18 @@ class Recorder(TorchDispatchMode):
             g = getattr(opt, "grads_in_partition", None)
             if isinstance(g, torch.Tensor):
                 self.buf_names[self._bufs.get(g.untyped_storage().data_ptr())] = "grads_in_partition"
+            g = getattr(opt, "temp_grad_buffer_for_gpu_offload", None)
+            if isinstance(g, torch.Tensor):
+                self.buf_names[self._bufs.get(g.untyped_storage().data_ptr())] = "offload_scratch"
 
-    def _param_fields(self, opt, fill_param):
+    def _param_fields(self, opt, fill_param, op_param=None):
         """Internal only: which model parameter a bucket copy is for, and which
         parameters are in the bucket that is currently being collected/reduced."""
         out = {}
         if fill_param is not None:
             out["fill_param"] = self.param_names.get(id(fill_param), "?")
+        if op_param is not None:
+            out["op_param"] = self.param_names.get(id(op_param), "?")
         if opt is not None:
             out["bucket_params"] = [self.param_names.get(id(p), "?") for _, p, _ in opt.params_in_ipg_bucket]
         return out
@@ -255,7 +272,7 @@ class Recorder(TorchDispatchMode):
                 x for a in r_args if a not in w_args for t in _cuda_tensors(bound.arguments.get(a))
                 if (x := recorder._access(t))
             ]
-            frames, opt, fill_param = _where()
+            frames, opt, fill_param, op_param = _where()
             recorder._name_buffers(opt)
             op_id = next(recorder._op_id)
             entry = recorder._add("op",
@@ -266,7 +283,7 @@ class Recorder(TorchDispatchMode):
                                   reads=reads,
                                   writes=writes,
                                   where=frames,
-                                  **recorder._param_fields(opt, fill_param))
+                                  **recorder._param_fields(opt, fill_param, op_param))
             with torch.profiler.record_function(f"tr#{op_id}"):
                 out = orig(*args, **kwargs)
             entry["host_end_us"] = time.time_ns() / 1000.0
@@ -314,7 +331,7 @@ class Recorder(TorchDispatchMode):
                 is_write = argument.alias_info is not None and argument.alias_info.is_write
                 (in_write if is_write else in_read).extend(tensors)
 
-        frames, opt, fill_param = _where()
+        frames, opt, fill_param, op_param = _where()
         self._name_buffers(opt)
         op_id = next(self._op_id)
         input_storages = {t.untyped_storage().data_ptr() for t in in_read + in_write}
@@ -326,7 +343,7 @@ class Recorder(TorchDispatchMode):
                           writes=[x for t in in_write if (x := self._access(t))],
                           where=frames,
                           cuda_inputs=bool(input_storages),
-                          **self._param_fields(opt, fill_param))
+                          **self._param_fields(opt, fill_param, op_param))
         with torch.profiler.record_function(f"tr#{op_id}"):
             out = func(*args, **kwargs)
         entry["host_end_us"] = time.time_ns() / 1000.0

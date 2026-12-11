@@ -1,0 +1,89 @@
+--- a/deepspeed/runtime/zero/partition_parameters.py
++++ b/deepspeed/runtime/zero/partition_parameters.py
+@@ -280,9 +280,15 @@
+     """Free underlying storage of a parameter."""
+     assert not param.ds_active_sub_modules, param.ds_summary()
+     if get_accelerator().on_accelerator(param.data):
+-        # need to make sure that we don't free the parameter while it is still
+-        # being used for computation
+-        if not get_accelerator().is_synchronized_device():
++        if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ds_numel:
++            # keep the gathered buffer for the next gather of this size; the event marks the end of the
++            # computation issued on it so far
++            event = get_accelerator().Event()
++            event.record()
++            empty_buffers.setdefault(param.ds_numel, []).append((param.data.view(-1), event))
++        elif not get_accelerator().is_synchronized_device():
++            # need to make sure that we don't free the parameter while it is still
++            # being used for computation
+             param.data.record_stream(get_accelerator().current_stream())
+     # param.data doesn't store anything meaningful in partitioned state
+     param.data = torch.empty(0, dtype=param.dtype, device=param.device)
+@@ -292,6 +298,19 @@
+ reuse_buffers = False
+ temp_contiguous_tensor = None
+ empty_buffers = {}
++
++
++def _take_empty_buffer(numel):
++    """A kept buffer of this size that nothing is computing with any more, or None. The most recently kept
++    buffer is tried first."""
++    buffers = empty_buffers.get(numel)
++    if buffers:
++        for i in range(len(buffers) - 1, -1, -1):
++            buffer, event = buffers[i]
++            if event.query():
++                del buffers[i]
++                return buffer
++    return None
+ 
+ 
+ # Inserts _post_init_method at the end of init method
+@@ -694,7 +713,11 @@
+                     part_to_copy = self.partitions[rank].narrow(0, param_offset,
+                                                                 min(param.ds_numel - param_start, ds_tensor_numel))
+                     partitions.append(part_to_copy)
+-            param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
++            buffer = _take_empty_buffer(param.ds_numel) if reuse_buffers else None
++            if buffer is None:
++                param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
++            else:
++                param.data = instrument_w_nvtx(torch.cat)(partitions, out=buffer).view(param.ds_shape)
+             param.ds_status = ZeroParamStatus.AVAILABLE
+ 
+             for part_to_copy in partitions:
+@@ -1210,12 +1233,16 @@
+                     buffer_size = param.ds_secondary_tensor.shape[0] * world_size  #make sure out is appropriately sized
+ 
+                 param_ds_tensor = param.ds_secondary_tensor if use_secondary_tensor else param.ds_tensor
+-                param_buffer = torch.empty(
+-                    buffer_size,
+-                    dtype=param_ds_tensor.dtype if not quantize else torch.int8,
+-                    device=get_accelerator().current_device_name(),
+-                    requires_grad=False,
+-                )
++                param_buffer = None
++                if reuse_buffers and not quantize and buffer_size == param.ds_numel:
++                    param_buffer = _take_empty_buffer(buffer_size)
++                if param_buffer is None:
++                    param_buffer = torch.empty(
++                        buffer_size,
++                        dtype=param_ds_tensor.dtype if not quantize else torch.int8,
++                        device=get_accelerator().current_device_name(),
++                        requires_grad=False,
++                    )
+                 if not quantize:
+                     handles = _dist_allgather_fn(
+                         param_ds_tensor.to(get_accelerator().current_device_name()),
+--- a/deepspeed/runtime/zero/stage3.py
++++ b/deepspeed/runtime/zero/stage3.py
+@@ -176,6 +176,9 @@
+             self._set_zero_group_parallelism()
+             zero_param_parallel_group = groups._get_zero_param_intra_parallel_group()
+ 
++        # parameters are released right after each use: keep their gathered buffers instead of reallocating
++        from deepspeed.runtime.zero import partition_parameters
++        partition_parameters.reuse_buffers = max_reuse_distance == 0
+         self.parameter_offload = self.initialize_ds_offload(
+             module=module,
+             timers=timers,

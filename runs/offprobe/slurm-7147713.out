@@ -1,0 +1,56 @@
+host: lynx10       4 NVIDIA GeForce RTX 2080 Ti
+=== off_a (lib=off overlap=0) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.392235214
+step 001 | loss 8.609846115 | weight_norm 133.388036860
+step 002 | loss 8.541287104 | weight_norm 133.384618572
+step 003 | loss 8.501412710 | weight_norm 133.381300605
+step 004 | loss 8.486471176 | weight_norm 133.378756163
+step 005 | loss 8.434148471 | weight_norm 133.376595784
+=== off_b (lib=off overlap=0) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.392235214
+step 001 | loss 8.609846115 | weight_norm 133.388036860
+step 002 | loss 8.541287104 | weight_norm 133.384618572
+step 003 | loss 8.501412710 | weight_norm 133.381300605
+step 004 | loss 8.486471176 | weight_norm 133.378756163
+step 005 | loss 8.434148471 | weight_norm 133.376595784
+=== fix_a (lib=fix overlap=1) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.392235214
+step 001 | loss 8.609846115 | weight_norm 133.388036860
+step 002 | loss 8.541287104 | weight_norm 133.384618572
+step 003 | loss 8.501412710 | weight_norm 133.381300605
+step 004 | loss 8.486471176 | weight_norm 133.378756163
+step 005 | loss 8.434148471 | weight_norm 133.376595784
+=== fix_b (lib=fix overlap=1) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.392235214
+step 001 | loss 8.609846115 | weight_norm 133.388036860
+step 002 | loss 8.541287104 | weight_norm 133.384618572
+step 003 | loss 8.501412710 | weight_norm 133.381300605
+step 004 | loss 8.486471176 | weight_norm 133.378756163
+step 005 | loss 8.434148471 | weight_norm 133.376595784
+=== bug_a (lib=bug overlap=1) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.392952942
+step 001 | loss 8.611155828 | weight_norm 133.389583449
+step 002 | loss 8.567755063 | weight_norm 133.385976660
+step 003 | loss 8.508539836 | weight_norm 133.383310845
+step 004 | loss 8.480840683 | weight_norm 133.381265935
+step 005 | loss 8.478269577 | weight_norm 133.379320577
+=== bug_b (lib=bug overlap=1) ===
+exit code 0
+step 000 | loss 8.688640912 | weight_norm 133.393065388
+step 001 | loss 8.611570994 | weight_norm 133.389707203
+step 002 | loss 8.561781883 | weight_norm 133.386872076
+step 003 | loss 8.509295781 | weight_norm 133.384218822
+step 004 | loss 8.484382947 | weight_norm 133.382267815
+step 005 | loss 8.466579119 | weight_norm 133.380349375
+=== comparison against off_a ===
+reference: runs/offprobe/off_a  final loss 8.434148471
+runs/offprobe/off_b: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.434148471 (reference 8.434148471)
+runs/offprobe/fix_a: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.434148471 (reference 8.434148471)
+runs/offprobe/fix_b: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.434148471 (reference 8.434148471)
+runs/offprobe/bug_a: bit_identical=False max_abs_weight_diff=1.020551e-02 tensors_different=77/77 first_step_with_different_loss=1 final_loss=8.478269577 (reference 8.434148471)
+runs/offprobe/bug_b: bit_identical=False max_abs_weight_diff=1.105750e-02 tensors_different=77/77 first_step_with_different_loss=1 final_loss=8.466579119 (reference 8.434148471)
