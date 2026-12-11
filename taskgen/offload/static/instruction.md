@@ -64,15 +64,18 @@ There is no GPU here and the training cannot be re-run.
      definitely wrong, but for at least one element the recording does not
      decide it (`trace/README.md` says what the times mean).
 
-   **(b) `handed_over`** — entries `{rank, step, tensor}`: the gradient that
-   the optimizer used at the end of that step for that rank's part of the
-   tensor. `"correct"`: every element is the sum, over all @ACCUM@ micro-batches of
-   the step, of the average over the four ranks; `"wrong"` and `"unknown"` as
-   above.
+   **(b) `handed_over`** — entries `{rank, step, tensor}`: the sum that
+   arrived in the optimizer's gradient buffer on the host for that rank's part
+   of the tensor at the end of that step. `"correct"`: every element is the
+   sum, over all @ACCUM@ micro-batches of the step, of the average over the four
+   ranks; `"wrong"` and `"unknown"` as above.
 
    **(c) `applied`** — entries `{step, tensor}`: the gradient that the
-   optimizer used for the whole tensor at the end of that step (all ranks'
-   parts together). Values as in (b).
+   optimizer's update of that step actually used for the whole tensor (all
+   ranks' parts together, after everything the library does with the sums
+   before the update). `"correct"`: every element is what it would have used
+   if every rank had handed over correct sums for all tensors in that step;
+   `"wrong"` and `"unknown"` as above.
 
 Write your answer to `/app/answer.json`:
 

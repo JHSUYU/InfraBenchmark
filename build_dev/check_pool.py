@@ -1,4 +1,4 @@
-"""(Task 3 version 3: staging buffers are released at the end of each bucket.) Compare the reference solution's memory-pool model with the real staging addresses: for every pair of
+"""(Task 3 version 4: staging buffers are released at the end of each bucket, those of the last micro-batch of a step at the end of step(), when the norm views are dropped.) Compare the reference solution's memory-pool model with the real staging addresses: for every pair of
 staging buffers (within the same micro-step) the overlap and the relative shift must be the same."""
 import json, sys
 sys.path.insert(0, "taskgen/offload/static/solution"); sys.path.insert(0, "tracer")
@@ -14,7 +14,7 @@ for rank in range(4):
         if not groups or groups[-1][0] != key:
             groups.append((key, []))
         groups[-1][1].append(r["op_param"])
-    mem, ties, nseg = s.staging_memory([g for _, g in groups])
+    mem, ties, nseg = s.staging_memory([(g, k[0] % 3 == 2) for k, g in groups])
     real = [tuple(r["writes"][0]) for r in h2d]
     def ov(a, b):
         if a[0] != b[0] or a[1] + a[2] <= b[1] or b[1] + b[2] <= a[1]:

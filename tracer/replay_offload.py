@@ -54,6 +54,9 @@ def _overlap(x, y):
 
 NEVER = "never-written"
 FINAL_FNS = ("copy_gradients_to_cpu", "async_inplace_copy_grad_to_fp32_buffer_from_gpu")
+# version 4: the norm of the rank's part of p, used for gradient clipping, is read from the staging memory either
+# at the last micro-step (set_norm_for_param_grad_in_gpu) or in step() from a kept view of it
+NORM_FNS = ("set_norm_for_param_grad_in_gpu", "complete_grad_norm_calculation_for_cpu_offload")
 
 
 def _runs_set(runs, a, b, f):
@@ -105,9 +108,18 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
         own[(r["micro"], r["op_param"])] = (reg, lo // 4, nb // 4)
     out = collections.defaultdict(dict)
 
-    def read(r, reg, lo, hi):
+    def owner(r, reg, lo):
+        """(micro, param) whose staging buffer r touches: r's own tag, else the buffer of r's micro-step that
+        holds element lo (a read in step() of a view kept since the last micro-step)."""
+        if r.get("op_param"):
+            return (r["micro"], r["op_param"])
+        hit = [k for k, (rg, plo, n) in own.items() if k[0] == r["micro"] and rg == reg and plo <= lo < plo + n]
+        assert len(hit) == 1, (r["seq"], hit)
+        return hit[0]
+
+    def read(r, reg, lo, hi, key=None):
         """content of [lo, hi) elements as seen by r, relative labels for r's parameter."""
-        key = (r["micro"], r["op_param"])
+        key = key or (r["micro"], r["op_param"])
         _, plo, _ = own[key]
         runs = []
         for x0, x1, lab in _runs_get(content[reg], lo, hi):
@@ -144,6 +156,13 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
             e["final_read"] = read(r, reg, lo // 4, (lo + nb) // 4)
             e["final_fn"] = fn
             kind = "final"
+        elif r["name"] == "aten::_to_copy" and fn in NORM_FNS and any(x[0] in regions for x in r["reads"]):
+            (reg, lo, nb), = [x for x in r["reads"] if x[0] in regions]
+            key = owner(r, reg, lo // 4)
+            e = out[key[0]].setdefault(key[1], {})
+            assert "norm_read" not in e, (r["seq"], key)
+            e["norm_read"] = read(r, reg, lo // 4, (lo + nb) // 4, key)
+            kind = "norm"
         else:
             assert not any(w[0] in regions for w in r["writes"]), r
             kind = "other_read"
@@ -165,7 +184,8 @@ def candidates(lab):
 ZERO, OK, BAD, UNK = 0, 1, 2, 3
 
 
-def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, owned_only=True):
+def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, owned_only=True, with_norms=False,
+         norm_reads=True):
     """Correct/wrong labels for one rank, from the replay alone (no numbers).
 
     rep      replay_rank() output for the rank
@@ -177,10 +197,11 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
     first step). Anything else (another parameter's gradient added, p's own gradient missing because a later copy
     overwrote the sum before it was read, another parameter's sum) is wrong.
     -> kept[(step, micro, p)] after non-last micro-steps, handed[(step, p)], each "correct"/"wrong"/"unknown",
-       judged on the owned part only.
+       judged on the owned part only; with with_norms also norms[(step, p)]: what the norm of the owned part was
+       computed from (version 4), judged the same way (norm_reads=False: taken to be what the copy read).
     The switches give what simpler (wrong) ideas of the fault would answer (taskgen/offload/build.py)."""
     state = {p: np.full(numel[p], ZERO, dtype=np.int8) for p in owned}
-    kept, handed = {}, {}
+    kept, handed, norms = {}, {}, {}
 
     def label(arr):
         if (arr == BAD).any():
@@ -188,6 +209,27 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
         if (arr == UNK).any():
             return "unknown"
         return "correct"
+
+    def judge(p, m, reads):
+        out = np.full(numel[p], UNK, dtype=np.int8)
+        for i0, i1, lab in reads:
+            if lab == UNKNOWN:
+                continue
+            if lab == NEVER:
+                out[i0:i1] = BAD
+                continue
+            q, _, shift, adds = lab
+            mine = state[p][i0:i1] if carry else np.where(state[p][i0:i1] == ZERO, ZERO, OK)
+            if [list(x) for x in adds] != [[p, 0]]:
+                out[i0:i1] = BAD
+            elif q == p and shift == 0 and lab[1] == m:
+                out[i0:i1] = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
+            else:
+                src = state[q][i0 + shift:i1 + shift] if q in state else np.full(i1 - i0, OK, dtype=np.int8)
+                if not carry:
+                    src = np.where(src == ZERO, ZERO, OK)
+                out[i0:i1] = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
+        return out
 
     for m in range(n_micro):
         step, micro = divmod(m, accum)
@@ -197,25 +239,7 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
             if e is None:
                 new[p] = np.full(numel[p], OK, dtype=np.int8)  # nothing added: the gradient of this micro-step only
                 continue
-            out = np.full(numel[p], UNK, dtype=np.int8)
-            for i0, i1, lab in e["final_read"]:
-                if lab == UNKNOWN:
-                    continue
-                if lab == NEVER:
-                    out[i0:i1] = BAD
-                    continue
-                q, _, shift, adds = lab
-                mine = state[p][i0:i1] if carry else np.where(state[p][i0:i1] == ZERO, ZERO, OK)
-                if [list(x) for x in adds] != [[p, 0]]:
-                    out[i0:i1] = BAD
-                elif q == p and shift == 0 and lab[1] == m:
-                    out[i0:i1] = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
-                else:
-                    src = state[q][i0 + shift:i1 + shift] if q in state else np.full(i1 - i0, OK, dtype=np.int8)
-                    if not carry:
-                        src = np.where(src == ZERO, ZERO, OK)
-                    out[i0:i1] = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
-            new[p] = out
+            new[p] = judge(p, m, e["final_read"])
         if micro < accum - 1:
             for p, (a, b) in owned.items():
                 state[p] = new[p]
@@ -223,7 +247,37 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
         else:
             for p, (a, b) in owned.items():
                 handed[(step, p)] = label(new[p][a:b] if owned_only else new[p])
+                e = rep.get(m, {}).get(p)
+                if e is not None and "norm_read" in e:
+                    norms[(step, p)] = label(judge(p, m, e["norm_read"])[a:b] if norm_reads else new[p][a:b])
+    if with_norms:
+        return kept, handed, norms
     return kept, handed
+
+
+def applied_with_clipping(handed, norms, names, world, n_steps, logged_norm, clip):
+    """applied[(step, p)] when the library clips the gradient by the global norm (clip > 0).
+
+    handed[(rank, step, p)], norms[(rank, step, p)]: labels of the rank's part and of the norm the rank computed
+    for it (gold(with_norms=True)). logged_norm[step]: the global norm the run computed (its log). The library
+    divides every gradient by (norm + 1e-6) / clip when that is above 1. The factor is right when every norm read
+    was right; a wrong norm gives a wrong factor when the run clipped (the right norm is either below the limit -
+    no clipping was due - or a different number); when the run did not clip, whether clipping was due is not
+    known from the recording."""
+    out = {}
+    for s in range(n_steps):
+        nv = [v for (r, st, p), v in norms.items() if st == s]
+        clipped = clip > 0 and (logged_norm[s] + 1e-6) / clip > 1
+        if "wrong" in nv:
+            factor = "wrong" if clipped else "unknown"
+        elif "unknown" in nv:
+            factor = "unknown"
+        else:
+            factor = "correct"
+        for p in names:
+            vs = [handed[(r, s, p)] for r in range(world) if (r, s, p) in handed] + [factor]
+            out[(s, p)] = "wrong" if "wrong" in vs else "unknown" if "unknown" in vs else "correct"
+    return out
 
 
 def load_dir(trace_dir, gap_us=DEFAULT_GAP_US):
@@ -254,6 +308,9 @@ def validate(per_rank, vdir, accum, tol=1e-5):
     report = collections.Counter()
     details = []
     truth = {}
+    n_steps = n_micro // accum
+    sq = [[0.0] for _ in range(n_steps)]  # sum of squares of the correct gradient (all ranks' parts)
+    handed_actual, correct_sum, norm_truth = {}, {}, {}
     for rank, (rep, stats) in per_rank.items():
         pos = data[rank]["position"]  # name -> [group, source_offset, dest_offset, num_elements]
         acc = {p: np.zeros(data[rank]["local"][0][p].numel()) for p in pos}  # host-side sums
@@ -265,14 +322,9 @@ def validate(per_rank, vdir, accum, tol=1e-5):
                 x = data[rank]["local"][m][p].double().numpy().reshape(-1) / world
                 x[src_off:src_off + num] = avg[m][p][src_off:src_off + num]
                 g[p] = x
-            val = {}
-            for p in pos:
-                e = rep.get(m, {}).get(p)
-                if e is None:
-                    val[p] = g[p].copy()
-                    continue
-                v = np.full(g[p].shape, np.nan)
-                for i0, i1, lab in e["final_read"]:
+            def predict(reads, shape):
+                v = np.full(shape, np.nan)
+                for i0, i1, lab in reads:
                     if lab in (UNKNOWN, NEVER):
                         continue
                     q, _, shift, adds = lab
@@ -280,13 +332,39 @@ def validate(per_rank, vdir, accum, tol=1e-5):
                     for pp, k in adds:
                         x += g[pp][i0 + k:i1 + k]
                     v[i0:i1] = x
-                val[p] = v
+                return v
+
+            val = {}
+            for p in pos:
+                e = rep.get(m, {}).get(p)
+                val[p] = g[p].copy() if e is None else predict(e["final_read"], g[p].shape)
             if not boundary:
                 acc = val
                 continue
             handed = data[rank]["handed"][step]
             flat = np.concatenate([t.double().numpy().reshape(-1) for t in handed])
+            # version 4: the saved gradient was taken after the library's clipping; undo it
+            gn, clip = data[rank].get("global_norm"), data[rank].get("clip", 0.0)
+            if clip:
+                factor = (gn[step] + 1e-6) / clip
+                flat = flat * factor if factor > 1 else flat
             for p, (grp, src_off, dst_off, num) in pos.items():
+                correct = sum(avg[step * accum + k][p] for k in range(accum))[src_off:src_off + num]
+                sq[step][0] += float((correct ** 2).sum())
+                handed_actual[(rank, step, p)] = flat[dst_off:dst_off + num]
+                correct_sum[(rank, step, p)] = correct
+                e = rep.get(m, {}).get(p)
+                if clip and e is not None and "norm_read" in e:
+                    actual_n = data[rank]["param_norm"][step][p]
+                    pv = predict(e["norm_read"], g[p].shape)[src_off:src_off + num]
+                    scale = max(np.linalg.norm(correct), 1e-12)
+                    if np.isnan(pv).any():
+                        report["norm_prediction_unknown"] += 1
+                    else:
+                        ok = abs(np.linalg.norm(pv) - actual_n) <= tol * scale
+                        report["norm_prediction_matches" if ok else "norm_prediction_MISMATCH"] += 1
+                    norm_truth[(rank, step, p)] = ("correct" if abs(np.linalg.norm(correct) - actual_n) <= tol * scale
+                                                   else "wrong")
                 actual = flat[dst_off:dst_off + num]
                 pred = val[p][src_off:src_off + num]
                 known = ~np.isnan(pred)
@@ -300,13 +378,38 @@ def validate(per_rank, vdir, accum, tol=1e-5):
                 truth[(rank, step, p)] = "correct" if is_correct else "wrong"
                 if not ok_pred:
                     details.append([rank, step, p, float(np.abs(actual - pred)[known].max() / scale)])
+    handed_all, norms_all = {}, {}
     for rank, (rep, stats) in per_rank.items():
         pos = data[rank]["position"]
         numel = {p: data[rank]["local"][0][p].numel() for p in pos}
         owned = {p: (v[1], v[1] + v[3]) for p, v in pos.items()}
-        _, handed = gold(rep, numel, owned, accum, n_micro)
+        _, handed, norms = gold(rep, numel, owned, accum, n_micro, with_norms=True)
         for (step, p), lab in handed.items():
             report["gold_" + lab + "_truth_" + truth[(rank, step, p)]] += 1
+            handed_all[(rank, step, p)] = lab
+        for (step, p), lab in norms.items():
+            norms_all[(rank, step, p)] = lab
+            if (rank, step, p) in norm_truth:
+                report["norm_gold_" + lab + "_truth_" + norm_truth[(rank, step, p)]] += 1
+    clip = data[0].get("clip", 0.0)
+    if clip:
+        # the whole gradient the optimizer used, after clipping, against the right one (right sum, factor from
+        # the right global norm)
+        gn = data[0]["global_norm"]
+        names = sorted({p for (_, _, p) in handed_actual})
+        gold_applied = applied_with_clipping(handed_all, norms_all, names, world, n_steps, gn, clip)
+        for step in range(n_steps):
+            f_act = max(1.0, (gn[step] + 1e-6) / clip)
+            f_ok = max(1.0, (sq[step][0] ** 0.5 + 1e-6) / clip)
+            report["steps_clipped_actual"] += f_act > 1
+            report["steps_clipped_if_right"] += f_ok > 1
+            for p in names:
+                parts = [(handed_actual[k], correct_sum[k]) for k in handed_actual if k[1] == step and k[2] == p]
+                a = np.concatenate([x for x, _ in parts]) / f_act
+                c = np.concatenate([y for _, y in parts]) / f_ok
+                scale = max(np.abs(c).max(), 1e-12)
+                t = "correct" if np.abs(a - c).max() <= tol * scale else "wrong"
+                report["applied_gold_" + gold_applied[(step, p)] + "_truth_" + t] += 1
     return dict(report), details[:40]
 
 

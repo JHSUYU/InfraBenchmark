@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--bucket", type=int, default=600000, help="reduce_bucket_size (elements)")
+    ap.add_argument("--clip", type=float, default=0.0, help="gradient_clipping (0: off)")
+    ap.add_argument("--untied", action="store_true", help="output projection with its own weight")
     ap.add_argument("--out", required=True, help="output directory for this run")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
@@ -59,7 +61,7 @@ def main():
     torch.cuda.set_device(device)
 
     # Same initial weights on every rank; different data on every rank.
-    model = TinyLM()
+    model = TinyLM(tied=not args.untied)
     optimizer = torch.optim.SGD(model.parameters(), lr=args.lr)
     # >>> recorder
     if recorder is not None:
@@ -76,7 +78,7 @@ def main():
         # queued - the copy would then be damaged by the very problem under study. This happened.)
         # One room per micro-batch; copied to the host only after the last step, so the validation adds no
         # host synchronisation inside a step.
-        vstore = {"nodes": [], "micro": 0, "handed": [],
+        vstore = {"nodes": [], "micro": 0, "handed": [], "global_norm": [], "param_norm": [], "clip": args.clip,
                   "room": [{name: torch.empty_like(p) for name, p in model.named_parameters()}
                            for _ in range(args.steps * args.accum)]}
         for name, p in model.named_parameters():
@@ -94,6 +96,7 @@ def main():
         "gradient_accumulation_steps": args.accum,
         "steps_per_print": 10**9,
         "zero_allow_untested_optimizer": True,
+        "gradient_clipping": args.clip,
         "zero_force_ds_cpu_optimizer": False,
         "zero_optimization": {
             "stage": 2,
@@ -112,7 +115,15 @@ def main():
         inner_step = zopt.optimizer.step
 
         def step_and_keep(*a, **k):
+            # (after the library's clipping: global_norm and clip give the factor it used)
             vstore["handed"].append([pp.grad.detach().clone() for g in zopt.optimizer.param_groups for pp in g["params"]])
+            vstore["global_norm"].append(float(zopt._global_grad_norm))
+            # norm of this rank's part of every parameter, as the library computed it (a scalar, or the stored
+            # view of the staging memory whose norm the library takes in step())
+            vstore["param_norm"].append({
+                names[id(pp)]: float(v if v.numel() == 1 else v.double().norm(2))
+                for group in zopt.params_in_partition for pp in group
+                for v in [zopt.norm_for_param_grads[zopt.get_param_id(pp)]]})
             return inner_step(*a, **k)
 
         zopt.optimizer.step = step_and_keep
@@ -144,7 +155,7 @@ def main():
         emit(f"config: world_size={world} model=TinyLM parameters={sum(p.numel() for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} zero_stage=2 overlap_comm={bool(args.overlap)} "
              f"contiguous_gradients=True reduce_bucket_size={args.bucket} offload_optimizer=cpu "
-             f"gradient_accumulation_steps={args.accum}")
+             f"gradient_accumulation_steps={args.accum} gradient_clipping={args.clip}")
 
     # >>> recorder
     if recorder is not None:
@@ -171,7 +182,8 @@ def main():
             losses.append(loss)
         if rank == 0:
             norm = sum(p.detach().double().pow(2).sum().item() for p in model.parameters())**0.5
-            emit(f"step {step:03d} | loss {sum(l.item() for l in losses) / len(losses):.9f} | weight_norm {norm:.9f}")
+            emit(f"step {step:03d} | loss {sum(l.item() for l in losses) / len(losses):.9f} | weight_norm {norm:.9f}"
+                 f" | grad_norm {float(engine.get_global_grad_norm()):.9f}")
 
     # >>> recorder
     if recorder is not None:
@@ -185,7 +197,8 @@ def main():
     if vstore is not None:
         os.makedirs(os.path.join(args.out, "validate"), exist_ok=True)
         torch.save({"local": [{n: t.cpu() for n, t in room.items()} for room in vstore["room"]],
-                    "handed": vstore["handed"], "position": vstore["position"], "accum": args.accum},
+                    "handed": vstore["handed"], "position": vstore["position"], "accum": args.accum,
+                    "global_norm": vstore["global_norm"], "param_norm": vstore["param_norm"], "clip": args.clip},
                    os.path.join(args.out, "validate", f"rank{rank}.pt"))
     # <<< recorder
 

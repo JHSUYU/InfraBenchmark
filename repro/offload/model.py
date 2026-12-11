@@ -29,10 +29,12 @@ class Block(nn.Module):
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(768, 1280, 512, 1536, 1024, 640), context=32):
+    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(768, 1280, 512, 1536, 1024, 640), context=32,
+                 tied=True):
         super().__init__()
         self.vocab, self.context = vocab, context
         self.tok = nn.Embedding(vocab, dim)
+        self.head = None if tied else nn.Linear(dim, vocab, bias=False)
         self.pos = nn.Parameter(torch.empty(context, dim))
         self.blocks = nn.ModuleList([Block(dim, heads, h) for h in hidden])
         self.ln_f = nn.LayerNorm(dim)
@@ -58,5 +60,5 @@ class TinyLM(nn.Module):
         h = self.tok(tokens) + self.pos[:n]
         for blk in self.blocks:
             h = blk(h, self.mask[:n, :n])
-        logits = F.linear(self.ln_f(h), self.tok.weight, self.out_bias)
+        logits = F.linear(self.ln_f(h), self.tok.weight if self.head is None else self.head.weight, self.out_bias)
         return F.cross_entropy(logits.reshape(-1, self.vocab), targets.reshape(-1))

@@ -8,7 +8,8 @@
 #SBATCH --mem=16G
 #SBATCH --time=00:50:00
 # Task 3 recording on TWO nodes with different cards (2 processes per node, NCCL between the nodes over the
-# network). Pick the nodes with --nodelist. Same runs as record.sbatch:
+# network). Pick the nodes with --nodelist. BUGLIB: library copy with the bug (default third_party/offload);
+# EXTRA: more train.py options for every run (e.g. --clip 0.85). Same runs as record.sbatch:
 #   off_plain / off_traced      baseline (installed library, overlap_comm off), without and with the recorder
 #   bug_plain                   "run A" of the task (no recorder)
 #   bug_traced                  "run B" of the task: the recording the agent gets
@@ -30,12 +31,12 @@ PORT=29600
 run() {  # run NAME LIB OVERLAP [extra args]
   name=$1; lib=$2; ov=$3; shift 3
   echo "=== $name (lib=$lib overlap=$ov $*) ==="
-  if [ "$lib" = bug ]; then PP=$PWD/third_party/offload; else PP=; fi
+  if [ "$lib" = bug ]; then PP=$PWD/${BUGLIB:-third_party/offload}; else PP=; fi
   PORT=$((PORT + 1))
   PYTHONPATH=$PP $PY -c "import deepspeed; print('library:', deepspeed.__file__)" 2>&1 | grep library
   srun --export=ALL,PYTHONPATH=$PP bash -c "$PY -m torch.distributed.run --nnodes=2 --node_rank=\$SLURM_NODEID \
       --nproc_per_node=2 --master_addr=$MASTER_ADDR --master_port=$PORT repro/offload/train.py --overlap $ov \
-      --steps $STEPS --accum $ACCUM --out $OUT/$name $* > $OUT/$name.node\$SLURM_NODEID.stdout 2>&1; \
+      --steps $STEPS --accum $ACCUM --out $OUT/$name ${EXTRA:-} $* > $OUT/$name.node\$SLURM_NODEID.stdout 2>&1; \
       echo node \$SLURM_NODEID exit code \$?"
 }
 RUNS=${RUNS:-"off_plain bug_plain off_traced bug_traced bug_validate"}

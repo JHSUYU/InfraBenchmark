@@ -69,9 +69,12 @@ SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
 # copy back to the host. Nothing protects the staging memory from being handed out again on the copy stream; it is
 # released when the bucket's grads_in_ipg_bucket list is replaced (upstream code that holds the gradient tensors).
 # Either function is taken. NOT taken: backward (where the copy stream waits for the compute stream once per
-# micro-batch: not the missing wait) and average_tensor.
+# micro-batch: not the missing wait) and average_tensor. Version 4 adds two changes that are not faults themselves:
+# copy_grads_in_partition skips the per-parameter inf/nan check in fp32 (removes a host synchronisation at the last
+# micro-batch), and set_norm_for_param_grad_in_gpu keeps a view of the staging memory for the norm, computed in
+# step() (holds the last micro-batch's buffers until step() ends); the run clips gradients by the global norm.
 FUNCTIONS = ("accumulate_gradients", "async_accumulate_grad_in_cpu_via_gpu")
-PATCHED_PKG = os.path.join(ROOT, "third_party", "offload", "deepspeed")
+PATCHED_PKG = os.path.join(ROOT, "third_party", "offload_v4b", "deepspeed")
 # The instruction must describe the symptom only.
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"wait_stream", r"\bunordered\b", r"overlap",
                               r"\bstream", r"overwr", r"\bstale\b", r"in.place", r"bucket", r"scratch", r"pinned",
@@ -92,7 +95,7 @@ def idea_variants():
 def _one_by_one(s, buckets, pool, release_first):
     size = dict(s.model_parameters())
     out, prev = [], None
-    for bucket in buckets:
+    for bucket, _ in buckets:
         for p in bucket:
             if release_first and prev is not None:
                 pool.free(prev)
@@ -134,8 +137,37 @@ def first_fit(s, buckets, seg_order=None):
         s.Pool = real
 
 
+def bucket_end_only(s, buckets, seg_order=None):
+    """Version 3's rule everywhere: released at the end of the bucket, also at the last micro-batch of a step
+    (misses that self.norm_for_param_grads keeps a view of each buffer until the end of step())."""
+    return REAL_STAGING_MEMORY[0]([(b, False) for b, _ in buckets], seg_order)
+
+
+def norm_view_until_next_step(s, buckets, seg_order=None):
+    """The view kept for the norm holds the buffer until the next step's last micro-batch replaces it (misses that
+    step() empties the dict at its end, reset_cpu_buffers)."""
+    size = dict(s.model_parameters())
+    pool = s.Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
+    out, view = [], {}
+    for bucket, last in buckets:
+        held = []
+        for p in bucket:
+            where = pool.alloc(4 * size[p])
+            out.append((where[0], where[1], 4 * size[p]))
+            if last:
+                if p in view:
+                    pool.free(view.pop(p))
+                view[p] = where
+            else:
+                held.append(where)
+        for where in held:
+            pool.free(where)
+    return out, pool.ties, len(pool.segs)
+
+
 REAL_STAGING_MEMORY = [None]
-MEMORY_IDEAS = {"per_param": per_param, "after_next": after_next, "first_fit": first_fit}
+MEMORY_IDEAS = {"per_param": per_param, "after_next": after_next, "first_fit": first_fit,
+                "bucket_end_only": bucket_end_only, "norm_view_until_next_step": norm_view_until_next_step}
 
 
 def no_late_read(s):
@@ -144,7 +176,7 @@ def no_late_read(s):
     real = s.simulate
 
     def sim(group, *a, **k):
-        return real([(p, c, ad, ad) for p, c, ad, f in group], *a, **k)
+        return real([(p, c, ad, ad, n and ad) for p, c, ad, f, n in group], *a, **k)
     return sim
 
 
@@ -324,17 +356,20 @@ def main():
     reps = {g: replay_offload.load_dir(os.path.join(args.run, "bug_traced", "trace"), g) for g in GAPS_US}
     n_micro = n_steps * accum
 
-    def tables(g, **switches):
-        kept, handed = {}, {}
+    log_b = open(os.path.join(args.run, "bug_traced", "train.log")).read()
+    clip = float(re.search(r"gradient_clipping=([0-9.]+)", cfg[1]).group(1))
+    logged_norm = [float(x) for x in re.findall(r"^step \d+ .*grad_norm ([0-9.]+)", log_b, re.M)]
+    assert len(logged_norm) == n_steps
+
+    def tables(g, clipping=True, **switches):
+        kept, handed, norms = {}, {}, {}
         for r in range(world):
-            k, h = replay_offload.gold(reps[g][r][0], numel, owned[r], accum, n_micro, **switches)
+            k, h, n = replay_offload.gold(reps[g][r][0], numel, owned[r], accum, n_micro, with_norms=True, **switches)
             kept.update({(r,) + key: v for key, v in k.items()})
             handed.update({(r,) + key: v for key, v in h.items()})
-        applied = {}
-        for s in range(n_steps):
-            for p in names:
-                vs = [handed[(r, s, p)] for r in range(world) if (r, s, p) in handed]
-                applied[(s, p)] = "wrong" if "wrong" in vs else "unknown" if "unknown" in vs else "correct"
+            norms.update({(r,) + key: v for key, v in n.items()})
+        applied = replay_offload.applied_with_clipping(handed, norms if clipping else {}, names, world, n_steps,
+                                                       logged_norm, clip if clipping else 0.0)
         return {"kept": kept, "handed_over": handed, "applied": applied}
 
     replay = {g: tables(g) for g in GAPS_US}
@@ -343,6 +378,8 @@ def main():
         k, h, a = solver.solve(g)
         ref[g] = {"kept": k, "handed_over": h, "applied": a}
     ideas = {i: tables(GAPS_US[1], **sw) for i, sw in idea_variants().items()}
+    # misses that the library clips with a global norm made of every rank's sums
+    ideas["no_clipping"] = tables(GAPS_US[1], clipping=False)
     # an idea of a lazy reader: nothing is wrong
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in replay[GAPS_US[1]]}
     # wrong ideas of when staging buffers are released, worked through by the reference solution

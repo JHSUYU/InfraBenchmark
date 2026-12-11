@@ -108,14 +108,60 @@ EDITS = [
 '''),
 ]
 
+# Version 4 (under test): the fp32 path no longer checks every parameter for inf/nan at the last micro-step (the
+# flag is only read with fp16 loss scaling) - that check was a host synchronisation per parameter, so the last
+# micro-step was serialised; the run also uses gradient clipping (train.py --clip), whose global norm is read from
+# the staging memory at a different moment than the copy to the optimizer.
+EDIT_NO_FP32_OVERFLOW_SYNC = ('''            if self.is_gradient_accumulation_boundary:
+                self.set_norm_for_param_grad_in_gpu(param)
+
+                self.update_overflow_tracker_for_param_grad(param)
+''', '''            if self.is_gradient_accumulation_boundary:
+                self.set_norm_for_param_grad_in_gpu(param)
+
+                # the overflow flag is only read with fp16 loss scaling (step()); checking it here costs a host
+                # synchronisation per parameter
+                if self.dtype == torch.float16:
+                    self.update_overflow_tracker_for_param_grad(param)
+''')
+# Variant b: the per-parameter norms are computed together in step() (keeps a view of the staging memory until
+# the next last micro-step).
+EDITS_DEFERRED_NORM = [('''        start = source_offset
+        accumulated_grad = accumulated_grad.view(-1).narrow(0, start, num_elements)
+
+        self.norm_for_param_grads[param_id] = accumulated_grad.data.double().norm(2)
+
+    def async_inplace_copy_grad_to_fp32_buffer_from_gpu(self, param):
+''', '''        start = source_offset
+        accumulated_grad = accumulated_grad.view(-1).narrow(0, start, num_elements)
+
+        # the norms of all parameters are computed together in step()
+        self.norm_for_param_grads[param_id] = accumulated_grad.data
+
+    def async_inplace_copy_grad_to_fp32_buffer_from_gpu(self, param):
+'''), ('''                if param_id in self.norm_for_param_grads:
+                    param_norm = self.norm_for_param_grads[param_id]
+                    total_norm += param_norm.item()**2
+''', '''                if param_id in self.norm_for_param_grads:
+                    param_norm = self.norm_for_param_grads[param_id].double().norm(2)
+                    total_norm += param_norm.item()**2
+''')]
+VARIANTS = {
+    "v3": EDITS,
+    "v4a": EDITS + [EDIT_NO_FP32_OVERFLOW_SYNC],
+    "v4b": EDITS + [EDIT_NO_FP32_OVERFLOW_SYNC] + EDITS_DEFERRED_NORM,
+}
+
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=None)
     ap.add_argument("--fix-only", action="store_true", help="only change 0 (reference library for comparisons)")
+    ap.add_argument("--variant", default="v3", choices=sorted(VARIANTS))
     args = ap.parse_args()
-    edits = EDITS[:1] if args.fix_only else EDITS
-    args.out = args.out or os.path.join(ROOT, "third_party", "offload_fix" if args.fix_only else "offload")
+    edits = EDITS[:1] if args.fix_only else VARIANTS[args.variant]
+    default = "offload" if args.variant == "v3" else "offload_" + args.variant
+    args.out = args.out or os.path.join(ROOT, "third_party", "offload_fix" if args.fix_only else default)
     src = os.path.dirname(importlib.util.find_spec("deepspeed").origin)
     dst = os.path.join(args.out, "deepspeed")
     if os.path.exists(dst):
@@ -130,7 +176,8 @@ def main():
     diff = "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), "a/deepspeed/" + REL,
                                         "b/deepspeed/" + REL))
     if not args.fix_only:
-        open(os.path.join(ROOT, "repro", "offload", "injected_bug.patch"), "w").write(diff)
+        name = "injected_bug.patch" if args.variant == "v3" else f"injected_bug_{args.variant}.patch"
+        open(os.path.join(ROOT, "repro", "offload", name), "w").write(diff)
     print(diff)
 
 
