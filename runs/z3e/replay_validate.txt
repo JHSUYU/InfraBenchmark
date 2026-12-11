@@ -1,0 +1,12 @@
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+rank 0: {'before': 5230, 'after': 1463, 'reads_correct': 379, 'bias_not_read': 400, 'reads_wrong': 21}
+   read labels: {'correct': 297, 'wrong': 7}  wrong ones: [(1, 'blocks.0.attn.in_proj_weight'), (2, 'blocks.0.attn.in_proj_weight'), (3, 'blocks.0.attn.in_proj_weight'), (4, 'blocks.0.attn.in_proj_weight'), (5, 'blocks.0.attn.in_proj_weight'), (6, 'blocks.0.attn.in_proj_weight'), (7, 'blocks.0.attn.in_proj_weight')]
+rank 1: {'before': 5251, 'after': 1491, 'reads_correct': 379, 'bias_not_read': 400, 'reads_wrong': 21}
+   read labels: {'correct': 297, 'wrong': 7}  wrong ones: [(1, 'blocks.0.attn.in_proj_weight'), (2, 'blocks.0.attn.in_proj_weight'), (3, 'blocks.0.attn.in_proj_weight'), (4, 'blocks.0.attn.in_proj_weight'), (5, 'blocks.0.attn.in_proj_weight'), (6, 'blocks.0.attn.in_proj_weight'), (7, 'blocks.0.attn.in_proj_weight')]
+rank 2: {'before': 5278, 'after': 1603, 'reads_correct': 379, 'bias_not_read': 400, 'reads_wrong': 21}
+   read labels: {'correct': 297, 'wrong': 7}  wrong ones: [(1, 'blocks.0.attn.in_proj_weight'), (2, 'blocks.0.attn.in_proj_weight'), (3, 'blocks.0.attn.in_proj_weight'), (4, 'blocks.0.attn.in_proj_weight'), (5, 'blocks.0.attn.in_proj_weight'), (6, 'blocks.0.attn.in_proj_weight'), (7, 'blocks.0.attn.in_proj_weight')]
+rank 3: {'before': 5569, 'after': 1668, 'reads_correct': 379, 'bias_not_read': 400, 'reads_wrong': 21}
+   read labels: {'correct': 297, 'wrong': 7}  wrong ones: [(1, 'blocks.0.attn.in_proj_weight'), (2, 'blocks.0.attn.in_proj_weight'), (3, 'blocks.0.attn.in_proj_weight'), (4, 'blocks.0.attn.in_proj_weight'), (5, 'blocks.0.attn.in_proj_weight'), (6, 'blocks.0.attn.in_proj_weight'), (7, 'blocks.0.attn.in_proj_weight')]
+validation: {'gold_correct_truth_correct': 2516, 'gold_wrong_truth_wrong': 140}
+  (relative differences of the mismatches: [] [] )

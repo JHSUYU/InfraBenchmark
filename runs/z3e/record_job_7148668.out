@@ -1,0 +1,50 @@
+node 0 adriatic01:  2 Quadro RTX 4000
+node 1 lynx04:  2 NVIDIA GeForce GTX 1080 Ti
+=== clean_plain (lib=clean ) ===
+library: /u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_plain (lib=bug ) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_traced (lib=bug --trace) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_validate (lib=bug --trace --validate) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== comparison against clean_plain ===
+reference: runs/z3e/clean_plain  final loss 8.356086731
+runs/z3e/bug_plain: bit_identical=False max_abs_weight_diff=2.390395e-02 tensors_different=83/83 first_step_with_different_loss=2 final_loss=8.361722946 (reference 8.356086731)
+runs/z3e/bug_traced: bit_identical=False max_abs_weight_diff=2.317425e-02 tensors_different=83/83 first_step_with_different_loss=2 final_loss=8.365151405 (reference 8.356086731)
+runs/z3e/bug_validate: bit_identical=False max_abs_weight_diff=2.317425e-02 tensors_different=83/83 first_step_with_different_loss=2 final_loss=8.365151405 (reference 8.356086731)
+join bug_traced exit 0
+join bug_validate exit 0
+runs/z3e/bug_traced/trace:
+total 988119
+drwx------+ 2 vnr3ne csgrad        14 Dec 11 14:30 .
+drwx------+ 3 vnr3ne csgrad         7 Dec 11 14:30 ..
+-rw-------  1 vnr3ne csgrad 118539015 Dec 11 14:26 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 126629709 Dec 11 14:26 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad   8008356 Dec 11 14:30 rank0.trace.json
+-rw-------  1 vnr3ne csgrad 118506893 Dec 11 14:26 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 126634877 Dec 11 14:26 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad   8017019 Dec 11 14:30 rank1.trace.json
+-rw-------  1 vnr3ne csgrad 117048641 Dec 11 14:26 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 126626606 Dec 11 14:26 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad   7994548 Dec 11 14:30 rank2.trace.json
+-rw-------  1 vnr3ne csgrad 117208359 Dec 11 14:26 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 126629239 Dec 11 14:26 rank3.recorder.json
+-rw-------  1 vnr3ne csgrad   7997966 Dec 11 14:30 rank3.trace.json
+
+runs/z3e/bug_validate/validate:
+total 908427
+drwx------+ 2 vnr3ne csgrad         6 Dec 11 14:29 .
+drwx------+ 4 vnr3ne csgrad         8 Dec 11 14:30 ..
+-rw-------  1 vnr3ne csgrad 232384498 Dec 11 14:30 rank0.pt
+-rw-------  1 vnr3ne csgrad 232384498 Dec 11 14:30 rank1.pt
+-rw-------  1 vnr3ne csgrad 232384498 Dec 11 14:30 rank2.pt
+-rw-------  1 vnr3ne csgrad 232384498 Dec 11 14:30 rank3.pt

@@ -1,0 +1,185 @@
+wrote 50 files to /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/fleetrain, 644 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/rename_map.json
+local_gradient: decided 2656 {'correct': 2516, 'wrong': 140} undecided 0
+    idea attention_immune wrong on 140: gold {'wrong': 140}
+    idea first_step_like_later wrong on 20: gold {'correct': 20}
+    idea later_affected   wrong on 1876: gold {'correct': 1876}
+    idea linear_keeps_view wrong on 350: gold {'correct': 350}
+    idea nothing_wrong    wrong on 140: gold {'wrong': 140}
+    idea own_affected     wrong on 56: gold {'correct': 56}
+    idea self_harmful     wrong on 552: gold {'correct': 552}
+applied: decided 664 {'correct': 629, 'wrong': 35} undecided 0
+    idea attention_immune wrong on 35: gold {'wrong': 35}
+    idea first_step_like_later wrong on 5: gold {'correct': 5}
+    idea later_affected   wrong on 469: gold {'correct': 469}
+    idea linear_keeps_view wrong on 132: gold {'correct': 132}
+    idea nothing_wrong    wrong on 35: gold {'wrong': 35}
+    idea own_affected     wrong on 14: gold {'correct': 14}
+    idea self_harmful     wrong on 138: gold {'correct': 138}
+{
+ "task_dir": "tasks/sharded-divergence",
+ "library_py_files": 50,
+ "per_rank": {
+  "0": {
+   "records": 14891,
+   "dropped_internal_records": 1608
+  },
+  "1": {
+   "records": 14878,
+   "dropped_internal_records": 1608
+  },
+  "2": {
+   "records": 14793,
+   "dropped_internal_records": 1608
+  },
+  "3": {
+   "records": 14806,
+   "dropped_internal_records": 1608
+  }
+ },
+ "entries": {
+  "local_gradient": {
+   "correct": 2516,
+   "wrong": 140
+  },
+  "applied": {
+   "correct": 629,
+   "wrong": 35
+  }
+ },
+ "questions": {
+  "local_gradient": [
+   [
+    [
+     1,
+     6,
+     "blocks.0.sink"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     "blocks.0.ln1.weight"
+    ],
+    "correct",
+    [
+     "first_step_like_later",
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     0,
+     0,
+     "blocks.2.attn.in_proj_bias"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     2,
+     2,
+     "tok.weight"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     4,
+     "blocks.0.attn.out_proj.bias"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     2,
+     3,
+     "blocks.0.attn.in_proj_bias"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "own_affected",
+     "self_harmful"
+    ]
+   ]
+  ],
+  "applied": [
+   [
+    [
+     4,
+     "blocks.3.ln2.bias"
+    ],
+    "correct",
+    [
+     "later_affected"
+    ]
+   ],
+   [
+    [
+     6,
+     "blocks.0.sink"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     "blocks.0.attn.out_proj.bias"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     0,
+     "blocks.0.ln1.weight"
+    ],
+    "correct",
+    [
+     "first_step_like_later",
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ]
+  ]
+ },
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/param_slicing.py",
+  "functions": [
+   "free_param",
+   "_take_empty_buffer",
+   "all_gather_coalesced"
+  ],
+  "functions_not_accepted_examples": [
+   "fetch_sub_module",
+   "release_sub_module"
+  ]
+ }
+}
