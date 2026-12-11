@@ -38,32 +38,44 @@ DEFAULT_GAP_US = 50.0
 LAYERS = 6
 
 
+def _model():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
+    from model import TinyLM
+    return TinyLM(init=False)
+
+
 def model_names():
-    ps = ["tok.weight", "pos"]
-    for k in range(LAYERS):
-        b = f"blocks.{k}."
-        ps += [b + x for x in ("sink", "ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias",
-                               "attn.out_proj.weight", "attn.out_proj.bias", "ln2.weight", "ln2.bias", "fc1.weight",
-                               "fc1.bias", "fc2.weight", "fc2.bias")]
-    return ps + ["ln_f.weight", "ln_f.bias", "out_bias"]
+    """parameter names of the model (repro/z3/model.py), in its order"""
+    return [n for n, _ in _model().named_parameters()]
+
+
+def single_key_blocks():
+    """blocks whose attention lets every position see exactly one key (window 1, no sink): softmax gives 1.0
+    whatever the scores are, so the gradient reaching the queries and keys is exactly zero"""
+    return {k for k, b in enumerate(_model().blocks) if b.sink is None}
 
 
 def param_numels():
     """{parameter name: number of elements} of the model (repro/z3/model.py)"""
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
-    from model import TinyLM
-    return {n: p.numel() for n, p in TinyLM(init=False).named_parameters()}
+    return {n: p.numel() for n, p in _model().named_parameters()}
 
 
-def affected_by(weight, own=False, later=False, chunk_blind=False):
+def affected_by(weight, own=False, later=False, chunk_blind=False, window_blind=False):
     """The parameters whose gradient depends on the values the backward pass reads for `weight`.
     `weight` may name one third of an attention input projection: "...attn.in_proj_weight#q" (the rows that make
     the queries), "#k", "#v". The queries come from ln1(h) only, the keys and values from [sink, ln1(h)]: a wrong
     query third does not reach the sink.
-    own / later / chunk_blind: WRONG ideas used by the task builder (the layer's own weight and bias / every
-    parameter used after it in the forward pass are affected as well / a wrong query third reaches the sink)."""
+    In a block whose attention gives every position exactly one key (single_key_blocks()), wrong query or key
+    thirds change nothing at all: the attention weights are 1.0 whatever the scores, the gradient of the scores is
+    exactly zero.
+    own / later / chunk_blind / window_blind: WRONG ideas used by the task builder (the layer's own weight and bias
+    / every parameter used after it in the forward pass are affected as well / a wrong query third reaches the
+    sink / wrong query or key thirds matter in a single-key block too)."""
     if "#" in weight:
         base, part = weight.split("#")
+        k = int(base.split(".")[1])
+        if part in "qk" and k in single_key_blocks() and not window_blind:
+            return list(dict.fromkeys(affected_by(base, own, later)[:0] + _own_only(base, own)))
         out = affected_by(base, own, later)
         if part == "q" and not chunk_blind:
             out = [n for n in out if n != base[:-len("attn.in_proj_weight")] + "sink"]
@@ -99,7 +111,12 @@ def affected_by(weight, own=False, later=False, chunk_blind=False):
                        "attn.out_proj.weight", "attn.out_proj.bias", "ln2.weight", "ln2.bias", "fc1.weight",
                        "fc1.bias"],
     }[weight[len(b):]]
-    return before_block(k) + [b + x for x in within]
+    return before_block(k) + [b + x for x in within if b + x in names]
+
+
+def _own_only(weight, own):
+    """(WRONG idea own_affected) the layer's own weight and bias"""
+    return [weight, weight[:-len("weight")] + "bias"] if own else []
 
 
 def overlaps(a, b):
@@ -239,7 +256,7 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
     return dict(out), stats
 
 
-def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False):
+def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False, window_blind=False):
     """{weight (or third of an attention input projection): read label} of one rank and step
     -> {tensor: gradient label}"""
     names = names or model_names()
@@ -247,7 +264,7 @@ def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False):
     for w, r in reads.items():
         if r == "correct":
             continue
-        for n in affected_by(w, own, later, chunk_blind):
+        for n in affected_by(w, own, later, chunk_blind, window_blind):
             if r == "wrong" or lab[n] != "wrong":
                 lab[n] = r if lab[n] != "wrong" else "wrong"
     return lab

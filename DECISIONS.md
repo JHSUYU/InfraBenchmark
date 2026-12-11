@@ -1615,3 +1615,14 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 规则：28a 有一次对沙箱外的工具输出文件跑了 `ls -la`（没读内容），大部分脚本用的是 PATH 里的 `python3`（就是 `/usr/bin/python3`）。28b 有两次输出被工具自动存到沙箱外，没打开。都没联网、没跑 git；文字里没有原库名。
 - 答案和脚本在 `build_dev/pilots/pilot28a`、`pilot28b`（不进 git）。
 - 限制：只有 2 次、一种模型；两次失分完全在同一个点上。
+
+### 第 2 题第 5 版：录制、核对、出题（2026-12-11，录制 `runs/z3l`）
+- 录制：adriatic01（2 张 Quadro RTX 4000）+ lynx04（2 张 GTX 1080 Ti），prefetch 300000，其余同第 4 版。3 次 bug 运行都和参考不同（82/82 个张量不同）。
+- 复用规律和第 4 版一样：第 1–7 步，4 个 rank 都是第 0 层 in_proj 只有 q 段被盖；第 0 步各 rank 不同（整段或只 q）。
+- 公平性模拟（`build_dev/z3_pool_sim.py`）：576 次读，和回放 0 处不同；定不下来的：local 27 条，applied 26 条（都不计分）。
+- 用真实梯度核对：2624/2624 对上（222 错，2402 对）。对的相对差 ≤ 2.29e-6，错的 ≥ 1.82e-4，容差 1e-5。
+- 第 1–7 步实际上没有任何错的梯度（只盖了第 0 层 q 段，而第 0 层窗口为 1）。错的 210 条（local）全在第 0 步。
+- 各错误想法答错的条数（local / applied）：window_blind 112 / 28，first_step_like_later 210 / 43，own_affected 64 / 16，linear_keeps_view 403 / 92，self_harmful 427 / 97，later_affected 87 / 12；chunk_blind 和 same_size_only 这次 0 条（没法再用）。
+- 计分 10 道（local 6 + applied 4），其中 3 道只有想到"第 0 层 q 段错不影响梯度"才能答对：local r1 s7 blocks.0.ln1.weight、local r2 s5 tok.weight、applied s7 blocks.0.ln1.weight。
+- 参考答案 10/10 通过；22 个单处改动的答案全部不通过。
+- 模型注释改成中性写法（"no sink in a block whose window is a single position"），不提注意力只有一个可分。

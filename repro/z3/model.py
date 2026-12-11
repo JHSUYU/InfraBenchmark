@@ -4,9 +4,11 @@
            -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]   (hidden width of fc1 differs per block)
            -> ln_f -> logits = h @ token_embedding^T + out_bias
 
-The output projection shares its weight with the token embedding. Every attention layer has one extra learned
-key/value slot (a "sink") in front of the sequence that every position may attend to, so that a position is never
-forced to put all its weight on the tokens before it.
+The output projection shares its weight with the token embedding. The attention of block k is local: a position
+sees the last windows[k] positions up to and including itself (1, 2, 4, ... - the first block sees only its own
+position, the last one the whole context). An attention layer whose window holds more than one position has one
+extra learned key/value slot (a "sink") in front of the sequence that every position may attend to, so that a
+position is never forced to put all its weight on the tokens before it.
 """
 import torch
 import torch.nn as nn
@@ -15,37 +17,45 @@ import torch.nn.functional as F
 
 class Block(nn.Module):
 
-    def __init__(self, dim, heads, hidden):
+    def __init__(self, dim, heads, hidden, window, context):
         super().__init__()
         self.ln1 = nn.LayerNorm(dim)
-        self.sink = nn.Parameter(torch.empty(1, 1, dim))
+        # (no sink in a block whose window is a single position)
+        self.sink = nn.Parameter(torch.empty(1, 1, dim)) if window > 1 else None
         self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
         self.ln2 = nn.LayerNorm(dim)
         self.fc1 = nn.Linear(dim, hidden)
         self.fc2 = nn.Linear(hidden, dim)
+        # True = may not attend. Position t sees positions t-window+1 .. t (and the sink, column 0, if there is one).
+        t = torch.arange(context)
+        mask = (t[None, :] > t[:, None]) | (t[None, :] <= t[:, None] - window)
+        if self.sink is not None:
+            mask = torch.cat([torch.zeros(context, 1, dtype=torch.bool), mask], dim=1)
+        self.register_buffer("mask", mask, persistent=False)
 
-    def forward(self, h, mask):
+    def forward(self, h):
+        n = h.shape[1]
         x = self.ln1(h)
-        kv = torch.cat([self.sink.expand(x.shape[0], -1, -1), x], dim=1)
-        a, _ = self.attn(x, kv, kv, attn_mask=mask)
+        if self.sink is None:
+            a, _ = self.attn(x, x, x, attn_mask=self.mask[:n, :n])
+        else:
+            kv = torch.cat([self.sink.expand(x.shape[0], -1, -1), x], dim=1)
+            a, _ = self.attn(x, kv, kv, attn_mask=self.mask[:n, :n + 1])
         h = h + a
         return h + self.fc2(F.gelu(self.fc1(self.ln2(h))))
 
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(1024, 256, 1280, 384, 512, 768), context=32, init=True):
+    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(1024, 256, 1280, 384, 512, 768),
+                 windows=(1, 2, 4, 8, 16, 32), context=32, init=True):
         super().__init__()
         self.vocab, self.context = vocab, context
         self.tok = nn.Embedding(vocab, dim)
         self.pos = nn.Parameter(torch.empty(context, dim))
-        self.blocks = nn.ModuleList([Block(dim, heads, h) for h in hidden])
+        self.blocks = nn.ModuleList([Block(dim, heads, h, w, context) for h, w in zip(hidden, windows)])
         self.ln_f = nn.LayerNorm(dim)
         self.out_bias = nn.Parameter(torch.empty(vocab))
-        # True = may not attend; column 0 is the sink, the rest is causal
-        mask = torch.zeros(context, context + 1, dtype=torch.bool)
-        mask[:, 1:] = torch.triu(torch.ones(context, context, dtype=torch.bool), diagonal=1)
-        self.register_buffer("mask", mask, persistent=False)
         if init:  # (when the parameters are created already split across processes, the caller does it)
             self.reset_parameters()
 
@@ -65,6 +75,6 @@ class TinyLM(nn.Module):
         n = tokens.shape[1]
         h = self.tok(tokens) + self.pos[:n]
         for blk in self.blocks:
-            h = blk(h, self.mask[:n, :n + 1])
+            h = blk(h)
         logits = F.linear(self.ln_f(h), self.tok.weight, self.out_bias)
         return F.cross_entropy(logits.reshape(-1, self.vocab), targets.reshape(-1))

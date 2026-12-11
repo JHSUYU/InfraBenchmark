@@ -101,6 +101,9 @@ def idea_variants():
         "chunk_blind": ({}, {"chunk_blind": True}),
         # a kept buffer only goes to a parameter of the same size (as in an exact-size pool)
         "same_size_only": ({"same_size_only": True}, {}),
+        # wrong query or key thirds of the first block's attention (every position sees only itself) still change
+        # the gradients (they do not: softmax over one key is 1.0 whatever the scores)
+        "window_blind": ({}, {"window_blind": True}),
     }
 
 
@@ -108,9 +111,9 @@ def idea_variants():
 # only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
 # are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
 PLAN = {
-    "local_gradient": [{"chunk_blind"}, {"same_size_only"}, {"own_affected"}, {"first_step_like_later"},
-                       {"linear_keeps_view", "self_harmful"}, {"chunk_blind"}],
-    "applied": [{"chunk_blind"}, {"same_size_only"}, {"first_step_like_later"}, {"later_affected", "own_affected"}],
+    "local_gradient": [{"window_blind"}, {"window_blind"}, {"first_step_like_later"}, {"own_affected"},
+                       {"linear_keeps_view", "self_harmful"}, {"later_affected"}],
+    "applied": [{"window_blind"}, {"first_step_like_later"}, {"self_harmful", "linear_keeps_view"}, {"own_affected"}],
 }
 
 
@@ -154,7 +157,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3k_pf300000"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3l"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
