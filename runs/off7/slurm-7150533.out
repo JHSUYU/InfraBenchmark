@@ -1,0 +1,49 @@
+node 0 adriatic03:  2 Quadro RTX 4000
+node 1 lynx06:  2 Tesla P100-PCIE-12GB
+=== off_plain (lib=off overlap=0 ) ===
+library: /u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_plain (lib=bug overlap=1 ) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/offload_v5/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== off_traced (lib=off overlap=0 --trace) ===
+library: /u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/deepspeed/__init__.py
+node 1 exit code 0
+node 0 exit code 0
+=== bug_traced (lib=bug overlap=1 --trace) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/offload_v5/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_validate (lib=bug overlap=1 --trace --validate) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/offload_v5/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== comparison against off_plain ===
+reference: runs/off7/off_plain  final loss 8.469019572
+runs/off7/bug_plain: bit_identical=False max_abs_weight_diff=1.216091e-02 tensors_different=77/77 first_step_with_different_loss=1 final_loss=8.475492477 (reference 8.469019572)
+runs/off7/off_traced: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.469019572 (reference 8.469019572)
+runs/off7/bug_traced: bit_identical=False max_abs_weight_diff=2.929743e-03 tensors_different=77/77 first_step_with_different_loss=1 final_loss=8.472533862 (reference 8.469019572)
+runs/off7/bug_validate: bit_identical=False max_abs_weight_diff=2.912302e-03 tensors_different=77/77 first_step_with_different_loss=1 final_loss=8.472125689 (reference 8.469019572)
+runs/off7/bug_traced/trace:
+total 296573
+drwx------+ 2 vnr3ne csgrad       10 Dec 11 17:22 .
+drwx------+ 3 vnr3ne csgrad        6 Dec 11 17:22 ..
+-rw-------  1 vnr3ne csgrad 50482002 Dec 11 17:22 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 26670976 Dec 11 17:22 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad 47191743 Dec 11 17:22 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 27446497 Dec 11 17:22 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad 45539992 Dec 11 17:22 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 28295455 Dec 11 17:22 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad 46650742 Dec 11 17:22 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 30559856 Dec 11 17:22 rank3.recorder.json
+
+runs/off7/bug_validate/validate:
+total 1709739
+drwx------+ 2 vnr3ne csgrad         6 Dec 11 17:23 .
+drwx------+ 4 vnr3ne csgrad         7 Dec 11 17:23 ..
+-rw-------  1 vnr3ne csgrad 437378354 Dec 11 17:23 rank0.pt
+-rw-------  1 vnr3ne csgrad 437379378 Dec 11 17:23 rank1.pt
+-rw-------  1 vnr3ne csgrad 437379698 Dec 11 17:23 rank2.pt
+-rw-------  1 vnr3ne csgrad 437380594 Dec 11 17:23 rank3.pt

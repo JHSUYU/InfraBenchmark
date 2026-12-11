@@ -1539,3 +1539,40 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   - chunk_blind（以为 q 段错也传到 sink）3 道；same_size_only（以为只给同样大小的缓冲区）2 道；first_step_like_later 2 道；
   - own_affected 1 道；linear_keeps_view/self_harmful 1 道；later_affected/own_affected 1 道。
 - 参考解答 10/10 接受；22 个改错的答案全部被拒。
+
+## 第 3 题第 5 版：预取 + 循环变量占住缓冲区（2026-12-11）
+
+思路：第 1 题 4 次试做都栽在 `backward()` 的局部变量 `buf_0` 上。第 3 题也用同样的 Python 语义陷阱。
+
+- 改动（`make_patched.py --variant v5` = 第 4 版 + `EDITS_PREFETCH`，库在 `third_party/offload_v5`）：
+  - `backward()` 开头，复制 stream 等完计算 stream 后，按本 rank 分区的倒序（最先出梯度的参数）把主机累加和拷到新的中转缓冲区，总大小不超过一个 bucket；存进字典 `self.prefetched_staging`。
+    第一次累加前（整个运行的第 0 个 micro-batch）主机累加和还没建，循环第一步就停，不预取。
+  - `accumulate_gradients()` 先从字典里 `pop`，有就不再拷。
+  - 隐藏的事实：循环结束后循环变量 `staging` 还指着最后一个预取的缓冲区，所以它要到 `backward()` 返回才释放，而不是跟它的 bucket 一起释放。
+    最后一个 bucket 是 engine 在 `backward()` 之后（epilogue）才处理的，只有它能拿到那块内存。
+  - 预取本身不是新 bug：拷贝在开头，加法前同步 stream 等了复制 stream。
+- 记录器：`tracer/recorder.py` 给 `stage_1_and_2.py` 里 `backward` 中含 `staging` 的那几行发出的 op 记上参数（只在内部字段）。
+- 录制 off7（job 7150533，adriatic03 2× Quadro RTX 4000 + lynx06 2× P100，clip 0.85）：
+  - 运行 B 的 grad_norm 1.204、0.911、0.863、0.846、0.872、0.906；第 3 步 0.846 < 0.85，没有裁剪。干净运行 1.138 … 0.889。
+  - 两个记录的 join 都没有异常。
+  - 显存模型对真实地址（`build_dev/check_pool.py`）：同一 micro-step 内的缓冲区对，只有 rank 2 有 8 对不同（和第 4 版一样，是段顺序的平局，解答会把所有段顺序都试一遍）。
+    如果不考虑循环变量（每个预取缓冲区都跟它的 bucket 一起释放），不同的有 230 对。
+  - 验证运行：给优化器的和 480/480、每个参数的范数 480/480 预测对；gold 和真实值全部一致（127 错、353 对）；applied 408 对 408 错，另外 54 个 gold 是 unknown（真实是正确，第 3 步没裁剪）。
+- 解答（`solve.py`）改成按"分配 / 释放事件"跑显存池（`memory_events`），预取的拷贝按源码规则对上参数。
+  在第 4 版的题目上回归：956 + 476 + 462 个计分条目全部一样。
+
+### 第 3 题第 5 版出题（off7）
+
+- 全部条目：kept 816 对 / 144 错、没有不确定的；handed_over 345 / 135、没有不确定的；applied 408 错，54 个不确定（第 3 步没裁剪，有错的范数，所以"该不该裁剪"不知道）。
+  解答对 replay：5706 一致，0 矛盾。LayerNorm 两个参数顺序换一下，没有条目变。
+- 各个错误想法答错的条目数（kept / handed / applied）：
+  loop_variable_missed 35 / 35 / 1，per_param 148 / 118 / 3，after_next 134 / 111 / 3，first_fit 30 / 30 / 0，
+  norm_view_until_next_step 32 / 32 / 7，bucket_end_only 0 / 18 / 0，zeros_harmful 13 / 4 / 0，no_carry 0 / 135 / 408，no_clipping 0 / 0 / 278。
+- 第一次构建 kept 5 道全是 correct（全答 correct 就能过这一栏），所以计划改成 kept 里两道要挡住 nothing_wrong。
+- 题目（12 道计分 + 1 道不计分）：
+  - kept：[1,0,1,blocks.0.fc1.weight] 错；[2,5,1,blocks.3.ln2.bias] 错；[1,2,1,blocks.1.ln1.weight] 对；[0,1,1,pos] 对；[1,3,1,blocks.0.fc2.bias] 对。
+  - handed_over：[2,0,blocks.3.attn.in_proj_weight] 错；[1,5,blocks.1.attn.out_proj.weight] 错；[2,4,blocks.3.fc1.bias] 对；[0,1,pos] 对；[1,3,blocks.0.fc1.weight] 错。
+  - applied：[3,blocks.3.attn.in_proj_bias] 错；[3,blocks.0.fc1.weight] 错；[3,blocks.5.fc1.weight] 不计分。
+  - 只要漏掉"循环变量占住缓冲区"就会答错的：6 道（kept 3、handed 2、applied 1）。
+- 说明里"有几道不确定"改成"可能有一些不确定"（这次 kept、handed 没有不确定的）。
+- 参考解答：接受 12/12；26 个改错的答案，0 个被接受。

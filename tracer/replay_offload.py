@@ -53,6 +53,13 @@ def _overlap(x, y):
 
 
 NEVER = "never-written"
+# version 5: the host-to-device copy of a parameter's sum is issued in accumulate_gradients, or (prefetch) at the
+# start of backward() for the parameters whose gradients come first
+H2D_FNS = ("accumulate_gradients", "backward")
+
+
+def _is_h2d(r):
+    return r["name"] == "aten::copy_" and _fn(r) in H2D_FNS and bool(r.get("op_param"))
 FINAL_FNS = ("copy_gradients_to_cpu", "async_inplace_copy_grad_to_fp32_buffer_from_gpu")
 # version 4: the norm of the rank's part of p, used for gradient clipping, is read from the staging memory either
 # at the last micro-step (set_norm_for_param_grad_in_gpu) or in step() from a kept view of it
@@ -85,7 +92,7 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
     G(p')[i + shift'] for each p'."""
     pairs = find_pairs(records)
     ops = [r for r in records if r["type"] == "op"]
-    h2d = [r for r in ops if r["name"] == "aten::copy_" and _fn(r) == "accumulate_gradients"]
+    h2d = [r for r in ops if _is_h2d(r)]
     regions = {w[0] for r in h2d for w in r["writes"]}
     by_seq = {r["seq"]: r for r in ops}
     touch = [r for r in ops if any(x[0] in regions for x in r["reads"] + r["writes"])]
@@ -136,7 +143,7 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
 
     for r in sorted(touch, key=lambda r: (r["t_start_us"], r["seq"])):
         fn = _fn(r)
-        if r["name"] == "aten::copy_" and fn == "accumulate_gradients":
+        if _is_h2d(r):
             (reg, lo, nb), = r["writes"]
             label = ((r["op_param"], r["micro"], lo // 4), ())
             content[reg] = _runs_set(content[reg], lo // 4, (lo + nb) // 4, lambda _: label)

@@ -26,6 +26,13 @@ Part 1 (source), from src/fleetrain/runtime/shard/flat_optimizer.py:
     object into self.grad_queue_tensors, and its .data is now the staging buffer. That list is only replaced at
     the end of flush_grad_queue. So all staging buffers of a bucket stay allocated until the bucket is done; only
     the next buckets' buffers can be given their memory, following the pool's rules (staging_memory() below).
+  * backward() itself, before any gradient exists, starts the copies of the host sums of the parameters whose
+    gradients come first: the last ones of this rank's partition, in reverse order, while their whole sizes fit
+    into one bucket (prefetch_list() below). Not in the very first micro-batch of the run: the host sums do not
+    exist yet, so the loop stops at once. accumulate_gradients() takes these buffers out of the dict
+    prefetched_staging, so they are released with their bucket - except the last one of the loop: backward()'s
+    loop variable `staging` still refers to it until backward() returns. The last bucket of a micro-batch is
+    reduced after that (the engine calls the epilogue after backward()), so only that bucket can get its memory.
   * At the last micro-batch of a step the buffer is held longer: record_grad_norm_on_device stores a view of
     the rank's part of it in self.param_grad_norms (the norms are taken together in step(), for clipping), and
     only step() empties that dict at its end (reset_cpu_buffers). So at the last micro-batch no buffer of the step
@@ -46,8 +53,10 @@ Part 1 (source), from src/fleetrain/runtime/shard/flat_optimizer.py:
 
 Part 2: which trace op is which parameter. The gradients reach the reduction in buckets (as in
 push_grad_to_queue); in each bucket flush_grad_queue handles the parameters in the
-order they arrived, and only those of this rank's partition get the copy / add / copy-back. Copy durations
-(big tensors take tens of microseconds, small ones about one) are checked against the sizes.
+order they arrived, and only those of this rank's partition get the copy / add / copy-back. In a micro-batch the
+prefetched copies come first (right after the copy stream's wait at the start of backward), then each other copy
+right before its add. Copy durations (big tensors take tens of microseconds, small ones about one) are checked
+against the sizes.
 """
 import argparse
 import bisect
@@ -132,6 +141,36 @@ def handling_order(bucket_size, rank, world, norm_weight_first=True):
     return [n for b in buckets(bucket_size, rank, world, norm_weight_first) for n in b]
 
 
+def last_bucket_after_backward(bucket_size, rank, world, norm_weight_first=True):
+    """True if this rank's last bucket is the one left over when backward ends: it is reduced by the epilogue
+    (finish_grad_sync, from the engine's finalize_grad_sync), i.e. after
+    backward() of the optimizer has returned."""
+    size = dict(model_parameters())
+    mine = partition_slices(world)[rank]
+    cur, elems = [], 0
+    for name in backward_order(norm_weight_first):
+        if elems + size[name] > bucket_size:
+            cur, elems = [], 0
+        cur.append(name)
+        elems += size[name]
+    return any(n in mine for n in cur)
+
+
+def prefetch_list(bucket_size, rank, world):
+    """backward() starts the host-to-device copies of the last parameters of this rank's partition (in reverse
+    model order) while their sizes fit into one bucket: owned_params holds whole parameters, also those
+    that only partly belong to the rank, and numel() is the whole size."""
+    size = dict(model_parameters())
+    mine = partition_slices(world)[rank]
+    out, budget = [], bucket_size
+    for name in reversed([n for n, _ in model_parameters() if n in mine]):
+        if size[name] > budget:
+            break
+        budget -= size[name]
+        out.append(name)
+    return out
+
+
 def config():
     lines = open(os.path.join(APP, "logs", "run_b.log")).read().splitlines()
     c = lines[0]
@@ -185,43 +224,63 @@ def happens_before(recs):
     return snap
 
 
-def accumulations(recs, order, cfg):
+def accumulations(recs, order, cfg, prefetch):
     """-> list of micro-batches with an accumulation: (global micro-batch index, [(param, copy op, add op, copy op
-    that reads the sum last), ...])"""
+    that reads the sum last, norm read or None), ...] in handling order), the copy stream, the prefetched
+    parameters of each of those micro-batches."""
     ops = [r for r in recs if r["type"] == "op"]
     h2d_streams = collections.Counter(r["stream"] for r in ops if r["kernels"] and r["kernels"][0].startswith("Memcpy HtoD"))
     only_h2d = [s for s in h2d_streams if all(r["kernels"] and r["kernels"][0].startswith("Memcpy HtoD")
                                               for r in ops if r["stream"] == s)]
     assert len(only_h2d) == 1, only_h2d
     copy_stream = only_h2d[0]
-    copies = [r for r in ops if r["stream"] == copy_stream]
-    pairs = []
-    for c in copies:
-        nxt = next(r for r in ops if r["seq"] > c["seq"] and r["stream"] != copy_stream)
-        assert nxt["name"] == "aten::add_", nxt
-        # what reads the staging buffer last: the next copy to the host on the same stream (copy_gradients_to_cpu,
-        # or at the last micro-batch the optimizer's copy; .item() reads are aten::_local_scalar_dense)
-        fin = next(r for r in ops if r["seq"] > nxt["seq"] and r["stream"] == nxt["stream"]
-                   and r["name"] == "aten::copy_" and r["kernels"] and r["kernels"][0].startswith("Memcpy DtoH"))
-        # at the last micro-batch, the norm of the rank's part (for clipping) is taken in between: .double() reads
-        # the staging buffer (record_grad_norm_on_device)
-        nrm = next((r for r in ops if nxt["seq"] < r["seq"] < fin["seq"] and r["stream"] == nxt["stream"]
-                    and r["name"] == "aten::_to_copy"), None)
-        pairs.append((c, nxt, fin, nrm))
-    n = len(order)
     accum, steps = cfg["accum"], cfg["steps"]
+    # every backward() starts with the copy stream waiting for the compute stream: the micro-batch boundaries
+    starts = [r["seq"] for r in recs if r["type"] == "event_wait" and r["stream"] == copy_stream]
+    assert len(starts) == steps * accum, len(starts)
+    copies, adds = collections.defaultdict(list), collections.defaultdict(list)
+    for r in ops:
+        m = bisect.bisect_right(starts, r["seq"]) - 1
+        if r["stream"] == copy_stream:
+            copies[m].append(r)
+        elif r["name"] == "aten::add_":
+            adds[m].append(r)
+    assert len({r["stream"] for a in adds.values() for r in a}) == 1
     micro_with_add = list(range(accum)) + [s * accum + m for s in range(1, steps) for m in range(1, accum)]
-    assert len(pairs) == n * len(micro_with_add), (len(pairs), n, len(micro_with_add))
+    assert sorted(adds) == micro_with_add == sorted(copies), (sorted(adds), sorted(copies))
+    n = len(order)
     size = dict(model_parameters())
-    out = []
-    for i, m in enumerate(micro_with_add):
-        group = [(order[k],) + pairs[i * n + k] for k in range(n)]
-        last = m % accum == accum - 1
-        assert all(x[4] is None or last for x in group), m
-        for p, c, _, _, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
+    out, pre_of = [], {}
+    for m in micro_with_add:
+        # the very first micro-batch: the host sums do not exist yet (created by the first accumulation), so the
+        # prefetch loop stops at once
+        pre = prefetch if m > 0 else []
+        C, A = copies[m], adds[m]
+        assert len(C) == len(A) == n, (m, len(C), len(A), n)
+        copy_of = dict(zip(pre + [p for p in order if p not in pre], C))
+        assert all(copy_of[p]["seq"] < A[0]["seq"] for p in pre), m
+        group = []
+        for p, a in zip(order, A):
+            c = copy_of[p]
+            if p not in pre:  # copied right before its add
+                nxt = next(r for r in ops if r["seq"] > c["seq"] and r["stream"] != copy_stream)
+                assert nxt is a, (m, p, nxt["seq"], a["seq"])
+            # what reads the staging buffer last: the next copy to the host on the same stream
+            # (copy_gradients_to_cpu, or at the last micro-batch the optimizer's copy; .item() reads are
+            # aten::_local_scalar_dense)
+            fin = next(r for r in ops if r["seq"] > a["seq"] and r["stream"] == a["stream"]
+                       and r["name"] == "aten::copy_" and r["kernels"] and r["kernels"][0].startswith("Memcpy DtoH"))
+            # at the last micro-batch, the norm of the rank's part (for clipping) is taken in between: .double()
+            # reads the staging buffer (record_grad_norm_on_device)
+            nrm = next((r for r in ops if a["seq"] < r["seq"] < fin["seq"] and r["stream"] == a["stream"]
+                        and r["name"] == "aten::_to_copy"), None)
+            assert nrm is None or m % accum == accum - 1, m
+            # big tensors take tens of microseconds to copy, small ones about one
             assert (c["t_end_us"] - c["t_start_us"] > 15) == (size[p] > 10000), (p, c)
+            group.append((p, c, a, fin, nrm))
         out.append((m, group))
-    return out, copy_stream
+        pre_of[m] = pre
+    return out, copy_stream, pre_of
 
 
 # ------------------------------------------------------------------ PyTorch's CUDA memory pool (2.2.2)
@@ -288,31 +347,78 @@ class Pool:
             del blocks[bi]
 
 
-def staging_memory(sequence, seg_order=None):
-    """sequence: (bucket, last) for every bucket (list of parameters) in the order their staging buffers are
-    allocated (all micro-batches of the run); last: the bucket belongs to the last micro-batch of a step.
-    Every staging buffer of a bucket stays allocated until the bucket is done (the list grad_queue_tensors holds
-    the gradient tensors, whose .data are the staging buffers). At the last micro-batch of a step it stays longer:
-    record_grad_norm_on_device keeps a view of the rank's part of it in self.param_grad_norms (the norm is
-    taken in step()), and step() empties that dict at its end (reset_cpu_buffers).
-    -> list of (segment, offset, bytes) per parameter, number of ties decided by an assumed segment order, number
-    of segments."""
+def memory_events(plan, release="bucket", loop_variable=True, view="step_end"):
+    """The order in which staging buffers are allocated and released, from the source.
+    plan: per micro-batch with an accumulation (micro, last, buckets, prefetched, last bucket after backward).
+      * backward() allocates the prefetched buffers first (copy stream, before any gradient exists).
+      * Every staging buffer of a bucket stays allocated until the bucket is done (grad_queue_tensors holds the
+        gradient tensors, whose .data are the staging buffers); a prefetched one is taken out of the dict
+        prefetched_staging when its parameter is handled, so it is released with its bucket as well - except the
+        last one: backward()'s loop variable `staging` still refers to it, until backward() returns. The last
+        bucket of the micro-batch is reduced after that (epilogue).
+      * At the last micro-batch of a step the norm views (param_grad_norms) hold every buffer until step()
+        ends (reset_cpu_buffers).
+    The switches give simpler (wrong) readings: release "per_param" (when the gradient attribute is cleared) or
+    "after_next"; loop_variable False; view "none" or "next_step".
+    -> [("alloc" | "free", (micro, param))]"""
+    ev, views = [], {}
+    for m, last, bks, pre, epilogue in plan:
+        keep_for_view = last and view != "none"
+        for p in pre:
+            ev.append(("alloc", (m, p)))
+        held = pre[-1] if pre and loop_variable else None
+        prev = None
+        for bi, b in enumerate(bks):
+            if held is not None and epilogue and bi == len(bks) - 1:
+                # backward() has returned; a parameter of this very bucket is still in prefetched_staging and is
+                # released with the bucket
+                if held not in b and not keep_for_view:
+                    ev.append(("free", (m, held)))
+                held = None
+            for p in b:
+                if keep_for_view and view == "next_step" and p in views:
+                    ev.append(("free", views.pop(p)))
+                if p not in pre:
+                    ev.append(("alloc", (m, p)))
+                if keep_for_view:
+                    views[p] = (m, p)
+                    continue
+                if release == "per_param" and p != held:
+                    ev.append(("free", (m, p)))
+                elif release == "after_next":
+                    if prev is not None and prev != held:
+                        ev.append(("free", (m, prev)))
+                    prev = p
+            if release == "bucket" and not keep_for_view:
+                ev += [("free", (m, p)) for p in b if p != held]
+        if prev is not None and prev != held:
+            ev.append(("free", (m, prev)))
+        if held is not None and not keep_for_view:
+            ev.append(("free", (m, held)))
+        if keep_for_view and view == "step_end":
+            ev += [("free", k) for k in views.values()]
+            views = {}
+    return ev
+
+
+def staging_memory(events, seg_order=None):
+    """Runs the pool. -> ({(micro, param): (segment, offset, bytes)}, number of ties decided by an assumed segment
+    order, number of segments)."""
     size = dict(model_parameters())
     pool = Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
-    out, norm_view = [], []
-    for i, (bucket, last) in enumerate(sequence):
-        held = []
-        for p in bucket:
-            where = pool.alloc(4 * size[p])
-            out.append((where[0], where[1], 4 * size[p]))
-            (norm_view if last else held).append(where)
-        for where in held:
-            pool.free(where)
-        if last and (i + 1 == len(sequence) or not sequence[i + 1][1]):  # end of the step
-            for where in norm_view:
-                pool.free(where)
-            norm_view = []
+    where, out = {}, {}
+    for kind, key in events:
+        if kind == "alloc":
+            nb = 4 * size[key[1]]
+            w = pool.alloc(nb)
+            where[key] = w
+            out[key] = (w[0], w[1], nb)
+        else:
+            pool.free(where.pop(key))
     return out, pool.ties, len(pool.segs)
+
+
+MEMORY_RULES = {}  # switches of memory_events() (the task authors try simpler readings with them)
 
 
 # ------------------------------------------------------------------ run-length labels of a tensor's elements
@@ -421,8 +527,10 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
     recs = load(rank)
     bks = buckets(cfg["bucket"], rank, world, norm_weight_first)
     order = [p for b in bks for p in b]
-    acc, copy_stream = accumulations(recs, order, cfg)
-    mem_all, ties, n_segs = staging_memory([(b, m % accum == accum - 1) for m, _ in acc for b in bks], seg_order)
+    acc, copy_stream, pre_of = accumulations(recs, order, cfg, prefetch_list(cfg["bucket"], rank, world))
+    epilogue = last_bucket_after_backward(cfg["bucket"], rank, world, norm_weight_first)
+    plan = [(m, m % accum == accum - 1, bks, pre_of[m], epilogue) for m, _ in acc]
+    where, ties, n_segs = staging_memory(memory_events(plan, **MEMORY_RULES), seg_order)
     snap = happens_before(recs)
     owned = {p: (a, a + k) for p, (a, k) in parts[rank].items()}
     state = {p: [(0, size[p], SHARD)] for p in owned}
@@ -451,11 +559,9 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
         vs = {v for _, _, v in rl_slice(runs, a, b)}
         return "wrong" if BAD in vs else "unknown" if UNK in vs else "correct"
     by_micro, mem_of = {}, {}
-    i = 0
     for m, group in acc:
         by_micro[m] = group
-        mem_of[m] = mem_all[i:i + len(group)]
-        i += len(group)
+        mem_of[m] = [where[(m, x[0])] for x in group]
     for m in range(steps * accum):
         step, micro = divmod(m, accum)
         group = by_micro.get(m)
@@ -552,7 +658,9 @@ def main():
         "explanation": "Each parameter's kept sum is copied to the GPU into a staging buffer allocated on a stream "
                        "of its own; the add and the copy back to the host run later on the reduction stream, but "
                        "nothing tells the memory pool, so once the bucket's list lets the buffer go, a later "
-                       "parameter's copy can overwrite it first. At the last micro-batch the norm views hold the "
+                       "parameter's copy can overwrite it first. Buffers prefetched in backward() go with their "
+                       "bucket too, except the last one, which backward()'s loop variable holds until it returns. "
+                       "At the last micro-batch the norm views hold the "
                        "buffers until step(); a wrong sum anywhere makes the clipping factor wrong for all tensors.",
     }
     json.dump(ans, open(os.path.join(APP, "answer.json"), "w"), indent=1)

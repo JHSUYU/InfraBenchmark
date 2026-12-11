@@ -1,22 +1,21 @@
 {
  "kept": [
-  {"rank": 1, "step": 0, "micro_batch": 0, "tensor": "blocks.1.ln1.weight"},
-  {"rank": 2, "step": 1, "micro_batch": 1, "tensor": "blocks.2.fc2.bias"},
-  {"rank": 1, "step": 3, "micro_batch": 1, "tensor": "blocks.1.fc2.bias"},
-  {"rank": 2, "step": 1, "micro_batch": 1, "tensor": "blocks.3.ln2.bias"},
-  {"rank": 0, "step": 4, "micro_batch": 1, "tensor": "blocks.0.attn.in_proj_bias"},
-  {"rank": 3, "step": 0, "micro_batch": 0, "tensor": "blocks.5.ln1.bias"}
+  {"rank": 1, "step": 0, "micro_batch": 1, "tensor": "blocks.0.fc1.weight"},
+  {"rank": 2, "step": 5, "micro_batch": 1, "tensor": "blocks.3.ln2.bias"},
+  {"rank": 1, "step": 2, "micro_batch": 1, "tensor": "blocks.1.ln1.weight"},
+  {"rank": 0, "step": 1, "micro_batch": 1, "tensor": "pos"},
+  {"rank": 1, "step": 3, "micro_batch": 1, "tensor": "blocks.0.fc2.bias"}
  ],
  "handed_over": [
-  {"rank": 2, "step": 5, "tensor": "blocks.3.fc1.weight"},
-  {"rank": 2, "step": 2, "tensor": "blocks.3.ln1.weight"},
-  {"rank": 2, "step": 1, "tensor": "blocks.3.attn.out_proj.bias"},
-  {"rank": 1, "step": 3, "tensor": "blocks.0.fc2.bias"},
-  {"rank": 3, "step": 0, "tensor": "blocks.4.ln2.weight"},
-  {"rank": 0, "step": 1, "tensor": "pos"}
+  {"rank": 2, "step": 0, "tensor": "blocks.3.attn.in_proj_weight"},
+  {"rank": 1, "step": 5, "tensor": "blocks.1.attn.out_proj.weight"},
+  {"rank": 2, "step": 4, "tensor": "blocks.3.fc1.bias"},
+  {"rank": 0, "step": 1, "tensor": "pos"},
+  {"rank": 1, "step": 3, "tensor": "blocks.0.fc1.weight"}
  ],
  "applied": [
-  {"step": 2, "tensor": "blocks.4.attn.out_proj.bias"},
-  {"step": 4, "tensor": "blocks.2.attn.out_proj.weight"}
+  {"step": 3, "tensor": "blocks.3.attn.in_proj_bias"},
+  {"step": 3, "tensor": "blocks.5.fc1.weight"},
+  {"step": 3, "tensor": "blocks.0.fc1.weight"}
  ]
 }

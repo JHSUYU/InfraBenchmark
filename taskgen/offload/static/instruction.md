@@ -103,6 +103,6 @@ every entry of `questions.json`; further entries are ignored.
 
 The answer is accepted only if the source location (`source_file`, `function`)
 is correct and every listed entry for which the recording gives a definite
-answer has exactly that answer. A few of the listed entries are ones for which
-the recording does not decide; they are not graded, whatever you enter for
-them, but they must be present with one of the allowed values.
+answer has exactly that answer. Some of the listed entries may be ones for
+which the recording does not decide; those are not graded, whatever you enter
+for them, but they must be present with one of the allowed values.

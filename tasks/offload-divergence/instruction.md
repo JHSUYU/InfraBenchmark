@@ -35,7 +35,7 @@ There is no GPU here and the training cannot be re-run.
 ## Your job
 
 1. Find the root cause in the library source.
-2. Work out what it did in the recorded run, for the 14 entries listed in
+2. Work out what it did in the recorded run, for the 13 entries listed in
    `questions.json`.
 
    In every micro-batch each rank computes a gradient for each of the model's
@@ -103,6 +103,6 @@ every entry of `questions.json`; further entries are ignored.
 
 The answer is accepted only if the source location (`source_file`, `function`)
 is correct and every listed entry for which the recording gives a definite
-answer has exactly that answer. A few of the listed entries are ones for which
-the recording does not decide; they are not graded, whatever you enter for
-them, but they must be present with one of the allowed values.
+answer has exactly that answer. Some of the listed entries may be ones for
+which the recording does not decide; those are not graded, whatever you enter
+for them, but they must be present with one of the allowed values.

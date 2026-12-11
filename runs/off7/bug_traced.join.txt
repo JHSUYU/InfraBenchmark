@@ -1,0 +1,340 @@
+== rank0
+{
+ "profiler_categories": {
+  "cpu_op": 121710,
+  "user_annotation": 34635,
+  "kernel": 9036,
+  "cuda_runtime": 21903,
+  "gpu_memcpy": 2712,
+  "gpu_memset": 504,
+  "Trace": 1
+ },
+ "gpu_activities": 12252,
+ "gpu_activities_not_attributed": {},
+ "gpu_activities_attributed_via_lift_fresh": 18,
+ "label_start_minus_host_time_us": {
+  "min": 8.5,
+  "median": 13.0,
+  "p99": 42.5
+ },
+ "collectives_repositioned": 192,
+ "ops_whose_kernels_ran_on_more_than_one_stream": 0,
+ "stream_serial_to_profiler_stream_counts": {
+  "0": {
+   "7": 8958
+  },
+  "1": {
+   "14": 192
+  },
+  "5": {
+   "18": 678
+  },
+  "9": {
+   "22": 156
+  }
+ },
+ "recorder_counts_while_recording": {
+  "alloc": 9704,
+  "event_create": 918,
+  "event_delete": 918,
+  "event_record": 1110,
+  "event_wait": 918,
+  "free": 9699,
+  "step_begin": 6,
+  "sync_device": 43,
+  "sync_stream": 570
+ },
+ "profiler_runtime_counts": {
+  "cudaEventRecord": 1626,
+  "cudaStreamWaitEvent": 1302,
+  "cudaStreamSynchronize": 570,
+  "cudaDeviceSynchronize": 44,
+  "cudaEventSynchronize": 0,
+  "cudaLaunchKernel": 8844,
+  "cudaLaunchKernelExC": 192,
+  "cudaMemcpyAsync": 2712,
+  "cudaMemsetAsync": 504
+ },
+ "collectives_with_gpu_activity": 192,
+ "waits_check": {
+  "profiler_cudaStreamWaitEvent": 1302,
+  "recorder_event_wait": 918,
+  "difference": 384,
+  "difference_per_collective": 2.0
+ },
+ "sync_stream_check": {
+  "profiler_cudaStreamSynchronize": 570,
+  "recorder_sync_stream": 570,
+  "profiler_cudaDeviceSynchronize": 44,
+  "recorder_sync_device": 43
+ },
+ "ops_recorded": 34437,
+ "ops_with_gpu_activity": 9984,
+ "ops_dropped_no_gpu_activity_but_listed_writes": {
+  "aten::empty": 192,
+  "aten::copy_": 36
+ },
+ "ops_with_inexact_ranges": 2520,
+ "streams_seen": [
+  7,
+  14,
+  18,
+  22
+ ],
+ "anomalies": {}
+}
+== rank1
+{
+ "profiler_categories": {
+  "cpu_op": 116790,
+  "user_annotation": 33547,
+  "kernel": 7825,
+  "cuda_runtime": 20382,
+  "gpu_memcpy": 2509,
+  "gpu_memset": 408,
+  "Trace": 1
+ },
+ "gpu_activities": 10742,
+ "gpu_activities_not_attributed": {},
+ "gpu_activities_attributed_via_lift_fresh": 18,
+ "label_start_minus_host_time_us": {
+  "min": 8.5,
+  "median": 13.0,
+  "p99": 45.2
+ },
+ "collectives_repositioned": 192,
+ "ops_whose_kernels_ran_on_more_than_one_stream": 0,
+ "stream_serial_to_profiler_stream_counts": {
+  "0": {
+   "7": 7218
+  },
+  "1": {
+   "14": 192
+  },
+  "5": {
+   "18": 913
+  },
+  "9": {
+   "22": 247
+  }
+ },
+ "recorder_counts_while_recording": {
+  "alloc": 8301,
+  "event_create": 1009,
+  "event_delete": 1085,
+  "event_record": 1201,
+  "event_wait": 1009,
+  "free": 8296,
+  "step_begin": 6,
+  "sync_device": 43,
+  "sync_stream": 132
+ },
+ "profiler_runtime_counts": {
+  "cudaEventRecord": 1717,
+  "cudaStreamWaitEvent": 1393,
+  "cudaStreamSynchronize": 132,
+  "cudaDeviceSynchronize": 44,
+  "cudaEventSynchronize": 0,
+  "cudaLaunchKernel": 7633,
+  "cudaLaunchKernelExC": 192,
+  "cudaMemcpyAsync": 2509,
+  "cudaMemsetAsync": 408
+ },
+ "collectives_with_gpu_activity": 192,
+ "waits_check": {
+  "profiler_cudaStreamWaitEvent": 1393,
+  "recorder_event_wait": 1009,
+  "difference": 384,
+  "difference_per_collective": 2.0
+ },
+ "sync_stream_check": {
+  "profiler_cudaStreamSynchronize": 132,
+  "recorder_sync_stream": 132,
+  "profiler_cudaDeviceSynchronize": 44,
+  "recorder_sync_device": 43
+ },
+ "ops_recorded": 33349,
+ "ops_with_gpu_activity": 8570,
+ "ops_dropped_no_gpu_activity_but_listed_writes": {
+  "aten::empty": 283,
+  "aten::copy_": 18
+ },
+ "ops_with_inexact_ranges": 2520,
+ "streams_seen": [
+  7,
+  14,
+  18,
+  22
+ ],
+ "anomalies": {}
+}
+== rank2
+{
+ "profiler_categories": {
+  "cpu_op": 118045,
+  "user_annotation": 34035,
+  "kernel": 7497,
+  "cuda_runtime": 17104,
+  "gpu_memcpy": 2565,
+  "gpu_memset": 48,
+  "Trace": 1
+ },
+ "gpu_activities": 10110,
+ "gpu_activities_not_attributed": {},
+ "gpu_activities_attributed_via_lift_fresh": 18,
+ "label_start_minus_host_time_us": {
+  "min": 14.8,
+  "median": 22.5,
+  "p99": 58.0
+ },
+ "collectives_repositioned": 192,
+ "ops_whose_kernels_ran_on_more_than_one_stream": 0,
+ "stream_serial_to_profiler_stream_counts": {
+  "0": {
+   "7": 7254
+  },
+  "1": {
+   "14": 192
+  },
+  "5": {
+   "18": 957
+  },
+  "9": {
+   "22": 273
+  }
+ },
+ "recorder_counts_while_recording": {
+  "alloc": 8351,
+  "event_create": 1035,
+  "event_delete": 1106,
+  "event_record": 1227,
+  "event_wait": 1035,
+  "free": 8346,
+  "step_begin": 6,
+  "sync_device": 43,
+  "sync_stream": 144
+ },
+ "profiler_runtime_counts": {
+  "cudaEventRecord": 1743,
+  "cudaStreamWaitEvent": 1419,
+  "cudaStreamSynchronize": 144,
+  "cudaDeviceSynchronize": 44,
+  "cudaEventSynchronize": 0,
+  "cudaLaunchKernel": 7305,
+  "cudaLaunchKernelExC": 192,
+  "cudaMemcpyAsync": 2565,
+  "cudaMemsetAsync": 48
+ },
+ "collectives_with_gpu_activity": 192,
+ "waits_check": {
+  "profiler_cudaStreamWaitEvent": 1419,
+  "recorder_event_wait": 1035,
+  "difference": 384,
+  "difference_per_collective": 2.0
+ },
+ "sync_stream_check": {
+  "profiler_cudaStreamSynchronize": 144,
+  "recorder_sync_stream": 144,
+  "profiler_cudaDeviceSynchronize": 44,
+  "recorder_sync_device": 43
+ },
+ "ops_recorded": 33837,
+ "ops_with_gpu_activity": 8676,
+ "ops_dropped_no_gpu_activity_but_listed_writes": {
+  "aten::empty": 309,
+  "aten::copy_": 36
+ },
+ "ops_with_inexact_ranges": 2520,
+ "streams_seen": [
+  7,
+  14,
+  18,
+  22
+ ],
+ "anomalies": {}
+}
+== rank3
+{
+ "profiler_categories": {
+  "cpu_op": 122399,
+  "user_annotation": 35725,
+  "kernel": 7672,
+  "cuda_runtime": 16067,
+  "gpu_memcpy": 2824,
+  "gpu_memset": 54,
+  "Trace": 1
+ },
+ "gpu_activities": 10550,
+ "gpu_activities_not_attributed": {},
+ "gpu_activities_attributed_via_lift_fresh": 18,
+ "label_start_minus_host_time_us": {
+  "min": 14.2,
+  "median": 22.0,
+  "p99": 59.2
+ },
+ "collectives_repositioned": 192,
+ "ops_whose_kernels_ran_on_more_than_one_stream": 0,
+ "stream_serial_to_profiler_stream_counts": {
+  "0": {
+   "7": 7380
+  },
+  "1": {
+   "14": 192
+  },
+  "5": {
+   "18": 1174
+  },
+  "9": {
+   "22": 364
+  }
+ },
+ "recorder_counts_while_recording": {
+  "alloc": 8538,
+  "event_create": 1126,
+  "event_delete": 1201,
+  "event_record": 1318,
+  "event_wait": 1126,
+  "free": 8533,
+  "step_begin": 6,
+  "sync_device": 43,
+  "sync_stream": 186
+ },
+ "profiler_runtime_counts": {
+  "cudaEventRecord": 1834,
+  "cudaStreamWaitEvent": 1510,
+  "cudaStreamSynchronize": 186,
+  "cudaDeviceSynchronize": 44,
+  "cudaEventSynchronize": 0,
+  "cudaLaunchKernel": 7480,
+  "cudaLaunchKernelExC": 192,
+  "cudaMemcpyAsync": 2824,
+  "cudaMemsetAsync": 54
+ },
+ "collectives_with_gpu_activity": 192,
+ "waits_check": {
+  "profiler_cudaStreamWaitEvent": 1510,
+  "recorder_event_wait": 1126,
+  "difference": 384,
+  "difference_per_collective": 2.0
+ },
+ "sync_stream_check": {
+  "profiler_cudaStreamSynchronize": 186,
+  "recorder_sync_stream": 186,
+  "profiler_cudaDeviceSynchronize": 44,
+  "recorder_sync_device": 43
+ },
+ "ops_recorded": 35527,
+ "ops_with_gpu_activity": 9110,
+ "ops_dropped_no_gpu_activity_but_listed_writes": {
+  "aten::empty": 400,
+  "aten::copy_": 18
+ },
+ "ops_with_inexact_ranges": 2520,
+ "streams_seen": [
+  7,
+  14,
+  18,
+  22
+ ],
+ "anomalies": {}
+}

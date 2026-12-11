@@ -60,7 +60,8 @@ GAPS_US = (0.0, 50.0, 500.0)
 STATES = ("correct", "wrong", "unknown")
 # graded entries per table, plus one entry per table (kept, handed_over) that the recording does not decide
 QUESTIONS = {"kept": 5, "handed_over": 5, "applied": 2}
-N_UNGRADED = {"kept": 1, "handed_over": 1}
+# (off7: every kept and handed-over entry is decided; 54 applied entries of step 3, which did not clip, are not)
+N_UNGRADED = {"kept": 0, "handed_over": 0, "applied": 1}
 QUESTION_SEED = 3
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
 # The injected fault (version 3): accumulate_gradients() (a closure inside async_accumulate_grad_in_cpu_via_gpu)
@@ -73,8 +74,11 @@ SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
 # copy_grads_in_partition skips the per-parameter inf/nan check in fp32 (removes a host synchronisation at the last
 # micro-batch), and set_norm_for_param_grad_in_gpu keeps a view of the staging memory for the norm, computed in
 # step() (holds the last micro-batch's buffers until step() ends); the run clips gradients by the global norm.
+# Version 5 adds a prefetch at the start of backward() (the host sums of the parameters whose gradients come first
+# are copied to staging buffers on the copy stream at once; accumulate_gradients takes them from a dict). Not a
+# fault itself either, but its loop variable keeps the last prefetched buffer allocated until backward() returns.
 FUNCTIONS = ("accumulate_gradients", "async_accumulate_grad_in_cpu_via_gpu")
-PATCHED_PKG = os.path.join(ROOT, "third_party", "offload_v4b", "deepspeed")
+PATCHED_PKG = os.path.join(ROOT, "third_party", "offload_v5", "deepspeed")
 # The instruction must describe the symptom only.
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"wait_stream", r"\bunordered\b", r"overlap",
                               r"\bstream", r"overwr", r"\bstale\b", r"in.place", r"bucket", r"scratch", r"pinned",
@@ -90,37 +94,30 @@ def idea_variants():
     }
 
 
-# Simpler (wrong) ideas of when staging buffers are released and which share memory: replacements for the reference
-# solution's staging_memory() (same interface: the buckets in allocation order); s is the loaded solve.py.
-def _one_by_one(s, buckets, pool, release_first):
-    size = dict(s.model_parameters())
-    out, prev = [], None
-    for bucket, _ in buckets:
-        for p in bucket:
-            if release_first and prev is not None:
-                pool.free(prev)
-            where = pool.alloc(4 * size[p])
-            if not release_first and prev is not None:
-                pool.free(prev)
-            out.append((where[0], where[1], 4 * size[p]))
-            prev = where
-    return out, 0, len(pool.segs)
+# Simpler (wrong) ideas of when staging buffers are released and which share memory: switches of the reference
+# solution's memory_events() (solve.MEMORY_RULES), or (first_fit) a different choice of the free block.
+MEMORY_IDEAS = {
+    # released when the gradient attribute is cleared, i.e. before the next parameter's buffer is allocated
+    # (misses that grads_in_ipg_bucket still holds the gradient tensor)
+    "per_param": dict(release="per_param"),
+    # released only when the next parameter's buffer has been allocated (one buffer always kept alive)
+    "after_next": dict(release="after_next"),
+    # version 3's rule everywhere: released at the end of the bucket, also at the last micro-batch of a step
+    # (misses that self.norm_for_param_grads keeps a view of each buffer until the end of step())
+    "bucket_end_only": dict(view="none"),
+    # the view kept for the norm holds the buffer until the next step's last micro-batch replaces it (misses that
+    # step() empties the dict at its end, reset_cpu_buffers)
+    "norm_view_until_next_step": dict(view="next_step"),
+    # version 5: every prefetched buffer is released with its bucket (misses that backward()'s loop variable
+    # `staging` keeps the last prefetched one until backward() returns)
+    "loop_variable_missed": dict(loop_variable=False),
+    # right release points, but the pool hands out the free block with the lowest address that is large enough
+    # (not the smallest one)
+    "first_fit": "first_fit",
+}
 
 
-def per_param(s, buckets, seg_order=None):
-    """Released when the gradient attribute is cleared, i.e. before the next parameter's buffer is allocated
-    (misses that grads_in_ipg_bucket still holds the gradient tensor)."""
-    return _one_by_one(s, buckets, s.Pool(lambda si: si), release_first=True)
-
-
-def after_next(s, buckets, seg_order=None):
-    """Released only when the next parameter's buffer has been allocated (one buffer always kept alive)."""
-    return _one_by_one(s, buckets, s.Pool(lambda si: si), release_first=False)
-
-
-def first_fit(s, buckets, seg_order=None):
-    """Right release points, but the pool hands out the free block with the lowest address that is large enough
-    (not the smallest one)."""
+def first_fit_pool(s):
     class FirstFit(s.Pool):
         def choose(self, size, pool):
             for si, (pl, blocks) in enumerate(self.segs):
@@ -129,45 +126,7 @@ def first_fit(s, buckets, seg_order=None):
                         if not used and sz >= size:
                             return ((0,), si, bi)
             return None
-    real = s.Pool
-    s.Pool = FirstFit
-    try:
-        return REAL_STAGING_MEMORY[0](buckets, seg_order)
-    finally:
-        s.Pool = real
-
-
-def bucket_end_only(s, buckets, seg_order=None):
-    """Version 3's rule everywhere: released at the end of the bucket, also at the last micro-batch of a step
-    (misses that self.norm_for_param_grads keeps a view of each buffer until the end of step())."""
-    return REAL_STAGING_MEMORY[0]([(b, False) for b, _ in buckets], seg_order)
-
-
-def norm_view_until_next_step(s, buckets, seg_order=None):
-    """The view kept for the norm holds the buffer until the next step's last micro-batch replaces it (misses that
-    step() empties the dict at its end, reset_cpu_buffers)."""
-    size = dict(s.model_parameters())
-    pool = s.Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
-    out, view = [], {}
-    for bucket, last in buckets:
-        held = []
-        for p in bucket:
-            where = pool.alloc(4 * size[p])
-            out.append((where[0], where[1], 4 * size[p]))
-            if last:
-                if p in view:
-                    pool.free(view.pop(p))
-                view[p] = where
-            else:
-                held.append(where)
-        for where in held:
-            pool.free(where)
-    return out, pool.ties, len(pool.segs)
-
-
-REAL_STAGING_MEMORY = [None]
-MEMORY_IDEAS = {"per_param": per_param, "after_next": after_next, "first_fit": first_fit,
-                "bucket_end_only": bucket_end_only, "norm_view_until_next_step": norm_view_until_next_step}
+    return FirstFit
 
 
 def no_late_read(s):
@@ -205,30 +164,29 @@ def choose(acc, ideas, keys, plan, n_ungraded, rng):
     score = {k: sorted(i for i in ideas if ideas[i].get(k) != acc[k][0]) for k in out}
     undecided = [k for k in keys if len(acc[k]) == len(STATES)]
     rng.shuffle(undecided)
+    assert len(undecided) >= n_ungraded, (len(undecided), n_ungraded)
     out += undecided[:n_ungraded]
     rng.shuffle(out)
     return out, {k: score.get(k) for k in out}
 
 
 # Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong", "no_late_read",
-# "no_clipping"). Version 4 on recording off6: per_param (buffer taken as released when the gradient attribute is
-# cleared) and after_next (version 2's rule) see overwrites where there were none; norm_view_until_next_step (the
-# norm view taken to hold the last micro-batch's buffers until the next step) gets the next steps' memory wrong;
-# bucket_end_only (the norm view missed) sees overwrites at the last micro-batch; no_clipping takes a tensor's update
-# as right when all its parts are, although the clipping factor came from wrong sums. first_fit and no_late_read
-# change nothing on off6.
+# "no_clipping"). Version 5 on recording off7: loop_variable_missed (every prefetched buffer taken as released with
+# its bucket) gets 35 kept and 35 handed-over entries wrong; per_param / after_next see overwrites where there were
+# none; norm_view_until_next_step gets the next steps' memory wrong; bucket_end_only (norm view missed) sees
+# overwrites at the last micro-batch; first_fit (lowest address instead of smallest block) 30 + 30.
 PLAN = {
-    "kept": [{"per_param", "after_next"}, {"norm_view_until_next_step"}, {"per_param"}, {"zeros_harmful"},
-             {"nothing_wrong"}],
-    "handed_over": [{"bucket_end_only"}, {"norm_view_until_next_step"}, {"per_param", "after_next"}, {"no_carry"},
-                    {"per_param"}],
-    "applied": [{"no_clipping"}, {"no_clipping"}],
+    "kept": [{"loop_variable_missed"}, {"loop_variable_missed", "nothing_wrong"}, {"loop_variable_missed", "per_param"},
+             {"norm_view_until_next_step", "nothing_wrong"}, {"first_fit"}],
+    "handed_over": [{"loop_variable_missed"}, {"loop_variable_missed"}, {"bucket_end_only"},
+                    {"norm_view_until_next_step"}, {"no_carry"}],
+    "applied": [{"loop_variable_missed"}, {"norm_view_until_next_step"}],
 }
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off6"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off7"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "offload-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -387,13 +345,15 @@ def main():
     # an idea of a lazy reader: nothing is wrong
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in replay[GAPS_US[1]]}
     # wrong ideas of when staging buffers are released, worked through by the reference solution
-    real_memory = solver.staging_memory
-    REAL_STAGING_MEMORY[0] = real_memory
-    for name, fn in MEMORY_IDEAS.items():
-        solver.staging_memory = lambda seq, seg_order=None, fn=fn: fn(solver, seq, seg_order)
+    real_pool = solver.Pool
+    for name, rules in MEMORY_IDEAS.items():
+        if rules == "first_fit":
+            solver.Pool = first_fit_pool(solver)
+        else:
+            solver.MEMORY_RULES = rules
         k, h, a = solver.solve(GAPS_US[1])
         ideas[name] = {"kept": k, "handed_over": h, "applied": a}
-    solver.staging_memory = real_memory
+        solver.Pool, solver.MEMORY_RULES = real_pool, {}
     real_sim = solver.simulate
     solver.simulate = no_late_read(solver)
     k, h, a = solver.solve(GAPS_US[1])

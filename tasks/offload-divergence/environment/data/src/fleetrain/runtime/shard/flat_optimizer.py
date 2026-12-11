@@ -1140,12 +1140,15 @@ class FleetrainShardOptimizer(ShardOptimizer):
             grad_accum = self.param_grad_ref(param)
             if not self.fp16_master_weights_and_gradients:
                 if self.offload_copy_stream is not None:
-                    with get_accelerator().stream(self.offload_copy_stream):
 
-                        staging = torch.empty(param.numel(),
-                                              dtype=param.dtype,
-                                              device=get_accelerator().current_device_name())
-                        staging.copy_(self.host_grad_accum[param_id].view(-1), non_blocking=True)
+                    staging = self.prefetched_staging.pop(param_id, None)
+                    if staging is None:
+                        with get_accelerator().stream(self.offload_copy_stream):
+
+                            staging = torch.empty(param.numel(),
+                                                  dtype=param.dtype,
+                                                  device=get_accelerator().current_device_name())
+                            staging.copy_(self.host_grad_accum[param_id].view(-1), non_blocking=True)
                     get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
 
                     staging.add_(grad_accum.data.view(-1))
@@ -1948,6 +1951,22 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.cpu_offload and self.offload_copy_stream is not None:
 
             self.offload_copy_stream.wait_stream(get_accelerator().current_stream())
+
+
+            self.prefetched_staging = {}
+            if self.micro_step_id > 0 and self.gradient_accumulation_steps > 1:
+                budget = self.sync_chunk_numel
+                for param in reversed(self.owned_params[0]):
+                    param_id = self.get_param_id(param)
+                    if param_id not in self.host_grad_accum or param.numel() > budget:
+                        break
+                    budget -= param.numel()
+                    with get_accelerator().stream(self.offload_copy_stream):
+                        staging = torch.empty(param.numel(),
+                                              dtype=param.dtype,
+                                              device=get_accelerator().current_device_name())
+                        staging.copy_(self.host_grad_accum[param_id].view(-1), non_blocking=True)
+                    self.prefetched_staging[param_id] = staging
 
         if self.packed_grads:
             self.grad_queue_buffers = []

@@ -31,6 +31,7 @@ Joining 1-3 with 4 is done offline by tracer/join.py.
 """
 import inspect
 import itertools
+import linecache
 import json
 import os
 import sys
@@ -74,6 +75,7 @@ _FILL_FUNCTION = "reduce_independent_p_g_buckets_and_remove_grads"
 # ZeRO stage 3: the file whose routines gather parameters (internal only: the parameter is noted on the operations
 # they issue)
 _GATHER_FILE = "/runtime/zero/partition_parameters.py"
+_PREFETCH_FILE = "/runtime/zero/stage_1_and_2.py"
 # Routines of the ZeRO-1/2 CPU-offload path that work on one parameter (a local or closure variable `param`).
 # Internal only: the parameter is noted on the operations they issue.
 _PARAM_FUNCTIONS = {
@@ -108,6 +110,10 @@ def _where(limit=12):
                 # gradient into the bucket buffer: remember which parameter
                 fill_param = f.f_locals.get("param")
             if not frames and f.f_code.co_name in _PARAM_FUNCTIONS:
+                op_param = f.f_locals.get("param")
+            if not frames and f.f_code.co_name == "backward" and fn.endswith(_PREFETCH_FILE) and \
+                    "staging" in linecache.getline(fn, f.f_lineno):
+                # task 3 version 5: the prefetch loop at the start of the ZeRO-1/2 backward() (loop variable `param`)
                 op_param = f.f_locals.get("param")
             if op_param is None and fn.endswith(_GATHER_FILE):
                 # ZeRO stage 3: the routines that gather a parameter work on a local `param`
