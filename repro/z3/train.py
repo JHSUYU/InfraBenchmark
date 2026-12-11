@@ -31,12 +31,12 @@ def main():
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--bucket", type=int, default=600000, help="reduce_bucket_size (elements)")
     ap.add_argument("--out", required=True, help="output directory for this run")
-    ap.add_argument("--diag", action="store_true", help="probe only: count buffer reuse and changed saved tensors")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
     ap.add_argument("--validate", action="store_true",
-                    help="separate validation run: also save every rank's own gradients and the averaged "
-                    "gradients of every step into OUT/validate (adds GPU copies, so never used for the task's run)")
+                    help="separate validation run: also save, for every step, every rank's own gradients and its "
+                    "part of the weights into OUT/validate (adds copies and host waits, so never used for the "
+                    "task's run)")
     # <<< recorder
     args = ap.parse_args()
 
@@ -75,16 +75,14 @@ def main():
         # The copies go into memory that is allocated once, here, and never freed. (A fresh allocation
         # per copy would be handed memory that the library has just freed while work on it is still
         # queued - the copy would then be damaged by the very problem under study. This happened.)
-        vstore = {"cur": {}, "local": [], "averaged": [], "nodes": [], "step": 0,
+        vstore = {"nodes": [], "step": 0, "weights": [],
                   "room": [{name: torch.empty_like(p) for name, p in model.named_parameters()}
                            for _ in range(args.steps)]}
         for name, p in model.named_parameters():
             node = p.expand_as(p).grad_fn.next_functions[0][0]
 
             def keep(*_unused, name=name, p=p):
-                room = vstore["room"][vstore["step"]][name]
-                room.copy_(p.grad.detach())
-                vstore["cur"][name] = room
+                vstore["room"][vstore["step"]][name].copy_(p.grad.detach())
 
             node.register_hook(keep)
             vstore["nodes"].append(node)
@@ -134,79 +132,28 @@ def main():
         recorder.start()
     # <<< recorder
 
-    diag = None
-    if args.diag:  # probe only
-        import collections
-        import deepspeed.runtime.zero.partition_parameters as pp
-        diag = collections.Counter()
-        diag["reuse_buffers"] = int(pp.reuse_buffers)
-        diag["linear_is_torch"] = int(torch.nn.functional.linear is torch._C._nn.linear)
-        orig_take, orig_free = pp._take_empty_buffer, pp.free_param
-
-        names = {id(p): n for n, p in model.named_parameters()}
-        seq_log = []
-        bufid = {}
-
-        def bid(t):
-            k = t.untyped_storage().data_ptr()
-            return bufid.setdefault(k, f"B{len(bufid)}")
-
-        def take(numel):
-            b = orig_take(numel)
-            diag[f"take_{numel}_{'hit' if b is not None else 'miss'}"] += 1
-            return b
-
-        def free(param):
-            diag[f"free_{param.ds_numel}"] += 1
-            if param.ds_numel >= 196608 and param.data.numel():
-                seq_log.append(f"free {names.get(id(param), '?')} {bid(param.data)}")
-            return orig_free(param)
-
-        orig_wait = pp.AllGatherHandle.wait
-
-        def wait(self):
-            orig_wait(self)
-            param = self._AllGatherHandle__param
-            if param.ds_numel >= 196608:
-                seq_log.append(f"gathered {names.get(id(param), '?')} {bid(param.data)}")
-
-        pp.AllGatherHandle.wait = wait
-
-        pp._take_empty_buffer, pp.free_param = take, free
-
-        def pack(t):
-            if t.is_cuda and t.numel() in (196608, 65536, 262144, 1048576) and t.untyped_storage().nbytes() >= 196608 * 4:
-                owner = [n for n, q in model.named_parameters()
-                         if q.data.numel() and q.data.untyped_storage().data_ptr() == t.untyped_storage().data_ptr()]
-                return (t, t.detach().double().sum().item(), tuple(t.shape) + tuple(owner[:1]))
-            return t
-
-        def unpack(x):
-            if isinstance(x, tuple):
-                t, s, shape = x
-                ch = t.detach().double().sum().item() != s
-                diag[f"saved_{shape}_{'changed' if ch else 'same'}"] += 1
-                seq_log.append(f"backward reads {shape} {bid(t)} {'CHANGED' if ch else 'same'}")
-                return t
-            return x
-
+    # >>> recorder
+    saved_hooks = None
+    if recorder is not None:
+        saved_hooks = recorder.saved_tensor_hooks(dict(model.named_parameters()))
+    # <<< recorder
     for step in range(args.steps):
         # >>> recorder
         if recorder is not None:
             recorder.mark_step(step)
+        if vstore is not None:
+            vstore["step"] = step
+            # this rank's part of every weight at the start of the step (host copy: waits for the GPU)
+            vstore["weights"].append({name: p.ds_tensor.detach().cpu().clone() for name, p in model.named_parameters()})
+        if saved_hooks is not None:
+            saved_hooks.__enter__()
         # <<< recorder
-        if diag is not None:
-            with torch.autograd.graph.saved_tensors_hooks(pack, unpack):
-                loss = engine(xs[step], ys[step])
-        else:
-            loss = engine(xs[step], ys[step])
+        loss = engine(xs[step], ys[step])
+        # >>> recorder
+        if saved_hooks is not None:
+            saved_hooks.__exit__(None, None, None)
+        # <<< recorder
         engine.backward(loss)
-        if diag is not None and rank in (0, 1):
-            print(f"DIAG rank {rank} step {step} {dict(sorted(diag.items()))}", flush=True)
-            if rank == 0 and step == 1:
-                print("SEQ " + " | ".join(seq_log), flush=True)
-            diag.clear()
-            seq_log.clear()
         engine.step()
         if rank == 0:
             emit(f"step {step:03d} | loss {loss.item():.9f}")
@@ -222,8 +169,8 @@ def main():
             json.dump(sorted(m for m in sys.modules if m == "deepspeed" or m.startswith("deepspeed.")), f)
     if vstore is not None:
         os.makedirs(os.path.join(args.out, "validate"), exist_ok=True)
-        torch.save({"local": vstore["local"], "averaged": vstore["averaged"]},
-                   os.path.join(args.out, "validate", f"rank{rank}.pt"))
+        torch.save({"local": [{n: t.cpu() for n, t in room.items()} for room in vstore["room"]],
+                    "weights": vstore["weights"]}, os.path.join(args.out, "validate", f"rank{rank}.pt"))
     # <<< recorder
 
     import deepspeed as _ds

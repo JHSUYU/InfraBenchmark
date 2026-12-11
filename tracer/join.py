@@ -272,6 +272,9 @@ def join_rank(base):
                 r["event"] = e["event"]
             if "stream" in e:
                 r["stream"] = prof_stream(e["stream"])
+        elif k in ("saved", "unsaved"):  # internal only: autograd saved a tensor / took it out again
+            r = {"type": k, "t_us": e["host_us"], "step": e["step"], "tag": e["tag"], "param": e["param"],
+                 "range": place(e["range"]) if e.get("range") else None, "tid": e["tid"]}
         else:
             continue  # alloc/free/event_create/event_delete/stream_create: not needed downstream
         records.append(r)

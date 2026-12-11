@@ -71,6 +71,9 @@ def _cuda_tensors(value):
 
 
 _FILL_FUNCTION = "reduce_independent_p_g_buckets_and_remove_grads"
+# ZeRO stage 3: the file whose routines gather parameters (internal only: the parameter is noted on the operations
+# they issue)
+_GATHER_FILE = "/runtime/zero/partition_parameters.py"
 # Routines of the ZeRO-1/2 CPU-offload path that work on one parameter (a local or closure variable `param`).
 # Internal only: the parameter is noted on the operations they issue.
 _PARAM_FUNCTIONS = {
@@ -106,6 +109,11 @@ def _where(limit=12):
                 fill_param = f.f_locals.get("param")
             if not frames and f.f_code.co_name in _PARAM_FUNCTIONS:
                 op_param = f.f_locals.get("param")
+            if op_param is None and fn.endswith(_GATHER_FILE):
+                # ZeRO stage 3: the routines that gather a parameter work on a local `param`
+                p = f.f_locals.get("param")
+                if p is not None and hasattr(p, "ds_id"):
+                    op_param = p
             if len(frames) < limit:
                 frames.append(f"{fn}:{f.f_lineno}:{f.f_code.co_name}")
             if opt is None:
@@ -305,6 +313,39 @@ class Recorder(TorchDispatchMode):
         torch.cuda.synchronize()
         self._add("recording_stop")
         self._prof.__exit__(None, None, None)
+
+    def saved_tensor_hooks(self, params):
+        """Internal only. A context manager for the forward pass: every tensor autograd saves that shares memory
+        with the current data of one of `params` (name -> parameter) is noted when it is saved ("saved") and when
+        the backward pass takes it out again ("unsaved", just before the operations that use it). The tensor
+        itself is kept exactly as autograd would keep it."""
+        recorder = self
+        serial = itertools.count()
+
+        def pack(t):
+            if recorder._prof is None or not t.is_cuda:
+                return t
+            base = t.untyped_storage().data_ptr()
+            owner = None
+            for name, p in params.items():
+                d = p.data
+                if d.numel() and d.untyped_storage().data_ptr() == base:
+                    owner = name
+                    break
+            if owner is None:
+                return t
+            tag = next(serial)
+            recorder._add("saved", tag=tag, param=owner, range=recorder._access(t))
+            return (t, tag, owner)
+
+        def unpack(x):
+            if isinstance(x, tuple):
+                t, tag, owner = x
+                recorder._add("unsaved", tag=tag, param=owner, range=recorder._access(t))
+                return t
+            return x
+
+        return torch.autograd.graph.saved_tensors_hooks(pack, unpack)
 
     def mark_step(self, step):
         self.step = step
