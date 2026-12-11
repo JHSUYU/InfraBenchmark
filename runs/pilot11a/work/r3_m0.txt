@@ -1,0 +1,620 @@
+     0 op s7   aten::embedding                          sub=0.0          [74906.0, 74910.0] dur=4 void at::native::
+     1 op s7   aten::add                                sub=77535.0      [92026.0, 92029.0] dur=3 void at::native::elementwise_k
+     2 op s7   aten::native_layer_norm                  sub=94827.0      [96711.0, 96716.0] dur=5 void at::native::
+     3 op s7   aten::zeros_like                         sub=97964.0      [97984.0, 97985.0] dur=1 void at::native::vectorized_el
+     4 op s7   aten::masked_fill_                       sub=99051.0      [99322.0, 99323.0] dur=1 void at::native::vectorized_el
+     5 op s7   aten::clone                              sub=102432.0     [111430.0, 111432.0] dur=2 void at::native::elementwise_k
+     6 op s7   aten::mm                                 sub=160013.0     [160032.0, 160093.0] dur=61 Memset,volta_sgemm_128x32_tn
+     7 op s7   aten::add                                sub=162382.0     [162405.0, 162409.0] dur=4 void at::native::elementwise_k
+     8 op s7   aten::clone                              sub=167177.0     [167197.0, 167200.0] dur=3 void at::native::elementwise_k
+     9 op s7   aten::_scaled_dot_product_efficient_attention sub=182454.0     [184089.0, 184105.0] dur=16 fmha_cutlassF_f32_aligned_64x6
+    10 op s7   aten::clone                              sub=186979.0     [186999.0, 187001.0] dur=2 void at::native::elementwise_k
+    11 op s7   aten::addmm                              sub=190171.0     [190188.0, 190202.0] dur=14 volta_sgemm_32x32_sliced1x4_tn
+    12 op s7   aten::add                                sub=192962.0     [192982.0, 192984.0] dur=2 void at::native::elementwise_k
+    13 op s7   aten::native_layer_norm                  sub=194118.0     [194139.0, 194144.0] dur=5 void at::native::
+    14 op s7   aten::addmm                              sub=197449.0     [197462.0, 197510.0] dur=48 Memset,volta_sgemm_128x64_tn
+    15 op s7   aten::gelu                               sub=199441.0     [206680.0, 206683.0] dur=3 void at::native::vectorized_el
+    16 op s7   aten::addmm                              sub=209680.0     [209694.0, 209762.0] dur=68 Memset,volta_sgemm_128x64_tn
+    17 op s7   aten::add                                sub=211585.0     [211639.0, 211641.0] dur=2 void at::native::vectorized_el
+    18 op s7   aten::native_layer_norm                  sub=213615.0     [213635.0, 213640.0] dur=5 void at::native::
+    19 op s7   aten::zeros_like                         sub=214696.0     [214715.0, 214716.0] dur=1 void at::native::vectorized_el
+    20 op s7   aten::masked_fill_                       sub=215662.0     [215681.0, 215682.0] dur=1 void at::native::vectorized_el
+    21 op s7   aten::clone                              sub=218425.0     [218444.0, 218446.0] dur=2 void at::native::elementwise_k
+    22 op s7   aten::mm                                 sub=220441.0     [220456.0, 220501.0] dur=45 Memset,volta_sgemm_128x32_tn
+    23 op s7   aten::add                                sub=222550.0     [222570.0, 222575.0] dur=5 void at::native::elementwise_k
+    24 op s7   aten::clone                              sub=227080.0     [227099.0, 227102.0] dur=3 void at::native::elementwise_k
+    25 op s7   aten::_scaled_dot_product_efficient_attention sub=241314.0     [241334.0, 241353.0] dur=19 fmha_cutlassF_f32_aligned_64x6
+    26 op s7   aten::clone                              sub=244058.0     [244078.0, 244080.0] dur=2 void at::native::elementwise_k
+    27 op s7   aten::addmm                              sub=246976.0     [246994.0, 247008.0] dur=14 volta_sgemm_32x32_sliced1x4_tn
+    28 op s7   aten::add                                sub=249732.0     [249751.0, 249753.0] dur=2 void at::native::elementwise_k
+    29 op s7   aten::native_layer_norm                  sub=250848.0     [250868.0, 250873.0] dur=5 void at::native::
+    30 op s7   aten::addmm                              sub=253981.0     [253993.0, 254045.0] dur=52 Memset,volta_sgemm_128x64_tn
+    31 op s7   aten::gelu                               sub=255885.0     [255904.0, 255907.0] dur=3 void at::native::vectorized_el
+    32 op s7   aten::addmm                              sub=259004.0     [259018.0, 259088.0] dur=70 Memset,volta_sgemm_128x64_tn
+    33 op s7   aten::add                                sub=260904.0     [260924.0, 260926.0] dur=2 void at::native::vectorized_el
+    34 op s7   aten::native_layer_norm                  sub=262847.0     [262866.0, 262871.0] dur=5 void at::native::
+    35 op s7   aten::zeros_like                         sub=265114.0     [265133.0, 265134.0] dur=1 void at::native::vectorized_el
+    36 op s7   aten::masked_fill_                       sub=266078.0     [266098.0, 266099.0] dur=1 void at::native::vectorized_el
+    37 op s7   aten::clone                              sub=268887.0     [268906.0, 268908.0] dur=2 void at::native::elementwise_k
+    38 op s7   aten::mm                                 sub=270895.0     [270909.0, 270954.0] dur=45 Memset,volta_sgemm_128x32_tn
+    39 op s7   aten::add                                sub=272750.0     [272770.0, 272775.0] dur=5 void at::native::elementwise_k
+    40 op s7   aten::clone                              sub=277216.0     [277235.0, 277238.0] dur=3 void at::native::elementwise_k
+    41 op s7   aten::_scaled_dot_product_efficient_attention sub=291308.0     [291327.0, 291346.0] dur=19 fmha_cutlassF_f32_aligned_64x6
+    42 op s7   aten::clone                              sub=294428.0     [294447.0, 294449.0] dur=2 void at::native::elementwise_k
+    43 op s7   aten::addmm                              sub=297360.0     [297378.0, 297393.0] dur=15 volta_sgemm_32x32_sliced1x4_tn
+    44 op s7   aten::add                                sub=300105.0     [300124.0, 300126.0] dur=2 void at::native::elementwise_k
+    45 op s7   aten::native_layer_norm                  sub=301231.0     [301250.0, 301255.0] dur=5 void at::native::
+    46 op s7   aten::addmm                              sub=304358.0     [304372.0, 304421.0] dur=49 Memset,volta_sgemm_128x64_tn
+    47 op s7   aten::gelu                               sub=306265.0     [306285.0, 306288.0] dur=3 void at::native::vectorized_el
+    48 op s7   aten::addmm                              sub=309371.0     [309384.0, 309454.0] dur=70 Memset,volta_sgemm_128x64_tn
+    49 op s7   aten::add                                sub=311252.0     [311272.0, 311274.0] dur=2 void at::native::vectorized_el
+    50 op s7   aten::native_layer_norm                  sub=313208.0     [313228.0, 313233.0] dur=5 void at::native::
+    51 op s7   aten::zeros_like                         sub=314248.0     [314267.0, 314268.0] dur=1 void at::native::vectorized_el
+    52 op s7   aten::masked_fill_                       sub=315184.0     [315203.0, 315204.0] dur=1 void at::native::vectorized_el
+    53 op s7   aten::clone                              sub=317909.0     [317928.0, 317930.0] dur=2 void at::native::elementwise_k
+    54 op s7   aten::mm                                 sub=319906.0     [319920.0, 319964.0] dur=44 Memset,volta_sgemm_128x32_tn
+    55 op s7   aten::add                                sub=321757.0     [321777.0, 321782.0] dur=5 void at::native::elementwise_k
+    56 op s7   aten::clone                              sub=326262.0     [326282.0, 326285.0] dur=3 void at::native::elementwise_k
+    57 op s7   aten::_scaled_dot_product_efficient_attention sub=340444.0     [340463.0, 340482.0] dur=19 fmha_cutlassF_f32_aligned_64x6
+    58 op s7   aten::clone                              sub=343209.0     [343228.0, 343230.0] dur=2 void at::native::elementwise_k
+    59 op s7   aten::addmm                              sub=346342.0     [346360.0, 346374.0] dur=14 volta_sgemm_32x32_sliced1x4_tn
+    60 op s7   aten::add                                sub=349099.0     [349118.0, 349120.0] dur=2 void at::native::elementwise_k
+    61 op s7   aten::native_layer_norm                  sub=350211.0     [350230.0, 350235.0] dur=5 void at::native::
+    62 op s7   aten::addmm                              sub=353158.0     [353172.0, 353220.0] dur=48 Memset,volta_sgemm_128x64_tn
+    63 op s7   aten::gelu                               sub=355106.0     [355125.0, 355129.0] dur=4 void at::native::vectorized_el
+    64 op s7   aten::addmm                              sub=358203.0     [358216.0, 358285.0] dur=69 Memset,volta_sgemm_128x64_tn
+    65 op s7   aten::add                                sub=360105.0     [360125.0, 360127.0] dur=2 void at::native::vectorized_el
+    66 op s7   aten::native_layer_norm                  sub=362071.0     [362090.0, 362095.0] dur=5 void at::native::
+    67 op s7   aten::zeros_like                         sub=363121.0     [363140.0, 363141.0] dur=1 void at::native::vectorized_el
+    68 op s7   aten::masked_fill_                       sub=364058.0     [364077.0, 364078.0] dur=1 void at::native::vectorized_el
+    69 op s7   aten::clone                              sub=366784.0     [366803.0, 366805.0] dur=2 void at::native::elementwise_k
+    70 op s7   aten::mm                                 sub=368792.0     [368806.0, 368849.0] dur=43 Memset,volta_sgemm_128x32_tn
+    71 op s7   aten::add                                sub=370665.0     [370684.0, 370689.0] dur=5 void at::native::elementwise_k
+    72 op s7   aten::clone                              sub=375166.0     [375186.0, 375189.0] dur=3 void at::native::elementwise_k
+    73 op s7   aten::_scaled_dot_product_efficient_attention sub=389412.0     [389431.0, 389450.0] dur=19 fmha_cutlassF_f32_aligned_64x6
+    74 op s7   aten::clone                              sub=392142.0     [392161.0, 392163.0] dur=2 void at::native::elementwise_k
+    75 op s7   aten::addmm                              sub=395249.0     [395266.0, 395280.0] dur=14 volta_sgemm_32x32_sliced1x4_tn
+    76 op s7   aten::add                                sub=398049.0     [398068.0, 398070.0] dur=2 void at::native::elementwise_k
+    77 op s7   aten::native_layer_norm                  sub=399149.0     [399168.0, 399173.0] dur=5 void at::native::
+    78 op s7   aten::addmm                              sub=402118.0     [402132.0, 402180.0] dur=48 Memset,volta_sgemm_128x64_tn
+    79 op s7   aten::gelu                               sub=403992.0     [404011.0, 404014.0] dur=3 void at::native::vectorized_el
+    80 op s7   aten::addmm                              sub=406864.0     [406875.0, 406940.0] dur=65 Memset,volta_sgemm_128x64_tn
+    81 op s7   aten::add                                sub=408266.0     [408281.0, 408283.0] dur=2 void at::native::vectorized_el
+    82 op s7   aten::native_layer_norm                  sub=409708.0     [409724.0, 409729.0] dur=5 void at::native::
+    83 op s7   aten::zeros_like                         sub=410483.0     [410498.0, 410499.0] dur=1 void at::native::vectorized_el
+    84 op s7   aten::masked_fill_                       sub=411183.0     [411197.0, 411198.0] dur=1 void at::native::vectorized_el
+    85 op s7   aten::clone                              sub=413187.0     [413202.0, 413204.0] dur=2 void at::native::elementwise_k
+    86 op s7   aten::mm                                 sub=414725.0     [414736.0, 414775.0] dur=39 Memset,volta_sgemm_128x32_tn
+    87 op s7   aten::add                                sub=416067.0     [416082.0, 416087.0] dur=5 void at::native::elementwise_k
+    88 op s7   aten::clone                              sub=419797.0     [419812.0, 419815.0] dur=3 void at::native::elementwise_k
+    89 op s7   aten::_scaled_dot_product_efficient_attention sub=434723.0     [434739.0, 434758.0] dur=19 fmha_cutlassF_f32_aligned_64x6
+    90 op s7   aten::clone                              sub=436845.0     [436860.0, 436862.0] dur=2 void at::native::elementwise_k
+    91 op s7   aten::addmm                              sub=439213.0     [439228.0, 439242.0] dur=14 volta_sgemm_32x32_sliced1x4_tn
+    92 op s7   aten::add                                sub=441363.0     [441379.0, 441381.0] dur=2 void at::native::elementwise_k
+    93 op s7   aten::native_layer_norm                  sub=442221.0     [442237.0, 442242.0] dur=5 void at::native::
+    94 op s7   aten::addmm                              sub=444450.0     [444462.0, 444506.0] dur=44 Memset,volta_sgemm_128x64_tn
+    95 op s7   aten::gelu                               sub=445866.0     [445881.0, 445884.0] dur=3 void at::native::vectorized_el
+    96 op s7   aten::addmm                              sub=448079.0     [448090.0, 448153.0] dur=63 Memset,volta_sgemm_128x64_tn
+    97 op s7   aten::add                                sub=449455.0     [449470.0, 449472.0] dur=2 void at::native::vectorized_el
+    98 op s7   aten::native_layer_norm                  sub=450233.0     [450248.0, 450253.0] dur=5 void at::native::
+    99 op s7   aten::addmm                              sub=452317.0     [452329.0, 452394.0] dur=65 volta_sgemm_128x128_tn
+   100 op s7   aten::_log_softmax                       sub=454990.0     [471468.0, 471487.0] dur=19 void at::native::
+   101 op s7   aten::nll_loss_forward                   sub=473376.0     [479072.0, 479079.0] dur=7 void at::native::
+   102 op s7   aten::div                                sub=480375.0     [488478.0, 488479.0] dur=1 void at::native::vectorized_el
+   103 op s7   aten::mean                               sub=489350.0     [498187.0, 498190.0] dur=3 void at::native::reduce_kernel
+   104 event_record s7 ev=0 t=499657.6
+   105 event_wait   s24 ev=0 t=499677.3
+   106 op s7   aten::mul                                sub=501927.0     [508864.0, 508865.0] dur=1 void at::native::vectorized_el
+   107 op s7   aten::ones_like                          sub=509585.0     [509600.0, 509601.0] dur=1 void at::native::vectorized_el
+   108 op s7   aten::mul                                sub=510728.0     [510745.0, 510746.0] dur=1 void at::native::vectorized_el
+   109 op s7   aten::div                                sub=511048.0     [511062.0, 511063.0] dur=1 void at::native::vectorized_el
+   110 op s7   aten::nll_loss_backward                  sub=511447.0     [511461.0, 511564.0] dur=103 void at::native::vectorized_el,void at::native::
+   111 op s7   aten::_log_softmax_backward_data         sub=512423.0     [512491.0, 512514.0] dur=23 void at::native::
+   112 op s7   aten::mm                                 sub=514424.0     [514438.0, 519807.0] dur=5369 volta_sgemm_128x64_nn,void splitKreduce_kernel
+   113 op s7   aten::mm                                 sub=520529.0     [520541.0, 520601.0] dur=60 volta_sgemm_128x128_nt
+   114 op s7   aten::sum                                sub=521115.0     [529878.0, 529894.0] dur=16 void at::native::reduce_kernel
+   115 op s7   aten::copy_                              sub=531786.0     [531813.0, 531814.0] dur=1 Memcpy DtoD
+   116 op s7   aten::native_layer_norm_backward         sub=533500.0     [533550.0, 533597.0] dur=47 void at::native::,void at::native::
+   117 op s7   aten::copy_                              sub=535058.0     [535078.0, 535079.0] dur=1 Memcpy DtoD
+   118 op s7   aten::copy_                              sub=537156.0     [537175.0, 537176.0] dur=1 Memcpy DtoD
+   119 op s7   aten::mm                                 sub=538769.0     [538783.0, 538810.0] dur=27 volta_sgemm_64x32_sliced1x4_nn
+   120 op s7   aten::mm                                 sub=539403.0     [539415.0, 539440.0] dur=25 volta_sgemm_64x32_sliced1x4_nt
+   121 op s7   aten::sum                                sub=539867.0     [539882.0, 539892.0] dur=10 void at::native::reduce_kernel
+   122 op s7   aten::copy_                              sub=541490.0     [541510.0, 541511.0] dur=1 Memcpy DtoD
+   123 op s7   aten::copy_                              sub=544319.0     [544340.0, 544342.0] dur=2 Memcpy DtoD
+   124 op s7   aten::gelu_backward                      sub=545582.0     [545636.0, 545642.0] dur=6 void at::native::vectorized_el
+   125 op s7   aten::mm                                 sub=546566.0     [546578.0, 546610.0] dur=32 volta_sgemm_32x32_sliced1x4_nn
+   126 op s7   aten::mm                                 sub=547210.0     [547221.0, 547259.0] dur=38 Memset,volta_sgemm_128x64_nt
+   127 op s7   aten::sum                                sub=547687.0     [547701.0, 547712.0] dur=11 void at::native::reduce_kernel
+   128 op s7   aten::copy_                              sub=549317.0     [549337.0, 549338.0] dur=1 Memcpy DtoD
+   129 op s7   aten::copy_                              sub=551602.0     [551622.0, 551624.0] dur=2 Memcpy DtoD
+   130 op s7   aten::native_layer_norm_backward         sub=552873.0     [552888.0, 552903.0] dur=15 void at::native::,void at::native::
+   131 op s7   aten::add                                sub=553225.0     [553240.0, 553242.0] dur=2 void at::native::vectorized_el
+   132 op s7   aten::copy_                              sub=554674.0     [554693.0, 554694.0] dur=1 Memcpy DtoD
+   133 op s7   aten::copy_                              sub=556898.0     [556918.0, 556919.0] dur=1 Memcpy DtoD
+   134 op s7   aten::clone                              sub=558112.0     [558128.0, 558130.0] dur=2 void at::native::elementwise_k
+   135 op s7   aten::mm                                 sub=558905.0     [558918.0, 558929.0] dur=11 volta_sgemm_32x32_sliced1x4_nn
+   136 op s7   aten::mm                                 sub=559529.0     [559542.0, 559554.0] dur=12 volta_sgemm_32x32_sliced1x4_nt
+   137 op s7   aten::sum                                sub=559994.0     [560009.0, 560018.0] dur=9 void at::native::reduce_kernel
+   138 op s7   aten::copy_                              sub=561649.0     [561669.0, 561670.0] dur=1 Memcpy DtoD
+   139 op s7   aten::copy_                              sub=563993.0     [564013.0, 564014.0] dur=1 Memcpy DtoD
+   140 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=565862.0     [565877.0, 567377.0] dur=1500 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   141 op s7   aten::clone                              sub=567810.0     [567824.0, 567826.0] dur=2 void at::native::elementwise_k
+   142 op s7   aten::clone                              sub=568320.0     [568334.0, 568336.0] dur=2 void at::native::elementwise_k
+   143 op s7   aten::clone                              sub=568827.0     [568841.0, 568843.0] dur=2 void at::native::elementwise_k
+   144 op s7   aten::clone                              sub=569533.0     [569547.0, 569549.0] dur=2 void at::native::elementwise_k
+   145 op s7   aten::clone                              sub=570260.0     [570274.0, 570276.0] dur=2 void at::native::elementwise_k
+   146 op s7   aten::clone                              sub=570951.0     [570965.0, 570967.0] dur=2 void at::native::elementwise_k
+   147 op s7   aten::select_backward                    sub=571523.0     [571538.0, 571579.0] dur=41 void at::native::vectorized_el,Memcpy DtoD
+   148 op s7   aten::select_backward                    sub=571885.0     [571899.0, 571936.0] dur=37 void at::native::vectorized_el,Memcpy DtoD
+   149 op s7   aten::add                                sub=572199.0     [572213.0, 572215.0] dur=2 void at::native::vectorized_el
+   150 op s7   aten::select_backward                    sub=572520.0     [572533.0, 572569.0] dur=36 void at::native::vectorized_el,Memcpy DtoD
+   151 op s7   aten::add                                sub=572839.0     [572852.0, 572854.0] dur=2 void at::native::vectorized_el
+   152 op s7   aten::clone                              sub=573829.0     [573843.0, 573846.0] dur=3 void at::native::elementwise_k
+   153 op s7   aten::sum                                sub=574331.0     [574345.0, 574355.0] dur=10 void at::native::reduce_kernel
+   154 op s7   aten::copy_                              sub=576045.0     [576065.0, 576066.0] dur=1 Memcpy DtoD
+   155 op s7   aten::mm                                 sub=577608.0     [577621.0, 577643.0] dur=22 volta_sgemm_32x128_nt
+   156 op s7   aten::mm                                 sub=578373.0     [578387.0, 578411.0] dur=24 volta_sgemm_32x32_sliced1x4_nn
+   157 event_record s7 ev=1 t=579808.0
+   158 event_wait   s20 ev=1 t=579827.3
+   159 event_record s20 ev=2 t=579886.8
+   160 event_wait   s7 ev=2 t=579898.8
+   161 op s20  aten::div_                               sub=580642.0     [580660.0, 580669.0] dur=9 void at::native::vectorized_el
+   162 op s20  aten::cat                                sub=583466.0     [590433.0, 590440.0] dur=7 void at::native::
+   163 event_record s20 ev=3 t=592400.0
+   164 event_wait   s16 ev=3 t=592418.6
+   165 op s16  nccl::all_reduce                         sub=592501.0     [592522.0, 972956.0] dur=380434 ncclDevKernel_AllReduce_Sum_f3
+   166 event_record s16 ev=4 t=592560.0
+   167 event_record s16 ev=5 t=592610.8
+   168 event_wait   s20 ev=4 t=592684.0
+   169 op s20  aten::copy_                              sub=595896.0     [972958.0, 972963.0] dur=5 Memcpy DtoD
+   170 op s24  aten::copy_                              sub=599716.0     [599731.0, 599732.0] dur=1 Memcpy HtoD
+   171 event_record s24 ev=6 t=599839.6
+   172 event_wait   s20 ev=6 t=599852.3
+   173 op s20  aten::add_                               sub=601382.0     [972964.0, 972965.0] dur=1 void at::native::vectorized_el
+   174 op s20  aten::copy_                              sub=603383.0     [972972.0, 972973.0] dur=1 Memcpy DtoH
+   175 op s24  aten::copy_                              sub=607091.0     [607103.0, 607104.0] dur=1 Memcpy HtoD
+   176 event_record s24 ev=7 t=607221.8
+   177 event_wait   s20 ev=7 t=607235.8
+   178 op s20  aten::add_                               sub=608778.0     [972976.0, 972977.0] dur=1 void at::native::vectorized_el
+   179 op s20  aten::copy_                              sub=610807.0     [972981.0, 972981.0] dur=0 Memcpy DtoH
+   180 op s24  aten::copy_                              sub=614631.0     [614643.0, 614643.0] dur=0 Memcpy HtoD
+   181 event_record s24 ev=8 t=614758.8
+   182 event_wait   s20 ev=8 t=614772.8
+   183 op s20  aten::add_                               sub=616304.0     [972984.0, 972985.0] dur=1 void at::native::vectorized_el
+   184 op s20  aten::copy_                              sub=618327.0     [972990.0, 972990.0] dur=0 Memcpy DtoH
+   185 op s24  aten::copy_                              sub=622805.0     [622819.0, 622908.0] dur=89 Memcpy HtoD
+   186 event_record s24 ev=9 t=622932.8
+   187 event_wait   s20 ev=9 t=622946.3
+   188 op s20  aten::add_                               sub=624481.0     [972993.0, 972996.0] dur=3 void at::native::vectorized_el
+   189 op s20  aten::copy_                              sub=626507.0     [972999.0, 973080.0] dur=81 Memcpy DtoH
+   190 op s24  aten::copy_                              sub=630186.0     [630200.0, 630201.0] dur=1 Memcpy HtoD
+   191 event_record s24 ev=10 t=630314.8
+   192 event_wait   s20 ev=10 t=630328.8
+   193 op s20  aten::add_                               sub=631835.0     [973083.0, 973084.0] dur=1 void at::native::vectorized_el
+   194 op s20  aten::copy_                              sub=633893.0     [973086.0, 973087.0] dur=1 Memcpy DtoH
+   195 op s24  aten::copy_                              sub=640616.0     [640639.0, 640728.0] dur=89 Memcpy HtoD
+   196 event_record s24 ev=11 t=640756.0
+   197 event_wait   s20 ev=11 t=640769.6
+   198 op s20  aten::add_                               sub=642313.0     [973090.0, 973092.0] dur=2 void at::native::vectorized_el
+   199 op s20  aten::copy_                              sub=644317.0     [973096.0, 973177.0] dur=81 Memcpy DtoH
+   200 op s24  aten::copy_                              sub=648039.0     [648051.0, 648052.0] dur=1 Memcpy HtoD
+   201 event_record s24 ev=12 t=648163.6
+   202 event_wait   s20 ev=12 t=648176.8
+   203 op s20  aten::add_                               sub=650119.0     [973180.0, 973181.0] dur=1 void at::native::vectorized_el
+   204 op s20  aten::copy_                              sub=652128.0     [973183.0, 973184.0] dur=1 Memcpy DtoH
+   205 op s24  aten::copy_                              sub=655862.0     [655874.0, 655875.0] dur=1 Memcpy HtoD
+   206 event_record s24 ev=13 t=655989.6
+   207 event_wait   s20 ev=13 t=656002.8
+   208 op s20  aten::add_                               sub=657535.0     [973186.0, 973187.0] dur=1 void at::native::vectorized_el
+   209 op s20  aten::copy_                              sub=659561.0     [973192.0, 973192.0] dur=0 Memcpy DtoH
+   210 op s24  aten::copy_                              sub=663257.0     [663270.0, 663270.0] dur=0 Memcpy HtoD
+   211 event_record s24 ev=14 t=663380.3
+   212 event_wait   s20 ev=14 t=663393.8
+   213 op s20  aten::add_                               sub=664957.0     [973195.0, 973196.0] dur=1 void at::native::vectorized_el
+   214 op s20  aten::copy_                              sub=666991.0     [973201.0, 973201.0] dur=0 Memcpy DtoH
+   215 op s24  aten::copy_                              sub=671160.0     [671173.0, 671196.0] dur=23 Memcpy HtoD
+   216 event_record s24 ev=15 t=671285.0
+   217 event_wait   s20 ev=15 t=671298.6
+   218 op s20  aten::add_                               sub=672818.0     [973204.0, 973205.0] dur=1 void at::native::vectorized_el
+   219 op s20  aten::copy_                              sub=674854.0     [973210.0, 973230.0] dur=20 Memcpy DtoH
+   220 op s24  aten::copy_                              sub=678611.0     [678624.0, 678625.0] dur=1 Memcpy HtoD
+   221 event_record s24 ev=16 t=678735.8
+   222 event_wait   s20 ev=16 t=678749.8
+   223 op s20  aten::add_                               sub=680325.0     [973234.0, 973235.0] dur=1 void at::native::vectorized_el
+   224 op s20  aten::copy_                              sub=682321.0     [973236.0, 973236.0] dur=0 Memcpy DtoH
+   225 op s7   aten::copy_                              sub=683377.0     [683400.0, 683406.0] dur=6 Memcpy DtoD
+   226 op s7   aten::native_layer_norm_backward         sub=684788.0     [684805.0, 684845.0] dur=40 void at::native::elementwise_k,void at::native::,void at::native::
+   227 op s7   aten::add                                sub=685210.0     [685223.0, 685227.0] dur=4 void at::native::vectorized_el
+   228 op s7   aten::copy_                              sub=686666.0     [686686.0, 686689.0] dur=3 Memcpy DtoD
+   229 op s7   aten::copy_                              sub=688761.0     [688781.0, 688784.0] dur=3 Memcpy DtoD
+   230 op s7   aten::mm                                 sub=690314.0     [690328.0, 690357.0] dur=29 volta_sgemm_64x32_sliced1x4_nn
+   231 op s7   aten::mm                                 sub=690888.0     [690901.0, 690928.0] dur=27 volta_sgemm_64x32_sliced1x4_nt
+   232 op s7   aten::sum                                sub=691343.0     [691358.0, 691372.0] dur=14 void at::native::reduce_kernel
+   233 op s7   aten::copy_                              sub=693118.0     [693138.0, 693142.0] dur=4 Memcpy DtoD
+   234 op s7   aten::copy_                              sub=695379.0     [695399.0, 695404.0] dur=5 Memcpy DtoD
+   235 op s7   aten::gelu_backward                      sub=696550.0     [696566.0, 696575.0] dur=9 void at::native::vectorized_el
+   236 op s7   aten::mm                                 sub=697438.0     [697452.0, 697486.0] dur=34 volta_sgemm_32x32_sliced1x4_nn
+   237 op s7   aten::mm                                 sub=697993.0     [698004.0, 698046.0] dur=42 Memset,volta_sgemm_128x64_nt
+   238 op s7   aten::sum                                sub=698455.0     [698470.0, 698483.0] dur=13 void at::native::reduce_kernel
+   239 op s7   aten::copy_                              sub=700106.0     [700125.0, 700128.0] dur=3 Memcpy DtoD
+   240 event_record s7 ev=17 t=701946.3
+   241 event_wait   s20 ev=17 t=701959.3
+   242 event_record s20 ev=18 t=702008.8
+   243 event_wait   s7 ev=18 t=702019.6
+   244 op s20  aten::div_                               sub=702520.0     [973242.0, 973249.0] dur=7 void at::native::vectorized_el
+   245 event_record s20 ev=3 t=705048.6
+   246 event_wait   s16 ev=3 t=705065.0
+   247 op s16  nccl::all_reduce                         sub=705105.0     [973255.0, 1043937.0] dur=70682 ncclDevKernel_AllReduce_Sum_f3
+   248 event_record s16 ev=19 t=705152.0
+   249 event_record s16 ev=20 t=705178.0
+   250 event_wait   s20 ev=19 t=705239.0
+   251 op s24  aten::copy_                              sub=711234.0     [711246.0, 711312.0] dur=66 Memcpy HtoD
+   252 event_record s24 ev=21 t=711352.3
+   253 event_wait   s20 ev=21 t=711364.8
+   254 op s20  aten::add_                               sub=712838.0     [1043939.0, 1043942.0] dur=3 void at::native::vectorized_el
+   255 op s20  aten::copy_                              sub=714760.0     [1043945.0, 1044006.0] dur=61 Memcpy DtoH
+   256 op s24  aten::copy_                              sub=718252.0     [718264.0, 718264.0] dur=0 Memcpy HtoD
+   257 event_record s24 ev=22 t=718367.3
+   258 event_wait   s20 ev=22 t=718380.0
+   259 op s20  aten::add_                               sub=719792.0     [1044009.0, 1044010.0] dur=1 void at::native::vectorized_el
+   260 op s20  aten::copy_                              sub=721781.0     [1044012.0, 1044013.0] dur=1 Memcpy DtoH
+   261 op s24  aten::copy_                              sub=725369.0     [725381.0, 725382.0] dur=1 Memcpy HtoD
+   262 event_record s24 ev=23 t=725485.8
+   263 event_wait   s20 ev=23 t=725498.6
+   264 op s20  aten::add_                               sub=726919.0     [1044015.0, 1044016.0] dur=1 void at::native::vectorized_el
+   265 op s20  aten::copy_                              sub=728941.0     [1044021.0, 1044021.0] dur=0 Memcpy DtoH
+   266 op s24  aten::copy_                              sub=732426.0     [732438.0, 732439.0] dur=1 Memcpy HtoD
+   267 event_record s24 ev=24 t=732542.0
+   268 event_wait   s20 ev=24 t=732554.8
+   269 op s20  aten::add_                               sub=734060.0     [1044024.0, 1044025.0] dur=1 void at::native::vectorized_el
+   270 op s20  aten::copy_                              sub=735950.0     [1044031.0, 1044031.0] dur=0 Memcpy DtoH
+   271 op s24  aten::copy_                              sub=741374.0     [741387.0, 741476.0] dur=89 Memcpy HtoD
+   272 event_record s24 ev=25 t=741494.6
+   273 event_wait   s20 ev=25 t=741507.6
+   274 op s20  aten::add_                               sub=743012.0     [1044034.0, 1044036.0] dur=2 void at::native::vectorized_el
+   275 op s20  aten::copy_                              sub=744955.0     [1044040.0, 1044122.0] dur=82 Memcpy DtoH
+   276 op s24  aten::copy_                              sub=748473.0     [748486.0, 748487.0] dur=1 Memcpy HtoD
+   277 event_record s24 ev=26 t=748607.0
+   278 event_wait   s20 ev=26 t=748621.0
+   279 op s20  aten::add_                               sub=750064.0     [1044125.0, 1044126.0] dur=1 void at::native::vectorized_el
+   280 op s20  aten::copy_                              sub=751966.0     [1044129.0, 1044130.0] dur=1 Memcpy DtoH
+   281 op s7   aten::copy_                              sub=753056.0     [973239.0, 973242.0] dur=3 Memcpy DtoD
+   282 op s7   aten::native_layer_norm_backward         sub=754357.0     [973246.0, 973261.0] dur=15 void at::native::,void at::native::
+   283 op s7   aten::add                                sub=754704.0     [973263.0, 973269.0] dur=6 void at::native::vectorized_el
+   284 op s7   aten::copy_                              sub=756148.0     [973271.0, 973304.0] dur=33 Memcpy DtoD
+   285 op s7   aten::copy_                              sub=758269.0     [973306.0, 973321.0] dur=15 Memcpy DtoD
+   286 op s7   aten::clone                              sub=759472.0     [973325.0, 973339.0] dur=14 void at::native::elementwise_k
+   287 op s7   aten::mm                                 sub=760240.0     [973344.0, 973362.0] dur=18 volta_sgemm_32x32_sliced1x4_nn
+   288 op s7   aten::mm                                 sub=760818.0     [973363.0, 973373.0] dur=10 volta_sgemm_32x32_sliced1x4_nt
+   289 op s7   aten::sum                                sub=761270.0     [973375.0, 973386.0] dur=11 void at::native::reduce_kernel
+   290 op s7   aten::copy_                              sub=762900.0     [973388.0, 973391.0] dur=3 Memcpy DtoD
+   291 op s7   aten::copy_                              sub=765209.0     [973393.0, 973397.0] dur=4 Memcpy DtoD
+   292 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=766912.0     [973399.0, 973458.0] dur=59 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   293 op s7   aten::clone                              sub=767651.0     [973460.0, 973465.0] dur=5 void at::native::elementwise_k
+   294 op s7   aten::clone                              sub=768160.0     [973467.0, 973472.0] dur=5 void at::native::elementwise_k
+   295 op s7   aten::clone                              sub=768669.0     [973474.0, 973479.0] dur=5 void at::native::elementwise_k
+   296 op s7   aten::clone                              sub=769384.0     [973481.0, 973486.0] dur=5 void at::native::elementwise_k
+   297 op s7   aten::clone                              sub=770090.0     [973487.0, 973492.0] dur=5 void at::native::elementwise_k
+   298 op s7   aten::clone                              sub=770785.0     [973494.0, 973500.0] dur=6 void at::native::elementwise_k
+   299 op s7   aten::select_backward                    sub=771291.0     [973501.0, 973512.0] dur=11 void at::native::vectorized_el,Memcpy DtoD
+   300 op s7   aten::select_backward                    sub=771645.0     [973513.0, 973524.0] dur=11 void at::native::vectorized_el,Memcpy DtoD
+   301 op s7   aten::add                                sub=771960.0     [973526.0, 973533.0] dur=7 void at::native::vectorized_el
+   302 op s7   aten::select_backward                    sub=772286.0     [973535.0, 973545.0] dur=10 void at::native::vectorized_el,Memcpy DtoD
+   303 op s7   aten::add                                sub=772620.0     [973546.0, 973551.0] dur=5 void at::native::vectorized_el
+   304 op s7   aten::clone                              sub=773579.0     [973552.0, 973557.0] dur=5 void at::native::elementwise_k
+   305 op s7   aten::sum                                sub=774077.0     [973558.0, 973567.0] dur=9 void at::native::reduce_kernel
+   306 op s7   aten::copy_                              sub=775656.0     [973569.0, 973572.0] dur=3 Memcpy DtoD
+   307 op s7   aten::mm                                 sub=777191.0     [973574.0, 973593.0] dur=19 volta_sgemm_32x128_nt
+   308 op s7   aten::mm                                 sub=777994.0     [973594.0, 973614.0] dur=20 volta_sgemm_32x32_sliced1x4_nn
+   309 op s7   aten::copy_                              sub=779892.0     [973616.0, 973621.0] dur=5 Memcpy DtoD
+   310 op s7   aten::native_layer_norm_backward         sub=781316.0     [973623.0, 973643.0] dur=20 void at::native::elementwise_k,void at::native::,void at::native::
+   311 op s7   aten::add                                sub=781687.0     [973644.0, 973648.0] dur=4 void at::native::vectorized_el
+   312 op s7   aten::copy_                              sub=783136.0     [973650.0, 973654.0] dur=4 Memcpy DtoD
+   313 op s7   aten::copy_                              sub=785249.0     [973655.0, 973659.0] dur=4 Memcpy DtoD
+   314 op s7   aten::mm                                 sub=786732.0     [973660.0, 973681.0] dur=21 volta_sgemm_64x32_sliced1x4_nn
+   315 op s7   aten::mm                                 sub=787313.0     [973682.0, 973701.0] dur=19 volta_sgemm_64x32_sliced1x4_nt
+   316 op s7   aten::sum                                sub=787760.0     [973703.0, 973713.0] dur=10 void at::native::reduce_kernel
+   317 op s7   aten::copy_                              sub=789440.0     [973715.0, 973719.0] dur=4 Memcpy DtoD
+   318 event_record s7 ev=27 t=791181.6
+   319 event_wait   s20 ev=27 t=791194.8
+   320 event_record s20 ev=28 t=791248.8
+   321 event_wait   s7 ev=28 t=791260.0
+   322 op s20  aten::div_                               sub=791775.0     [1044133.0, 1044142.0] dur=9 void at::native::vectorized_el
+   323 op s20  aten::cat                                sub=796547.0     [1044142.0, 1044147.0] dur=5 void at::native::
+   324 event_record s20 ev=3 t=798029.6
+   325 event_wait   s16 ev=3 t=798045.8
+   326 op s16  nccl::all_reduce                         sub=798081.0     [1044155.0, 1109712.0] dur=65557 ncclDevKernel_AllReduce_Sum_f3
+   327 event_record s16 ev=29 t=798128.8
+   328 event_record s16 ev=30 t=798154.6
+   329 event_wait   s20 ev=29 t=798217.3
+   330 op s20  aten::copy_                              sub=803322.0     [1109715.0, 1109719.0] dur=4 Memcpy DtoD
+   331 op s20  aten::copy_                              sub=803873.0     [1109719.0, 1109720.0] dur=1 Memcpy DtoD
+   332 op s24  aten::copy_                              sub=808248.0     [808260.0, 808351.0] dur=91 Memcpy HtoD
+   333 event_record s24 ev=31 t=808368.0
+   334 event_wait   s20 ev=31 t=808380.6
+   335 op s20  aten::add_                               sub=809840.0     [1109722.0, 1109725.0] dur=3 void at::native::vectorized_el
+   336 op s20  aten::copy_                              sub=811743.0     [1109732.0, 1109813.0] dur=81 Memcpy DtoH
+   337 op s24  aten::copy_                              sub=815216.0     [815228.0, 815228.0] dur=0 Memcpy HtoD
+   338 event_record s24 ev=32 t=815333.3
+   339 event_wait   s20 ev=32 t=815345.8
+   340 op s20  aten::add_                               sub=816796.0     [1109816.0, 1109817.0] dur=1 void at::native::vectorized_el
+   341 op s20  aten::copy_                              sub=818712.0     [1109820.0, 1109821.0] dur=1 Memcpy DtoH
+   342 op s24  aten::copy_                              sub=822378.0     [822390.0, 822391.0] dur=1 Memcpy HtoD
+   343 event_record s24 ev=33 t=822496.8
+   344 event_wait   s20 ev=33 t=822509.3
+   345 op s20  aten::add_                               sub=823952.0     [1109824.0, 1109825.0] dur=1 void at::native::vectorized_el
+   346 op s20  aten::copy_                              sub=825861.0     [1109829.0, 1109829.0] dur=0 Memcpy DtoH
+   347 op s24  aten::copy_                              sub=829306.0     [829318.0, 829319.0] dur=1 Memcpy HtoD
+   348 event_record s24 ev=34 t=829420.8
+   349 event_wait   s20 ev=34 t=829433.6
+   350 op s20  aten::add_                               sub=830836.0     [1109832.0, 1109833.0] dur=1 void at::native::vectorized_el
+   351 op s20  aten::copy_                              sub=832715.0     [1109839.0, 1109839.0] dur=0 Memcpy DtoH
+   352 op s24  aten::copy_                              sub=836283.0     [836295.0, 836318.0] dur=23 Memcpy HtoD
+   353 event_record s24 ev=35 t=836401.6
+   354 event_wait   s20 ev=35 t=836413.8
+   355 op s20  aten::add_                               sub=837859.0     [1109842.0, 1109843.0] dur=1 void at::native::vectorized_el
+   356 op s20  aten::copy_                              sub=839741.0     [1109848.0, 1109868.0] dur=20 Memcpy DtoH
+   357 op s24  aten::copy_                              sub=843227.0     [843240.0, 843241.0] dur=1 Memcpy HtoD
+   358 event_record s24 ev=36 t=843343.6
+   359 event_wait   s20 ev=36 t=843355.6
+   360 op s20  aten::add_                               sub=844819.0     [1109871.0, 1109872.0] dur=1 void at::native::vectorized_el
+   361 op s20  aten::copy_                              sub=846721.0     [1109873.0, 1109874.0] dur=1 Memcpy DtoH
+   362 op s24  aten::copy_                              sub=851489.0     [851501.0, 851569.0] dur=68 Memcpy HtoD
+   363 event_record s24 ev=37 t=851607.6
+   364 event_wait   s20 ev=37 t=851619.6
+   365 op s20  aten::add_                               sub=853071.0     [1109876.0, 1109878.0] dur=2 void at::native::vectorized_el
+   366 op s20  aten::copy_                              sub=854951.0     [1109882.0, 1109943.0] dur=61 Memcpy DtoH
+   367 op s7   aten::copy_                              sub=856006.0     [1044136.0, 1044144.0] dur=8 Memcpy DtoD
+   368 op s7   aten::gelu_backward                      sub=857195.0     [1044147.0, 1044154.0] dur=7 void at::native::vectorized_el
+   369 op s7   aten::mm                                 sub=858034.0     [1044157.0, 1044227.0] dur=70 volta_sgemm_32x32_sliced1x4_nn
+   370 op s7   aten::mm                                 sub=858593.0     [1044240.0, 1044268.0] dur=28 Memset,volta_sgemm_128x64_nt
+   371 op s7   aten::sum                                sub=859069.0     [1044270.0, 1044280.0] dur=10 void at::native::reduce_kernel
+   372 op s7   aten::copy_                              sub=860724.0     [1044282.0, 1044286.0] dur=4 Memcpy DtoD
+   373 op s7   aten::copy_                              sub=863035.0     [1044287.0, 1044294.0] dur=7 Memcpy DtoD
+   374 op s7   aten::native_layer_norm_backward         sub=864330.0     [1044296.0, 1044309.0] dur=13 void at::native::,void at::native::
+   375 op s7   aten::add                                sub=864687.0     [1044311.0, 1044314.0] dur=3 void at::native::vectorized_el
+   376 op s7   aten::copy_                              sub=866123.0     [1044317.0, 1044321.0] dur=4 Memcpy DtoD
+   377 op s7   aten::copy_                              sub=868195.0     [1044322.0, 1044326.0] dur=4 Memcpy DtoD
+   378 op s7   aten::clone                              sub=869425.0     [1044329.0, 1044335.0] dur=6 void at::native::elementwise_k
+   379 op s7   aten::mm                                 sub=870200.0     [1044336.0, 1044347.0] dur=11 volta_sgemm_32x32_sliced1x4_nn
+   380 op s7   aten::mm                                 sub=870837.0     [1044349.0, 1044359.0] dur=10 volta_sgemm_32x32_sliced1x4_nt
+   381 op s7   aten::sum                                sub=871293.0     [1044361.0, 1044370.0] dur=9 void at::native::reduce_kernel
+   382 op s7   aten::copy_                              sub=872974.0     [1044371.0, 1044375.0] dur=4 Memcpy DtoD
+   383 op s7   aten::copy_                              sub=875378.0     [1044377.0, 1044382.0] dur=5 Memcpy DtoD
+   384 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=877127.0     [1044383.0, 1044440.0] dur=57 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   385 op s7   aten::clone                              sub=877854.0     [1044442.0, 1044447.0] dur=5 void at::native::elementwise_k
+   386 op s7   aten::clone                              sub=878372.0     [1044449.0, 1044454.0] dur=5 void at::native::elementwise_k
+   387 op s7   aten::clone                              sub=878879.0     [1044455.0, 1044460.0] dur=5 void at::native::elementwise_k
+   388 op s7   aten::clone                              sub=879586.0     [1044461.0, 1044466.0] dur=5 void at::native::elementwise_k
+   389 op s7   aten::clone                              sub=880284.0     [1044468.0, 1044473.0] dur=5 void at::native::elementwise_k
+   390 op s7   aten::clone                              sub=881094.0     [1044474.0, 1044479.0] dur=5 void at::native::elementwise_k
+   391 op s7   aten::select_backward                    sub=881585.0     [1044481.0, 1044491.0] dur=10 void at::native::vectorized_el,Memcpy DtoD
+   392 op s7   aten::select_backward                    sub=881942.0     [1044493.0, 1044505.0] dur=12 void at::native::vectorized_el,Memcpy DtoD
+   393 op s7   aten::add                                sub=882260.0     [1044507.0, 1044512.0] dur=5 void at::native::vectorized_el
+   394 op s7   aten::select_backward                    sub=882579.0     [1044514.0, 1044523.0] dur=9 void at::native::vectorized_el,Memcpy DtoD
+   395 op s7   aten::add                                sub=882890.0     [1044525.0, 1044530.0] dur=5 void at::native::vectorized_el
+   396 op s7   aten::clone                              sub=883848.0     [1044532.0, 1044537.0] dur=5 void at::native::elementwise_k
+   397 op s7   aten::sum                                sub=884347.0     [1044538.0, 1044547.0] dur=9 void at::native::reduce_kernel
+   398 op s7   aten::copy_                              sub=885972.0     [1044549.0, 1044553.0] dur=4 Memcpy DtoD
+   399 op s7   aten::mm                                 sub=887472.0     [1044555.0, 1044574.0] dur=19 volta_sgemm_32x128_nt
+   400 op s7   aten::mm                                 sub=888199.0     [1044575.0, 1044595.0] dur=20 volta_sgemm_32x32_sliced1x4_nn
+   401 event_record s7 ev=38 t=889574.8
+   402 event_wait   s20 ev=38 t=889588.6
+   403 event_record s20 ev=39 t=889638.3
+   404 event_wait   s7 ev=39 t=889648.8
+   405 op s20  aten::div_                               sub=890157.0     [1109946.0, 1109954.0] dur=8 void at::native::vectorized_el
+   406 event_record s20 ev=3 t=892561.8
+   407 event_wait   s16 ev=3 t=892602.3
+   408 op s16  nccl::all_reduce                         sub=892640.0     [1109958.0, 1168310.0] dur=58352 ncclDevKernel_AllReduce_Sum_f3
+   409 event_record s16 ev=40 t=892688.0
+   410 event_record s16 ev=41 t=892714.0
+   411 event_wait   s20 ev=40 t=892782.0
+   412 op s7   aten::copy_                              sub=895524.0     [1109950.0, 1109958.0] dur=8 Memcpy DtoD
+   413 op s7   aten::native_layer_norm_backward         sub=896841.0     [1109960.0, 1109993.0] dur=33 void at::native::elementwise_k,void at::native::,void at::native::
+   414 op s7   aten::add                                sub=897207.0     [1109995.0, 1110018.0] dur=23 void at::native::vectorized_el
+   415 op s7   aten::copy_                              sub=898665.0     [1110024.0, 1110038.0] dur=14 Memcpy DtoD
+   416 op s7   aten::copy_                              sub=900795.0     [1110042.0, 1110052.0] dur=10 Memcpy DtoD
+   417 op s7   aten::mm                                 sub=902288.0     [1110054.0, 1110081.0] dur=27 volta_sgemm_64x32_sliced1x4_nn
+   418 op s7   aten::mm                                 sub=902848.0     [1110085.0, 1110104.0] dur=19 volta_sgemm_64x32_sliced1x4_nt
+   419 op s7   aten::sum                                sub=903355.0     [1110105.0, 1110115.0] dur=10 void at::native::reduce_kernel
+   420 op s7   aten::copy_                              sub=905007.0     [1110116.0, 1110119.0] dur=3 Memcpy DtoD
+   421 op s7   aten::copy_                              sub=907296.0     [1110121.0, 1110125.0] dur=4 Memcpy DtoD
+   422 op s7   aten::gelu_backward                      sub=908470.0     [1110128.0, 1110138.0] dur=10 void at::native::vectorized_el
+   423 op s7   aten::mm                                 sub=909315.0     [1110139.0, 1110166.0] dur=27 volta_sgemm_32x32_sliced1x4_nn
+   424 op s7   aten::mm                                 sub=909881.0     [1110170.0, 1110192.0] dur=22 Memset,volta_sgemm_128x64_nt
+   425 op s7   aten::sum                                sub=910344.0     [1110194.0, 1110204.0] dur=10 void at::native::reduce_kernel
+   426 op s7   aten::copy_                              sub=911985.0     [1110206.0, 1110209.0] dur=3 Memcpy DtoD
+   427 event_record s7 ev=42 t=913741.3
+   428 event_wait   s20 ev=42 t=913754.8
+   429 event_record s20 ev=43 t=913805.3
+   430 event_wait   s7 ev=43 t=913816.6
+   431 op s20  aten::div_                               sub=914311.0     [1168311.0, 1168319.0] dur=8 void at::native::vectorized_el
+   432 event_record s20 ev=3 t=916776.6
+   433 event_wait   s16 ev=3 t=916792.8
+   434 op s16  nccl::all_reduce                         sub=916822.0     [1168322.0, 1202534.0] dur=34212 ncclDevKernel_AllReduce_Sum_f3
+   435 event_record s16 ev=44 t=916868.0
+   436 event_record s16 ev=45 t=916893.3
+   437 event_wait   s20 ev=44 t=916951.0
+   438 op s7   aten::copy_                              sub=920138.0     [1168315.0, 1168323.0] dur=8 Memcpy DtoD
+   439 op s7   aten::native_layer_norm_backward         sub=921447.0     [1168324.0, 1168343.0] dur=19 void at::native::,void at::native::
+   440 op s7   aten::add                                sub=921777.0     [1168345.0, 1168392.0] dur=47 void at::native::vectorized_el
+   441 op s7   aten::copy_                              sub=923206.0     [1168394.0, 1168398.0] dur=4 Memcpy DtoD
+   442 op s7   aten::copy_                              sub=925323.0     [1168399.0, 1168403.0] dur=4 Memcpy DtoD
+   443 op s7   aten::clone                              sub=926523.0     [1168405.0, 1168410.0] dur=5 void at::native::elementwise_k
+   444 op s7   aten::mm                                 sub=927280.0     [1168412.0, 1168423.0] dur=11 volta_sgemm_32x32_sliced1x4_nn
+   445 op s7   aten::mm                                 sub=927839.0     [1168425.0, 1168436.0] dur=11 volta_sgemm_32x32_sliced1x4_nt
+   446 op s7   aten::sum                                sub=928293.0     [1168437.0, 1168448.0] dur=11 void at::native::reduce_kernel
+   447 op s7   aten::copy_                              sub=929919.0     [1168449.0, 1168453.0] dur=4 Memcpy DtoD
+   448 op s7   aten::copy_                              sub=932171.0     [1168455.0, 1168459.0] dur=4 Memcpy DtoD
+   449 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=933863.0     [1168461.0, 1168519.0] dur=58 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   450 op s7   aten::clone                              sub=934588.0     [1168521.0, 1168525.0] dur=4 void at::native::elementwise_k
+   451 op s7   aten::clone                              sub=935095.0     [1168527.0, 1168532.0] dur=5 void at::native::elementwise_k
+   452 op s7   aten::clone                              sub=935593.0     [1168533.0, 1168537.0] dur=4 void at::native::elementwise_k
+   453 op s7   aten::clone                              sub=936304.0     [1168539.0, 1168545.0] dur=6 void at::native::elementwise_k
+   454 op s7   aten::clone                              sub=937923.0     [1168547.0, 1168552.0] dur=5 void at::native::elementwise_k
+   455 op s7   aten::clone                              sub=938624.0     [1168553.0, 1168558.0] dur=5 void at::native::elementwise_k
+   456 op s7   aten::select_backward                    sub=939126.0     [1168560.0, 1168570.0] dur=10 void at::native::vectorized_el,Memcpy DtoD
+   457 op s7   aten::select_backward                    sub=939488.0     [1168571.0, 1168582.0] dur=11 void at::native::vectorized_el,Memcpy DtoD
+   458 op s7   aten::add                                sub=939809.0     [1168584.0, 1168591.0] dur=7 void at::native::vectorized_el
+   459 op s7   aten::select_backward                    sub=940132.0     [1168592.0, 1168604.0] dur=12 void at::native::vectorized_el,Memcpy DtoD
+   460 op s7   aten::add                                sub=940453.0     [1168605.0, 1168609.0] dur=4 void at::native::vectorized_el
+   461 op s7   aten::clone                              sub=941411.0     [1168611.0, 1168632.0] dur=21 void at::native::elementwise_k
+   462 op s7   aten::sum                                sub=941907.0     [1168636.0, 1168656.0] dur=20 void at::native::reduce_kernel
+   463 op s7   aten::copy_                              sub=943511.0     [1168659.0, 1168665.0] dur=6 Memcpy DtoD
+   464 op s7   aten::mm                                 sub=945030.0     [1168666.0, 1168686.0] dur=20 volta_sgemm_32x128_nt
+   465 op s7   aten::mm                                 sub=945761.0     [1168688.0, 1168708.0] dur=20 volta_sgemm_32x32_sliced1x4_nn
+   466 op s7   aten::copy_                              sub=947658.0     [1168709.0, 1168716.0] dur=7 Memcpy DtoD
+   467 op s7   aten::native_layer_norm_backward         sub=948997.0     [1168718.0, 1168738.0] dur=20 void at::native::elementwise_k,void at::native::,void at::native::
+   468 op s7   aten::add                                sub=949363.0     [1168740.0, 1168744.0] dur=4 void at::native::vectorized_el
+   469 op s7   aten::copy_                              sub=950833.0     [1168745.0, 1168748.0] dur=3 Memcpy DtoD
+   470 op s7   aten::copy_                              sub=952955.0     [1168751.0, 1168755.0] dur=4 Memcpy DtoD
+   471 op s7   aten::mm                                 sub=954452.0     [1168757.0, 1168777.0] dur=20 volta_sgemm_64x32_sliced1x4_nn
+   472 op s7   aten::mm                                 sub=955023.0     [1168779.0, 1168798.0] dur=19 volta_sgemm_64x32_sliced1x4_nt
+   473 op s7   aten::sum                                sub=955481.0     [1168800.0, 1168811.0] dur=11 void at::native::reduce_kernel
+   474 op s7   aten::copy_                              sub=957196.0     [1168813.0, 1168816.0] dur=3 Memcpy DtoD
+   475 event_record s7 ev=46 t=959061.0
+   476 event_wait   s20 ev=46 t=959075.0
+   477 event_record s20 ev=47 t=959127.8
+   478 event_wait   s7 ev=47 t=959139.6
+   479 op s20  aten::div_                               sub=959694.0     [1202536.0, 1202545.0] dur=9 void at::native::vectorized_el
+   480 op s20  aten::cat                                sub=964383.0     [1202546.0, 1202556.0] dur=10 void at::native::
+   481 event_record s20 ev=3 t=965970.0
+   482 event_wait   s16 ev=3 t=965987.3
+   483 op s16  nccl::all_reduce                         sub=966020.0     [1202558.0, 1268077.0] dur=65519 ncclDevKernel_AllReduce_Sum_f3
+   484 event_record s16 ev=48 t=966070.8
+   485 event_record s16 ev=49 t=966098.3
+   486 event_wait   s20 ev=48 t=966161.6
+   487 op s7   aten::copy_                              sub=972308.0     [1202540.0, 1202548.0] dur=8 Memcpy DtoD
+   488 op s7   aten::gelu_backward                      sub=973669.0     [1202551.0, 1202559.0] dur=8 void at::native::vectorized_el
+   489 op s7   aten::mm                                 sub=974581.0     [1202560.0, 1202617.0] dur=57 volta_sgemm_32x32_sliced1x4_nn
+   490 op s7   aten::mm                                 sub=975144.0     [1202622.0, 1202643.0] dur=21 Memset,volta_sgemm_128x64_nt
+   491 op s7   aten::sum                                sub=975626.0     [1202645.0, 1202656.0] dur=11 void at::native::reduce_kernel
+   492 op s7   aten::copy_                              sub=977384.0     [1202658.0, 1202662.0] dur=4 Memcpy DtoD
+   493 op s7   aten::copy_                              sub=979667.0     [1202664.0, 1202671.0] dur=7 Memcpy DtoD
+   494 op s7   aten::native_layer_norm_backward         sub=981080.0     [1202673.0, 1202685.0] dur=12 void at::native::,void at::native::
+   495 op s7   aten::add                                sub=981422.0     [1202687.0, 1202691.0] dur=4 void at::native::vectorized_el
+   496 op s7   aten::copy_                              sub=982871.0     [1202693.0, 1202697.0] dur=4 Memcpy DtoD
+   497 op s7   aten::copy_                              sub=985079.0     [1202698.0, 1202702.0] dur=4 Memcpy DtoD
+   498 op s7   aten::clone                              sub=986284.0     [1202703.0, 1202708.0] dur=5 void at::native::elementwise_k
+   499 op s7   aten::mm                                 sub=987063.0     [1202710.0, 1202721.0] dur=11 volta_sgemm_32x32_sliced1x4_nn
+   500 op s7   aten::mm                                 sub=987624.0     [1202723.0, 1202735.0] dur=12 volta_sgemm_32x32_sliced1x4_nt
+   501 op s7   aten::sum                                sub=988077.0     [1202736.0, 1202744.0] dur=8 void at::native::reduce_kernel
+   502 op s7   aten::copy_                              sub=989820.0     [1202746.0, 1202750.0] dur=4 Memcpy DtoD
+   503 op s7   aten::copy_                              sub=992093.0     [1202752.0, 1202756.0] dur=4 Memcpy DtoD
+   504 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=993886.0     [1202758.0, 1202839.0] dur=81 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   505 op s7   aten::clone                              sub=994624.0     [1202842.0, 1202847.0] dur=5 void at::native::elementwise_k
+   506 op s7   aten::clone                              sub=995144.0     [1202849.0, 1202854.0] dur=5 void at::native::elementwise_k
+   507 op s7   aten::clone                              sub=995651.0     [1202855.0, 1202860.0] dur=5 void at::native::elementwise_k
+   508 op s7   aten::clone                              sub=996361.0     [1202862.0, 1202868.0] dur=6 void at::native::elementwise_k
+   509 op s7   aten::clone                              sub=997162.0     [1202870.0, 1202875.0] dur=5 void at::native::elementwise_k
+   510 op s7   aten::clone                              sub=997883.0     [1202877.0, 1202883.0] dur=6 void at::native::elementwise_k
+   511 op s7   aten::select_backward                    sub=998379.0     [1202885.0, 1202894.0] dur=9 void at::native::vectorized_el,Memcpy DtoD
+   512 op s7   aten::select_backward                    sub=998742.0     [1202896.0, 1202905.0] dur=9 void at::native::vectorized_el,Memcpy DtoD
+   513 op s7   aten::add                                sub=999059.0     [1202906.0, 1202911.0] dur=5 void at::native::vectorized_el
+   514 op s7   aten::select_backward                    sub=999387.0     [1202913.0, 1202923.0] dur=10 void at::native::vectorized_el,Memcpy DtoD
+   515 op s7   aten::add                                sub=999702.0     [1202925.0, 1202929.0] dur=4 void at::native::vectorized_el
+   516 op s7   aten::clone                              sub=1000704.0    [1202931.0, 1202936.0] dur=5 void at::native::elementwise_k
+   517 op s7   aten::sum                                sub=1001265.0    [1202938.0, 1202947.0] dur=9 void at::native::reduce_kernel
+   518 op s7   aten::copy_                              sub=1002866.0    [1202948.0, 1202952.0] dur=4 Memcpy DtoD
+   519 op s7   aten::mm                                 sub=1004345.0    [1202953.0, 1202972.0] dur=19 volta_sgemm_32x128_nt
+   520 op s7   aten::mm                                 sub=1005229.0    [1202974.0, 1202994.0] dur=20 volta_sgemm_32x32_sliced1x4_nn
+   521 event_record s7 ev=50 t=1006628.0
+   522 event_wait   s20 ev=50 t=1006642.3
+   523 event_record s20 ev=51 t=1006694.8
+   524 event_wait   s7 ev=51 t=1006706.0
+   525 op s20  aten::div_                               sub=1007203.0    [1268080.0, 1268088.0] dur=8 void at::native::vectorized_el
+   526 event_record s20 ev=3 t=1009869.6
+   527 event_wait   s16 ev=3 t=1009885.8
+   528 op s16  nccl::all_reduce                         sub=1009917.0    [1268092.0, 1326666.0] dur=58574 ncclDevKernel_AllReduce_Sum_f3
+   529 event_record s16 ev=52 t=1009964.0
+   530 event_record s16 ev=53 t=1009989.6
+   531 event_wait   s20 ev=52 t=1010049.3
+   532 op s7   aten::copy_                              sub=1012970.0    [1268084.0, 1268092.0] dur=8 Memcpy DtoD
+   533 op s7   aten::native_layer_norm_backward         sub=1014312.0    [1268094.0, 1268132.0] dur=38 void at::native::elementwise_k,void at::native::,void at::native::
+   534 op s7   aten::add                                sub=1014683.0    [1268135.0, 1268154.0] dur=19 void at::native::vectorized_el
+   535 op s7   aten::copy_                              sub=1016154.0    [1268155.0, 1268159.0] dur=4 Memcpy DtoD
+   536 op s7   aten::copy_                              sub=1018356.0    [1268160.0, 1268163.0] dur=3 Memcpy DtoD
+   537 op s7   aten::mm                                 sub=1019854.0    [1268165.0, 1268185.0] dur=20 volta_sgemm_64x32_sliced1x4_nn
+   538 op s7   aten::mm                                 sub=1020428.0    [1268186.0, 1268204.0] dur=18 volta_sgemm_64x32_sliced1x4_nt
+   539 op s7   aten::sum                                sub=1020987.0    [1268207.0, 1268217.0] dur=10 void at::native::reduce_kernel
+   540 op s7   aten::copy_                              sub=1022665.0    [1268218.0, 1268221.0] dur=3 Memcpy DtoD
+   541 op s7   aten::copy_                              sub=1025087.0    [1268223.0, 1268227.0] dur=4 Memcpy DtoD
+   542 op s7   aten::gelu_backward                      sub=1026276.0    [1268229.0, 1268237.0] dur=8 void at::native::vectorized_el
+   543 op s7   aten::mm                                 sub=1027106.0    [1268239.0, 1268264.0] dur=25 volta_sgemm_32x32_sliced1x4_nn
+   544 op s7   aten::mm                                 sub=1027669.0    [1268267.0, 1268294.0] dur=27 Memset,volta_sgemm_128x64_nt
+   545 op s7   aten::sum                                sub=1028139.0    [1268298.0, 1268317.0] dur=19 void at::native::reduce_kernel
+   546 op s7   aten::copy_                              sub=1029895.0    [1268319.0, 1268324.0] dur=5 Memcpy DtoD
+   547 event_record s7 ev=54 t=1031685.6
+   548 event_wait   s20 ev=54 t=1031698.6
+   549 event_record s20 ev=55 t=1031748.0
+   550 event_wait   s7 ev=55 t=1031759.3
+   551 op s20  aten::div_                               sub=1032254.0    [1326668.0, 1326676.0] dur=8 void at::native::vectorized_el
+   552 event_record s20 ev=3 t=1034789.8
+   553 event_wait   s16 ev=3 t=1034805.8
+   554 op s16  nccl::all_reduce                         sub=1034834.0    [1326680.0, 1359550.0] dur=32870 ncclDevKernel_AllReduce_Sum_f3
+   555 event_record s16 ev=56 t=1034879.8
+   556 event_record s16 ev=57 t=1034905.6
+   557 event_wait   s20 ev=56 t=1034965.0
+   558 op s7   aten::copy_                              sub=1037809.0    [1326672.0, 1326679.0] dur=7 Memcpy DtoD
+   559 op s7   aten::native_layer_norm_backward         sub=1039103.0    [1326681.0, 1326690.0] dur=9 void at::native::,void at::native::
+   560 op s7   aten::add                                sub=1039441.0    [1326691.0, 1326719.0] dur=28 void at::native::vectorized_el
+   561 op s7   aten::copy_                              sub=1040979.0    [1326723.0, 1326730.0] dur=7 Memcpy DtoD
+   562 op s7   aten::copy_                              sub=1043523.0    [1326730.0, 1326732.0] dur=2 Memcpy DtoD
+   563 op s7   aten::clone                              sub=1044788.0    [1326734.0, 1326747.0] dur=13 void at::native::elementwise_k
+   564 op s7   aten::mm                                 sub=1045588.0    [1326748.0, 1326759.0] dur=11 volta_sgemm_32x32_sliced1x4_nn
+   565 op s7   aten::mm                                 sub=1046153.0    [1326760.0, 1326771.0] dur=11 volta_sgemm_32x32_sliced1x4_nt
+   566 op s7   aten::sum                                sub=1046606.0    [1326773.0, 1326784.0] dur=11 void at::native::reduce_kernel
+   567 op s7   aten::copy_                              sub=1048248.0    [1326784.0, 1326789.0] dur=5 Memcpy DtoD
+   568 op s7   aten::copy_                              sub=1050602.0    [1326790.0, 1326805.0] dur=15 Memcpy DtoD
+   569 op s7   aten::_scaled_dot_product_efficient_attention_backward sub=1052292.0    [1326806.0, 1326859.0] dur=53 void at::native::elementwise_k,void at::native::vectorized_el,void at::native::reduce_kernel,void at::native::elementwise_k,fmha_cutlassB_f32_aligned_64x6
+   570 op s7   aten::clone                              sub=1053088.0    [1326860.0, 1326864.0] dur=4 void at::native::elementwise_k
+   571 op s7   aten::clone                              sub=1053600.0    [1326866.0, 1326870.0] dur=4 void at::native::elementwise_k
+   572 op s7   aten::clone                              sub=1054111.0    [1326871.0, 1326876.0] dur=5 void at::native::elementwise_k
+   573 op s7   aten::clone                              sub=1054812.0    [1326876.0, 1326880.0] dur=4 void at::native::elementwise_k
+   574 op s7   aten::clone                              sub=1055512.0    [1326882.0, 1326886.0] dur=4 void at::native::elementwise_k
+   575 op s7   aten::clone                              sub=1056211.0    [1326887.0, 1326891.0] dur=4 void at::native::elementwise_k
+   576 op s7   aten::select_backward                    sub=1056756.0    [1326892.0, 1326899.0] dur=7 void at::native::vectorized_el,Memcpy DtoD
+   577 op s7   aten::select_backward                    sub=1057137.0    [1326901.0, 1326908.0] dur=7 void at::native::vectorized_el,Memcpy DtoD
+   578 op s7   aten::add                                sub=1057455.0    [1326909.0, 1326913.0] dur=4 void at::native::vectorized_el
+   579 op s7   aten::select_backward                    sub=1057777.0    [1326914.0, 1326921.0] dur=7 void at::native::vectorized_el,Memcpy DtoD
+   580 op s7   aten::add                                sub=1058092.0    [1326923.0, 1326927.0] dur=4 void at::native::vectorized_el
+   581 op s7   aten::clone                              sub=1059048.0    [1326928.0, 1326932.0] dur=4 void at::native::elementwise_k
+   582 op s7   aten::sum                                sub=1059554.0    [1326933.0, 1326942.0] dur=9 void at::native::reduce_kernel
+   583 op s7   aten::copy_                              sub=1061188.0    [1326943.0, 1326946.0] dur=3 Memcpy DtoD
+   584 op s7   aten::mm                                 sub=1062670.0    [1326947.0, 1326965.0] dur=18 volta_sgemm_32x128_nt
+   585 op s7   aten::mm                                 sub=1063387.0    [1326966.0, 1326986.0] dur=20 volta_sgemm_32x32_sliced1x4_nn
+   586 op s7   aten::copy_                              sub=1065316.0    [1326988.0, 1326993.0] dur=5 Memcpy DtoD
+   587 op s7   aten::native_layer_norm_backward         sub=1066624.0    [1326993.0, 1327010.0] dur=17 void at::native::elementwise_k,void at::native::,void at::native::
+   588 op s7   aten::add                                sub=1066989.0    [1327011.0, 1327015.0] dur=4 void at::native::vectorized_el
+   589 op s7   aten::copy_                              sub=1068455.0    [1327016.0, 1327019.0] dur=3 Memcpy DtoD
+   590 op s7   aten::copy_                              sub=1070576.0    [1327020.0, 1327023.0] dur=3 Memcpy DtoD
+   591 op s7   aten::sum                                sub=1071552.0    [1327024.0, 1327030.0] dur=6 void at::native::reduce_kernel
+   592 op s7   aten::slice_backward                     sub=1072082.0    [1327030.0, 1327037.0] dur=7 void at::native::vectorized_el,Memcpy DtoD
+   593 op s7   aten::copy_                              sub=1073682.0    [1327038.0, 1327040.0] dur=2 Memcpy DtoD
+   594 op s7   aten::embedding_dense_backward           sub=1074745.0    [1327041.0, 1359634.0] dur=32593 void at::native::vectorized_el,void at::native::
+   595 op s7   aten::add                                sub=1359989.0    [1360003.0, 1360027.0] dur=24 void at::native::vectorized_el
+   596 event_record s7 ev=58 t=1360965.6
+   597 event_wait   s20 ev=58 t=1360979.3
+   598 event_record s20 ev=59 t=1361029.6
+   599 event_wait   s7 ev=59 t=1361046.0
+   600 op s20  aten::div_                               sub=1361578.0    [1361595.0, 1361602.0] dur=7 void at::native::vectorized_el
+   601 op s20  aten::cat                                sub=1365068.0    [1365084.0, 1365088.0] dur=4 void at::native::
+   602 event_record s20 ev=3 t=1366547.8
+   603 event_wait   s16 ev=3 t=1366565.0
+   604 op s16  nccl::all_reduce                         sub=1366600.0    [1366614.0, 1425435.0] dur=58821 ncclDevKernel_AllReduce_Sum_f3
+   605 event_record s16 ev=60 t=1366646.6
+   606 event_record s16 ev=61 t=1366674.0
+   607 event_wait   s20 ev=60 t=1366742.0
+   608 event_record s7 ev=62 t=1371880.3
+   609 event_wait   s20 ev=62 t=1371898.3
+   610 event_record s20 ev=63 t=1371964.3
+   611 event_wait   s7 ev=63 t=1371978.3
+   612 op s20  aten::div_                               sub=1372891.0    [1425436.0, 1425451.0] dur=15 void at::native::vectorized_el
+   613 event_record s20 ev=3 t=1377158.8
+   614 event_wait   s16 ev=3 t=1377180.0
+   615 op s16  nccl::all_reduce                         sub=1377223.0    [1425452.0, 1536421.0] dur=110969 ncclDevKernel_AllReduce_Sum_f3
+   616 event_record s16 ev=64 t=1377284.0
+   617 event_record s16 ev=65 t=1377317.3
+   618 event_wait   s20 ev=64 t=1377405.3
+   619 sync_device  s- ev=- t=1380611.8

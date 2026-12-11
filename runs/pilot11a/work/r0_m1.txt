@@ -1,0 +1,257 @@
+   560 op s7   aten::embedding                          sub=1142037.0    [1142070.0, 1142075.0] dur=5 void at::native::
+   665 event_record s7 ev=54 t=1421374.4
+   666 event_wait   s24 ev=54 t=1421388.2
+   676 op s7   aten::copy_                              sub=1430716.0    [1430744.0, 1430745.0] dur=1 Memcpy DtoD
+   678 op s7   aten::copy_                              sub=1434745.0    [1434770.0, 1434771.0] dur=1 Memcpy DtoD
+   679 op s7   aten::copy_                              sub=1437626.0    [1437651.0, 1437652.0] dur=1 Memcpy DtoD
+   683 op s7   aten::copy_                              sub=1443250.0    [1443275.0, 1443276.0] dur=1 Memcpy DtoD
+   684 op s7   aten::copy_                              sub=1446366.0    [1446392.0, 1446394.0] dur=2 Memcpy DtoD
+   689 op s7   aten::copy_                              sub=1452871.0    [1452896.0, 1452897.0] dur=1 Memcpy DtoD
+   690 op s7   aten::copy_                              sub=1456039.0    [1456064.0, 1456066.0] dur=2 Memcpy DtoD
+   693 op s7   aten::copy_                              sub=1460296.0    [1460321.0, 1460322.0] dur=1 Memcpy DtoD
+   694 op s7   aten::copy_                              sub=1463185.0    [1463210.0, 1463211.0] dur=1 Memcpy DtoD
+   699 op s7   aten::copy_                              sub=1469548.0    [1469573.0, 1469574.0] dur=1 Memcpy DtoD
+   700 op s7   aten::copy_                              sub=1472434.0    [1472454.0, 1472455.0] dur=1 Memcpy DtoD
+   715 op s7   aten::copy_                              sub=1483327.0    [1483347.0, 1483348.0] dur=1 Memcpy DtoD
+   718 event_record s7 ev=55 t=1487879.0
+   719 event_wait   s20 ev=55 t=1487893.2
+   720 event_record s20 ev=56 t=1487944.4
+   721 event_wait   s7 ev=56 t=1487955.2
+   722 op s20  aten::div_                               sub=1488498.0    [1488514.0, 1488523.0] dur=9 void at::native::vectorized_el
+   723 op s20  aten::cat                                sub=1491561.0    [1491588.0, 1491594.0] dur=6 void at::native::
+   724 event_record s20 ev=3 t=1494500.2
+   725 event_wait   s16 ev=3 t=1494532.0
+   726 op s16  nccl::all_reduce                         sub=1494597.0    [1494623.0, 1495421.0] dur=798 ncclDevKernel_AllReduce_Sum_f3
+   727 event_record s16 ev=57 t=1494685.4
+   728 event_record s16 ev=58 t=1494737.4
+   729 event_wait   s20 ev=57 t=1494866.7
+   730 op s20  aten::copy_                              sub=1501270.0    [1501305.0, 1501306.0] dur=1 Memcpy DtoD
+   731 op s24  aten::copy_                              sub=1505434.0    [1505464.0, 1505465.0] dur=1 Memcpy HtoD
+   732 event_record s24 ev=59 t=1505670.4
+   733 event_wait   s20 ev=59 t=1505696.4
+   734 op s20  aten::add_                               sub=1508585.0    [1508611.0, 1508612.0] dur=1 void at::native::vectorized_el
+   735 op s20  aten::copy_                              sub=1512433.0    [1512455.0, 1512458.0] dur=3 Memcpy DtoH
+   736 op s7   aten::copy_                              sub=1514581.0    [1514617.0, 1514621.0] dur=4 Memcpy DtoD
+   739 op s7   aten::copy_                              sub=1520736.0    [1520771.0, 1520772.0] dur=1 Memcpy DtoD
+   740 op s7   aten::copy_                              sub=1524855.0    [1524890.0, 1524891.0] dur=1 Memcpy DtoD
+   744 op s7   aten::copy_                              sub=1533070.0    [1533105.0, 1533106.0] dur=1 Memcpy DtoD
+   745 op s7   aten::copy_                              sub=1537633.0    [1537668.0, 1537670.0] dur=2 Memcpy DtoD
+   750 op s7   aten::copy_                              sub=1547006.0    [1547042.0, 1547043.0] dur=1 Memcpy DtoD
+   751 event_record s7 ev=60 t=1550507.7
+   752 event_wait   s20 ev=60 t=1550534.7
+   753 event_record s20 ev=61 t=1550636.0
+   754 event_wait   s7 ev=61 t=1550659.0
+   755 op s20  aten::div_                               sub=1551668.0    [1551694.0, 1551699.0] dur=5 void at::native::vectorized_el
+   756 event_record s20 ev=3 t=1556595.7
+   757 event_wait   s16 ev=3 t=1556628.4
+   758 op s16  nccl::all_reduce                         sub=1556687.0    [1556712.0, 1604804.0] dur=48092 ncclDevKernel_AllReduce_Sum_f3
+   759 event_record s16 ev=62 t=1556774.7
+   760 event_record s16 ev=63 t=1556827.0
+   761 event_wait   s20 ev=62 t=1556944.0
+   762 op s7   aten::copy_                              sub=1562714.0    [1562750.0, 1562755.0] dur=5 Memcpy DtoD
+   765 op s7   aten::copy_                              sub=1568915.0    [1568950.0, 1568954.0] dur=4 Memcpy DtoD
+   766 op s7   aten::copy_                              sub=1573152.0    [1573188.0, 1573192.0] dur=4 Memcpy DtoD
+   771 op s7   aten::copy_                              sub=1582561.0    [1582597.0, 1582601.0] dur=4 Memcpy DtoD
+   772 op s7   aten::copy_                              sub=1587320.0    [1587358.0, 1587362.0] dur=4 Memcpy DtoD
+   787 op s7   aten::copy_                              sub=1608667.0    [1608702.0, 1608703.0] dur=1 Memcpy DtoD
+   790 op s7   aten::copy_                              sub=1616960.0    [1616982.0, 1616986.0] dur=4 Memcpy DtoD
+   793 op s7   aten::copy_                              sub=1620575.0    [1620597.0, 1620598.0] dur=1 Memcpy DtoD
+   794 op s7   aten::copy_                              sub=1622941.0    [1622963.0, 1622964.0] dur=1 Memcpy DtoD
+   798 op s7   aten::copy_                              sub=1627618.0    [1627639.0, 1627640.0] dur=1 Memcpy DtoD
+   799 event_record s7 ev=64 t=1629584.0
+   800 event_wait   s20 ev=64 t=1629599.2
+   801 event_record s20 ev=65 t=1629655.4
+   802 event_wait   s7 ev=65 t=1629667.4
+   803 op s20  aten::div_                               sub=1630233.0    [1630249.0, 1630255.0] dur=6 void at::native::vectorized_el
+   804 op s20  aten::cat                                sub=1634907.0    [1634924.0, 1634930.0] dur=6 void at::native::
+   805 event_record s20 ev=3 t=1636412.7
+   806 event_wait   s16 ev=3 t=1636431.4
+   807 op s16  nccl::all_reduce                         sub=1636464.0    [1636479.0, 1690849.0] dur=54370 ncclDevKernel_AllReduce_Sum_f3
+   808 event_record s16 ev=66 t=1636514.2
+   809 event_record s16 ev=67 t=1636544.7
+   810 event_wait   s20 ev=66 t=1636614.0
+   811 op s7   aten::copy_                              sub=1642758.0    [1642780.0, 1642787.0] dur=7 Memcpy DtoD
+   816 op s7   aten::copy_                              sub=1647870.0    [1647891.0, 1647894.0] dur=3 Memcpy DtoD
+   817 op s7   aten::copy_                              sub=1650343.0    [1650363.0, 1650367.0] dur=4 Memcpy DtoD
+   820 op s7   aten::copy_                              sub=1653638.0    [1653658.0, 1653661.0] dur=3 Memcpy DtoD
+   821 op s7   aten::copy_                              sub=1655873.0    [1655893.0, 1655896.0] dur=3 Memcpy DtoD
+   826 op s7   aten::copy_                              sub=1660938.0    [1660958.0, 1660961.0] dur=3 Memcpy DtoD
+   827 op s7   aten::copy_                              sub=1663380.0    [1663400.0, 1663404.0] dur=4 Memcpy DtoD
+   842 op s7   aten::copy_                              sub=1674454.0    [1674474.0, 1674477.0] dur=3 Memcpy DtoD
+   845 event_record s7 ev=68 t=1678240.2
+   846 event_wait   s20 ev=68 t=1678254.0
+   847 event_record s20 ev=69 t=1678307.0
+   848 event_wait   s7 ev=69 t=1678318.2
+   849 op s20  aten::div_                               sub=1678835.0    [1690851.0, 1690860.0] dur=9 void at::native::vectorized_el
+   850 event_record s20 ev=3 t=1681280.0
+   851 event_wait   s16 ev=3 t=1681297.4
+   852 op s16  nccl::all_reduce                         sub=1681327.0    [1690863.0, 1772475.0] dur=81612 ncclDevKernel_AllReduce_Sum_f3
+   853 event_record s16 ev=70 t=1681375.0
+   854 event_record s16 ev=71 t=1681401.0
+   855 event_wait   s20 ev=70 t=1681464.0
+   856 op s7   aten::copy_                              sub=1684325.0    [1690855.0, 1690863.0] dur=8 Memcpy DtoD
+   859 op s7   aten::copy_                              sub=1687639.0    [1690968.0, 1690971.0] dur=3 Memcpy DtoD
+   860 op s7   aten::copy_                              sub=1689857.0    [1690972.0, 1690976.0] dur=4 Memcpy DtoD
+   864 op s7   aten::copy_                              sub=1694210.0    [1694229.0, 1694232.0] dur=3 Memcpy DtoD
+   865 op s7   aten::copy_                              sub=1696581.0    [1696601.0, 1696606.0] dur=5 Memcpy DtoD
+   870 op s7   aten::copy_                              sub=1701374.0    [1701393.0, 1701396.0] dur=3 Memcpy DtoD
+   871 event_record s7 ev=72 t=1703177.0
+   872 event_wait   s20 ev=72 t=1703191.0
+   873 event_record s20 ev=73 t=1703243.7
+   874 event_wait   s7 ev=73 t=1703254.4
+   875 op s20  aten::div_                               sub=1703749.0    [1772476.0, 1772484.0] dur=8 void at::native::vectorized_el
+   876 event_record s20 ev=3 t=1706157.4
+   877 event_wait   s16 ev=3 t=1706174.0
+   878 op s16  nccl::all_reduce                         sub=1706203.0    [1772488.0, 1796594.0] dur=24106 ncclDevKernel_AllReduce_Sum_f3
+   879 event_record s16 ev=74 t=1706248.4
+   880 event_record s16 ev=75 t=1706274.7
+   881 event_wait   s20 ev=74 t=1706335.2
+   882 op s7   aten::copy_                              sub=1709126.0    [1772480.0, 1772487.0] dur=7 Memcpy DtoD
+   885 op s7   aten::copy_                              sub=1712234.0    [1772586.0, 1772592.0] dur=6 Memcpy DtoD
+   886 op s7   aten::copy_                              sub=1714356.0    [1772594.0, 1772600.0] dur=6 Memcpy DtoD
+   891 op s7   aten::copy_                              sub=1719006.0    [1772650.0, 1772656.0] dur=6 Memcpy DtoD
+   892 op s7   aten::copy_                              sub=1721316.0    [1772657.0, 1772667.0] dur=10 Memcpy DtoD
+   907 op s7   aten::copy_                              sub=1731708.0    [1772866.0, 1772872.0] dur=6 Memcpy DtoD
+   910 op s7   aten::copy_                              sub=1735841.0    [1772914.0, 1772920.0] dur=6 Memcpy DtoD
+   913 op s7   aten::copy_                              sub=1739038.0    [1772948.0, 1772952.0] dur=4 Memcpy DtoD
+   914 op s7   aten::copy_                              sub=1741438.0    [1772954.0, 1772959.0] dur=5 Memcpy DtoD
+   918 op s7   aten::copy_                              sub=1745613.0    [1773014.0, 1773018.0] dur=4 Memcpy DtoD
+   919 event_record s7 ev=76 t=1747389.0
+   920 event_wait   s20 ev=76 t=1747402.7
+   921 event_record s20 ev=77 t=1747453.0
+   922 event_wait   s7 ev=77 t=1747464.0
+   923 op s20  aten::div_                               sub=1747973.0    [1796596.0, 1796604.0] dur=8 void at::native::vectorized_el
+   924 op s20  aten::cat                                sub=1752399.0    [1796605.0, 1796611.0] dur=6 void at::native::
+   925 event_record s20 ev=3 t=1753839.2
+   926 event_wait   s16 ev=3 t=1753855.7
+   927 op s16  nccl::all_reduce                         sub=1753884.0    [1796620.0, 1859248.0] dur=62628 ncclDevKernel_AllReduce_Sum_f3
+   928 event_record s16 ev=78 t=1753929.4
+   929 event_record s16 ev=79 t=1753955.7
+   930 event_wait   s20 ev=78 t=1754016.0
+   931 op s7   aten::copy_                              sub=1759800.0    [1796600.0, 1796607.0] dur=7 Memcpy DtoD
+   936 op s7   aten::copy_                              sub=1764646.0    [1796754.0, 1796759.0] dur=5 Memcpy DtoD
+   937 op s7   aten::copy_                              sub=1766938.0    [1796761.0, 1796771.0] dur=10 Memcpy DtoD
+   940 op s7   aten::copy_                              sub=1770024.0    [1796797.0, 1796802.0] dur=5 Memcpy DtoD
+   941 op s7   aten::copy_                              sub=1772120.0    [1796804.0, 1796809.0] dur=5 Memcpy DtoD
+   946 op s7   aten::copy_                              sub=1776775.0    [1796855.0, 1796860.0] dur=5 Memcpy DtoD
+   947 op s7   aten::copy_                              sub=1779100.0    [1796862.0, 1796868.0] dur=6 Memcpy DtoD
+   962 op s7   aten::copy_                              sub=1789563.0    [1797019.0, 1797021.0] dur=2 Memcpy DtoD
+   965 event_record s7 ev=80 t=1793244.0
+   966 event_wait   s20 ev=80 t=1793257.0
+   967 event_record s20 ev=81 t=1793307.4
+   968 event_wait   s7 ev=81 t=1793318.2
+   969 op s20  aten::div_                               sub=1793827.0    [1859253.0, 1859262.0] dur=9 void at::native::vectorized_el
+   970 event_record s20 ev=3 t=1796262.2
+   971 event_wait   s16 ev=3 t=1796279.2
+   972 op s16  nccl::all_reduce                         sub=1796308.0    [1859264.0, 1954262.0] dur=94998 ncclDevKernel_AllReduce_Sum_f3
+   973 event_record s16 ev=82 t=1796353.0
+   974 event_record s16 ev=83 t=1796378.4
+   975 event_wait   s20 ev=82 t=1796438.4
+   976 op s7   aten::copy_                              sub=1799196.0    [1859249.0, 1859252.0] dur=3 Memcpy DtoD
+   979 op s7   aten::copy_                              sub=1802349.0    [1859373.0, 1859378.0] dur=5 Memcpy DtoD
+   980 op s7   aten::copy_                              sub=1804428.0    [1859380.0, 1859385.0] dur=5 Memcpy DtoD
+   984 op s7   aten::copy_                              sub=1808543.0    [1859443.0, 1859449.0] dur=6 Memcpy DtoD
+   985 op s7   aten::copy_                              sub=1810834.0    [1859450.0, 1859457.0] dur=7 Memcpy DtoD
+   990 op s7   aten::copy_                              sub=1815525.0    [1859543.0, 1859549.0] dur=6 Memcpy DtoD
+   991 event_record s7 ev=84 t=1817287.7
+   992 event_wait   s20 ev=84 t=1817301.0
+   993 event_record s20 ev=85 t=1817352.0
+   994 event_wait   s7 ev=85 t=1817362.7
+   995 op s20  aten::div_                               sub=1817852.0    [1954264.0, 1954270.0] dur=6 void at::native::vectorized_el
+   996 event_record s20 ev=3 t=1820166.2
+   997 event_wait   s16 ev=3 t=1820187.7
+   998 op s16  nccl::all_reduce                         sub=1820217.0    [1954273.0, 1986270.0] dur=31997 ncclDevKernel_AllReduce_Sum_f3
+   999 event_record s16 ev=86 t=1820262.7
+  1000 event_record s16 ev=87 t=1820287.7
+  1001 event_wait   s20 ev=86 t=1820346.4
+  1002 op s7   aten::copy_                              sub=1823109.0    [1954267.0, 1954273.0] dur=6 Memcpy DtoD
+  1005 op s7   aten::copy_                              sub=1826186.0    [1954359.0, 1954394.0] dur=35 Memcpy DtoD
+  1006 op s7   aten::copy_                              sub=1828241.0    [1954398.0, 1954406.0] dur=8 Memcpy DtoD
+  1011 op s7   aten::copy_                              sub=1832936.0    [1954482.0, 1954487.0] dur=5 Memcpy DtoD
+  1012 op s7   aten::copy_                              sub=1835221.0    [1954489.0, 1954499.0] dur=10 Memcpy DtoD
+  1027 op s7   aten::copy_                              sub=1845658.0    [1954696.0, 1954699.0] dur=3 Memcpy DtoD
+  1030 op s7   aten::copy_                              sub=1849829.0    [1954742.0, 1954746.0] dur=4 Memcpy DtoD
+  1033 op s7   aten::copy_                              sub=1852963.0    [1954772.0, 1954774.0] dur=2 Memcpy DtoD
+  1034 op s7   aten::copy_                              sub=1855079.0    [1954776.0, 1954778.0] dur=2 Memcpy DtoD
+  1037 op s7   aten::copy_                              sub=1858166.0    [1954793.0, 1954795.0] dur=2 Memcpy DtoD
+  1040 event_record s7 ev=88 t=1860433.2
+  1041 event_wait   s20 ev=88 t=1860446.4
+  1042 event_record s20 ev=89 t=1860499.0
+  1043 event_wait   s7 ev=89 t=1860510.2
+  1044 op s20  aten::div_                               sub=1861039.0    [1986272.0, 1986279.0] dur=7 void at::native::vectorized_el
+  1045 op s20  aten::cat                                sub=1864481.0    [1986280.0, 1986283.0] dur=3 void at::native::
+  1046 event_record s20 ev=3 t=1865919.2
+  1047 event_wait   s16 ev=3 t=1866217.0
+  1048 op s16  nccl::all_reduce                         sub=1866255.0    [1986284.0, 2089028.0] dur=102744 ncclDevKernel_AllReduce_Sum_f3
+  1049 event_record s16 ev=90 t=1866309.7
+  1050 event_record s16 ev=91 t=1866341.7
+  1051 event_wait   s20 ev=90 t=1866416.4
+  1052 op s20  aten::copy_                              sub=1870587.0    [2089030.0, 2089031.0] dur=1 Memcpy DtoD
+  1053 op s20  aten::copy_                              sub=1871126.0    [2089032.0, 2089033.0] dur=1 Memcpy DtoD
+  1054 op s24  aten::copy_                              sub=1873150.0    [1873164.0, 1873355.0] dur=191 Memcpy HtoD
+  1055 event_record s24 ev=92 t=1873269.0
+  1056 event_wait   s20 ev=92 t=1873281.2
+  1057 op s20  aten::add_                               sub=1874725.0    [2089035.0, 2089039.0] dur=4 void at::native::vectorized_el
+  1058 op s20  aten::copy_                              sub=1876621.0    [2089041.0, 2089200.0] dur=159 Memcpy DtoH
+  1059 op s24  aten::copy_                              sub=1878567.0    [1878582.0, 1878583.0] dur=1 Memcpy HtoD
+  1060 event_record s24 ev=93 t=1878683.7
+  1061 event_wait   s20 ev=93 t=1878696.2
+  1062 op s20  aten::add_                               sub=1880184.0    [2089203.0, 2089203.0] dur=0 void at::native::vectorized_el
+  1063 op s20  aten::copy_                              sub=1882082.0    [2089212.0, 2089212.0] dur=0 Memcpy DtoH
+  1064 op s24  aten::copy_                              sub=1884026.0    [1884037.0, 1884037.0] dur=0 Memcpy HtoD
+  1065 event_record s24 ev=94 t=1884141.2
+  1066 event_wait   s20 ev=94 t=1884153.7
+  1067 op s20  aten::add_                               sub=1885603.0    [2089214.0, 2089215.0] dur=1 void at::native::vectorized_el
+  1068 op s20  aten::copy_                              sub=1887528.0    [2089221.0, 2089221.0] dur=0 Memcpy DtoH
+  1069 op s24  aten::copy_                              sub=1889470.0    [1889482.0, 1889482.0] dur=0 Memcpy HtoD
+  1070 event_record s24 ev=95 t=1889585.0
+  1071 event_wait   s20 ev=95 t=1889597.7
+  1072 op s20  aten::add_                               sub=1891051.0    [2089223.0, 2089224.0] dur=1 void at::native::vectorized_el
+  1073 op s20  aten::copy_                              sub=1892960.0    [2089230.0, 2089230.0] dur=0 Memcpy DtoH
+  1074 op s24  aten::copy_                              sub=1894913.0    [1894925.0, 1894972.0] dur=47 Memcpy HtoD
+  1075 event_record s24 ev=96 t=1895030.2
+  1076 event_wait   s20 ev=96 t=1895042.4
+  1077 op s20  aten::add_                               sub=1896442.0    [2089233.0, 2089234.0] dur=1 void at::native::vectorized_el
+  1078 op s20  aten::copy_                              sub=1898374.0    [2089239.0, 2089278.0] dur=39 Memcpy DtoH
+  1079 op s24  aten::copy_                              sub=1900310.0    [1900324.0, 1900325.0] dur=1 Memcpy HtoD
+  1080 event_record s24 ev=97 t=1900426.4
+  1081 event_wait   s20 ev=97 t=1900438.7
+  1082 op s20  aten::add_                               sub=1901889.0    [2089281.0, 2089282.0] dur=1 void at::native::vectorized_el
+  1083 op s20  aten::copy_                              sub=1903778.0    [2089288.0, 2089288.0] dur=0 Memcpy DtoH
+  1084 op s24  aten::copy_                              sub=1905713.0    [1905726.0, 1905865.0] dur=139 Memcpy HtoD
+  1085 event_record s24 ev=98 t=1905842.4
+  1086 event_wait   s20 ev=98 t=1905855.7
+  1087 op s20  aten::add_                               sub=1907284.0    [2089291.0, 2089293.0] dur=2 void at::native::vectorized_el
+  1088 op s20  aten::copy_                              sub=1909202.0    [2089298.0, 2089417.0] dur=119 Memcpy DtoH
+  1089 op s24  aten::copy_                              sub=1911206.0    [1911218.0, 1911219.0] dur=1 Memcpy HtoD
+  1090 event_record s24 ev=99 t=1911321.7
+  1091 event_wait   s20 ev=99 t=1911334.0
+  1092 op s20  aten::add_                               sub=1912737.0    [2089420.0, 2089421.0] dur=1 void at::native::vectorized_el
+  1093 op s20  aten::copy_                              sub=1914710.0    [2089428.0, 2089428.0] dur=0 Memcpy DtoH
+  1094 op s24  aten::copy_                              sub=1916630.0    [1916642.0, 1916643.0] dur=1 Memcpy HtoD
+  1095 event_record s24 ev=100 t=1916743.2
+  1096 event_wait   s20 ev=100 t=1916756.4
+  1097 op s20  aten::add_                               sub=1918172.0    [2089430.0, 2089431.0] dur=1 void at::native::vectorized_el
+  1098 op s20  aten::copy_                              sub=1920036.0    [2089437.0, 2089437.0] dur=0 Memcpy DtoH
+  1099 op s24  aten::copy_                              sub=1921978.0    [1921992.0, 1921999.0] dur=7 Memcpy HtoD
+  1100 event_record s24 ev=101 t=1922115.7
+  1101 event_wait   s20 ev=101 t=1922128.7
+  1102 op s20  aten::add_                               sub=1923563.0    [2089439.0, 2089440.0] dur=1 void at::native::vectorized_el
+  1103 op s20  aten::copy_                              sub=1925440.0    [2089446.0, 2089451.0] dur=5 Memcpy DtoH
+  1104 event_record s7 ev=102 t=1926512.7
+  1105 event_wait   s20 ev=102 t=1926527.0
+  1106 event_record s20 ev=103 t=1926579.4
+  1107 event_wait   s7 ev=103 t=1926600.0
+  1108 op s20  aten::div_                               sub=1927228.0    [2089455.0, 2089471.0] dur=16 void at::native::vectorized_el
+  1109 event_record s20 ev=3 t=1930188.2
+  1110 event_wait   s16 ev=3 t=1930204.0
+  1111 op s16  nccl::all_reduce                         sub=1930234.0    [2089471.0, 2109039.0] dur=19568 ncclDevKernel_AllReduce_Sum_f3
+  1112 event_record s16 ev=104 t=1930281.4
+  1113 event_record s16 ev=105 t=1930307.4
+  1114 event_wait   s20 ev=104 t=1930368.7
+  1115 op s24  aten::copy_                              sub=1935687.0    [1935699.0, 1936443.0] dur=744 Memcpy HtoD
+  1116 event_record s24 ev=106 t=1935808.0
+  1117 event_wait   s20 ev=106 t=1935820.4
+  1118 op s20  aten::add_                               sub=1937706.0    [2109041.0, 2109057.0] dur=16 void at::native::vectorized_el
+  1119 op s20  aten::copy_                              sub=1940245.0    [2109061.0, 2109697.0] dur=636 Memcpy DtoH
+  1120 sync_device  s- ev=- t=1940361.0

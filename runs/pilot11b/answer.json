@@ -1,0 +1,86 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "host_accumulate_grad_async",
+ "kept": [
+  {
+   "rank": 2,
+   "step": 2,
+   "micro_batch": 1,
+   "tensor": "blocks.2.ln2.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "micro_batch": 0,
+   "tensor": "blocks.4.fc2.weight",
+   "value": "correct"
+  },
+  {
+   "rank": 2,
+   "step": 0,
+   "micro_batch": 1,
+   "tensor": "blocks.2.fc1.weight",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "micro_batch": 1,
+   "tensor": "blocks.2.attn.in_proj_weight",
+   "value": "wrong"
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "micro_batch": 0,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "value": "correct"
+  }
+ ],
+ "handed_over": [
+  {
+   "rank": 0,
+   "step": 4,
+   "tensor": "blocks.0.ln2.weight",
+   "value": "wrong"
+  },
+  {
+   "rank": 3,
+   "step": 4,
+   "tensor": "blocks.5.fc1.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 1,
+   "step": 0,
+   "tensor": "blocks.0.fc2.weight",
+   "value": "correct"
+  },
+  {
+   "rank": 0,
+   "step": 5,
+   "tensor": "blocks.0.ln1.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.3.ln2.weight",
+   "value": "wrong"
+  }
+ ],
+ "applied": [
+  {
+   "step": 0,
+   "tensor": "blocks.5.attn.out_proj.weight",
+   "value": "correct"
+  },
+  {
+   "step": 1,
+   "tensor": "blocks.4.attn.out_proj.bias",
+   "value": "wrong"
+  }
+ ],
+ "explanation": "With async_grad_sync and CPU offload, host_accumulate_grad_async copies the CPU-held running sum of each owned parameter into one shared GPU scratch buffer (device_grad_scratch) on a separate stream (offload_copy_stream), and the add_ that reads that buffer runs on the sync stream. The sync stream waits for the copy, but the copy stream never waits for the earlier add_ calls on the sync stream that still read the scratch buffer (the only wait is once at the start of backward). When the sync stream is held up (it waits for the NCCL all_reduce), the copies for later parameters run first and overwrite the first n_k elements of the scratch buffer before the earlier add_ reads it. The earlier parameter then gets another parameter's sum added in. At micro-batch 2 there is a host sync (the overflow check) after every add, so that micro-batch is safe. At micro-batch 0 of steps >=1 there is no accumulation. At step 0, micro-batch 0 (micro_step_id starts at 1) every CPU buffer is still all zeros, so an overwrite there does no harm. Whether the race hits depends on timing, so runs differ."
+}
