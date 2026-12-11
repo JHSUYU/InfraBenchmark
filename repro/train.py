@@ -28,7 +28,7 @@ def main():
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
-    ap.add_argument("--bucket", type=int, default=262144, help="reduce_bucket_size (elements)")
+    ap.add_argument("--bucket", type=int, default=600000, help="reduce_bucket_size (elements)")
     ap.add_argument("--out", required=True, help="output directory for this run")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")

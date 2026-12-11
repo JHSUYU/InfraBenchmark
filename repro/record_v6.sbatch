@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=inject-rec5
+#SBATCH --job-name=rec6
 #SBATCH --partition=gpu
 #SBATCH --constraint=rtx_2080ti
 #SBATCH --nodes=1
@@ -7,9 +7,9 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G
 #SBATCH --time=00:30:00
-#SBATCH --output=runs/v5/slurm-%j.out
+#SBATCH --output=runs/v6/slurm-%j.out
 
-# Fifth recording (task version 5): the library copy with the injected bug (repro/make_patched.py), 8 steps.
+# Sixth recording (task version 6): the library copy with the injected bug (repro/make_patched.py), 8 steps.
 #   off_plain / off_traced      baseline, without and with the recorder
 #   buggy_plain                 "run A" of the task (no recorder)
 #   buggy_traced                "run B" of the task: the recording the agent gets
@@ -27,9 +27,10 @@ export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
 # keep DeepSpeed caches inside this directory
 export TRITON_CACHE_DIR=$PWD/.cache/triton
-OUT=${OUT:-runs/v5}
+OUT=${OUT:-runs/v6}
 STEPS=${STEPS:-8}
 LR=${LR:-0.5}
+BUCKET=${BUCKET:-600000}  # reduce_bucket_size (elements)
 
 echo "host class: $(nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c)"
 
@@ -37,7 +38,7 @@ run() {  # run NAME OVERLAP [extra args]
   name=$1; overlap=$2; shift 2
   echo "=== $name (overlap_comm=$overlap $*) ==="
   $PY -m torch.distributed.run --nproc_per_node=4 repro/train.py --overlap "$overlap" --steps "$STEPS" --lr "$LR" \
-      --out "$OUT/$name" "$@" > "$OUT/$name.stdout" 2>&1
+      --bucket "$BUCKET" --out "$OUT/$name" "$@" > "$OUT/$name.stdout" 2>&1
   echo "exit code $?"
 }
 

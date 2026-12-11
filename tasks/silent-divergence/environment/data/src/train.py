@@ -21,7 +21,7 @@ def main():
     ap.add_argument("--steps", type=int, default=20)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
-    ap.add_argument("--chunk", type=int, default=262144, help="sync_chunk_numel (elements)")
+    ap.add_argument("--chunk", type=int, default=600000, help="sync_chunk_numel (elements)")
     ap.add_argument("--out", required=True, help="output directory for this run")
     args = ap.parse_args()
 

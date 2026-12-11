@@ -26,22 +26,20 @@ Part 1 (source) is the result of reading src/deepspeed/runtime/zero/stage_1_and_
     partition are copied out of the buffer (copy_grads_in_partition); that copy
     is what the rank later applies to the weights.
   * average_tensor() makes the reduction stream wait for the compute stream and
-    the compute stream wait for the reduction stream. That part is sound.
-  * But allreduce_bucket() issues the all_reduce with async_op=True and only
-    keeps the handle in self.pending_collectives. PyTorch runs the collective
-    on a stream of its own. A synchronous all_reduce ends with work.wait(),
-    which makes the CURRENT stream (here: the reduction stream) wait for the
-    collective. With async_op=True nobody does that:
-      - the reduction stream goes on immediately with the copy back of the
-        reduced slices and with copy_grads_in_partition(), which may read the
-        bucket before, or while, the all_reduce writes its result;
-      - the only wait is _limit_pending_collectives(), called on the COMPUTE
-        stream after the buffer switch, and only for collectives older than
-        the last max_pending_collectives (4). When the hook comes back to a
-        buffer two buckets later, the collective of the previous contents can
-        be one of those four: new gradients are copied over data that the
-        all_reduce has not read yet, and a late all_reduce overwrites, with
-        its result, gradients that were copied in for a later bucket.
+    the compute stream wait for the reduction stream. Every wait is there.
+  * But the buffers do not alternate. reduce_ipg_grads() ends with
+        self.ipg_index = (self.ipg_index + 1) % len(self.ipg_buffer)
+    and its caller, reduce_independent_p_g_buckets_and_remove_grads(), then
+    does
+        self.ipg_index = 1 - self.ipg_index
+    The two switches cancel: every bucket of a step is collected in
+    ipg_buffer[0]; ipg_buffer[1] is never used.
+  * The wait in average_tensor() is issued at the hand-off of a bucket. The
+    gradient copies of bucket j+1 are issued after the hand-off of bucket j and
+    before the hand-off of bucket j+1: they are ordered after the reduction of
+    bucket j-1, not after the reduction of bucket j. With two alternating
+    buffers that is enough. In one buffer the copies of bucket j+1 overwrite the
+    data of bucket j while it is divided, reduced, copied back and copied out.
 
 Part 2 (which gradient is where) comes from src/model.py, src/train.py and the
 first line of the logs:
@@ -160,10 +158,10 @@ def partition_slices(world):
     return out
 
 
-def layout(bucket_size, world, order=None, same_buffer=False):
+def layout(bucket_size, world, order=None, two_buffers=False):
     """Buckets of one training step, as the library forms them.
 
-    order and same_buffer exist only so that the task authors can compute what
+    order and two_buffers exist only so that the task authors can compute what
     WRONG assumptions would give (taskgen/test_grader.py)."""
     size = dict(model_parameters())
     owners = partition_slices(world)
@@ -207,7 +205,8 @@ def layout(bucket_size, world, order=None, same_buffer=False):
                 cur_group, numel = [], 0
         if cur_group:
             groups.append(cur_group)
-        space = "own:" + names[0] if oversized else "buffer0" if same_buffer else f"buffer{j % 2}"
+        # (the two switches of the buffer index cancel: always buffer 0)
+        space = "own:" + names[0] if oversized else f"buffer{j % 2}" if two_buffers else "buffer0"
         buckets.append({"params": names, "offset": offset, "elements": pos, "oversized": oversized, "space": space,
                         "groups": groups})
     bucket_of = {n: j for j, b in enumerate(buckets) for n in b["params"]}
@@ -575,23 +574,20 @@ def main():
         answers_applied.append(e)
     answer = {
         "source_file": "deepspeed/runtime/zero/stage_1_and_2.py",
-        "function": "allreduce_bucket",
+        "function": "reduce_ipg_grads",
         "handed_over": [dict(q, value=handed[q["rank"]][q["step"]][q["tensor"]] if q["step"] in applied else
                              "not_recorded") for q in questions["handed_over"]],
         "applied": answers_applied,
         "explanation":
-        ("average_tensor() orders the compute stream and the reduction stream in both directions, but "
-         "allreduce_bucket() issues the all_reduce with async_op=True and only stores the handle in "
-         "pending_collectives. The collective runs on the communication library's own stream and nothing makes the "
-         "other two streams wait for it: _limit_pending_collectives() waits only for collectives older than the "
-         "last max_pending_collectives, and that wait acts on the compute stream. So (1) the reduction stream "
-         "copies the reduced slices back and copies the rank's own part out (copy_grads_in_partition) before or "
-         "while the all_reduce writes its result: the rank applies its own, un-averaged gradient; (2) when "
-         "reduce_independent_p_g_buckets_and_remove_grads() switches back to a buffer, new gradients are copied "
-         "in before the all_reduce of the previous contents has read them, and a late all_reduce overwrites "
-         "gradients of a later bucket with its result. How it turns out depends on timing, hence the run-to-run "
-         f"differences. Complete steps in the trace: {sorted(applied)}; applied gradients over all of them: "
-         f"{dict(counts)}."),
+        ("All stream waits are in place: average_tensor() orders the compute stream and the reduction stream in "
+         "both directions. The fault is that the two gradient buffers never alternate. reduce_ipg_grads() ends "
+         "by advancing ipg_index, and its caller reduce_independent_p_g_buckets_and_remove_grads() switches "
+         "ipg_index again right after the call, so the index is back where it was and every bucket of a step is "
+         "collected in the same buffer. The gradient copies of the next bucket are issued before that bucket's "
+         "hand-off, so they wait only for the reduction of the bucket before last; they overwrite the bucket "
+         "that is still being divided, reduced, copied back and copied out. How it turns out depends on timing, "
+         f"hence the run-to-run differences. Complete steps in the trace: {sorted(applied)}; applied gradients "
+         f"over all of them: {dict(counts)}."),
     }
     with open(os.path.join(APP, "answer.json"), "w") as f:
         json.dump(answer, f, indent=1)

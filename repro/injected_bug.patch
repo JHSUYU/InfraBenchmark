@@ -1,45 +1,6 @@
 --- a/deepspeed/runtime/zero/stage_1_and_2.py
 +++ b/deepspeed/runtime/zero/stage_1_and_2.py
-@@ -424,6 +424,10 @@
-         self.reduction_stream = None if get_accelerator().is_synchronized_device() else get_accelerator().Stream()
-         #self.copy_grad_stream = get_accelerator().Stream()
-         self.callback_queued = False
-+        # handles of the collectives that have been issued and not been waited for yet
-+        self.pending_collectives = []
-+        # how many collectives may be in flight; keeps communication from falling arbitrarily far behind
-+        self.max_pending_collectives = 4
- 
-         self.param_dict = {}
- 
-@@ -760,6 +764,7 @@
-             self.params_already_reduced[i] = False
- 
-         if self.overlap_comm:
-+            self._limit_pending_collectives(limit=0)
-             if not get_accelerator().resolves_data_dependency():
-                 get_accelerator().synchronize()
-             # It is safe to clear previously reduced grads of other partitions
-@@ -924,6 +929,11 @@
-         return self.flatten(align_dense_tensors(tensor_list, alignment))
- 
-     ############### Independent Partition Gradient ########################
-+    def _limit_pending_collectives(self, limit=None):
-+        limit = self.max_pending_collectives if limit is None else limit
-+        while len(self.pending_collectives) > limit:
-+            self.pending_collectives.pop(0).wait()
-+
-     def reduce_independent_p_g_buckets_and_remove_grads(self, param, i):
- 
-         grad_reduc = self.get_gradient_for_reduction(param)
-@@ -933,6 +943,7 @@
-             if self.contiguous_gradients and self.overlap_comm:
-                 # Swap ipg_index between 0 and 1
-                 self.ipg_index = 1 - self.ipg_index
-+                self._limit_pending_collectives()
-             self.report_ipg_memory_usage("In ipg_remove_grads after reduce_ipg_grads", param.numel())
- 
-         param_id = self.get_param_id(param)
-@@ -1039,6 +1050,7 @@
+@@ -1039,6 +1039,7 @@
              stream = self.reduction_stream
              if not get_accelerator().resolves_data_dependency():
                  stream.wait_stream(get_accelerator().current_stream())
@@ -47,14 +8,13 @@
          else:
              stream = get_accelerator().current_stream()
  
-@@ -1497,7 +1509,9 @@
+@@ -1409,6 +1410,9 @@
+         self.params_in_ipg_bucket = []
+         self.ipg_bucket_has_moe_params = False
+         self.elements_in_ipg_bucket = 0
++        if self.contiguous_gradients:
++            # this buffer now belongs to the reduction: go on with the next one
++            self.ipg_index = (self.ipg_index + 1) % len(self.ipg_buffer)
+         #####################################################################
  
-         if rank is None:
-             #    "All Reducing"
--            dist.all_reduce(tensor_to_allreduce, group=process_group)
-+            handle = dist.all_reduce(tensor_to_allreduce, group=process_group, async_op=self.overlap_comm)
-+            if handle is not None:
-+                self.pending_collectives.append(handle)
-         else:
-             global_rank = dist.get_global_rank(process_group, rank)
-             dist.reduce(tensor_to_allreduce, global_rank, group=process_group)
+     def reduce_ready_partitions_and_remove_grads(self, param, i):

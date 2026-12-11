@@ -1,6 +1,6 @@
 """Build the Harbor task directory from a real recorded run.
 
-usage: build_task.py [--run runs/v5] [--out tasks/silent-divergence] [--no-disguise]
+usage: build_task.py [--run runs/v6] [--out tasks/silent-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/ and tracer/):
     RUN/buggy_plain/train.log                log of "run A" (no recorder)
@@ -28,10 +28,7 @@ training step that is completely in the given trace:
     handed_over  per rank, step, tensor: "intact" | "corrupted" | "unknown"
     applied      per step, tensor:       "correct" | "wrong"    | "unknown"
 The task asks only for a short list of these entries (environment/data/questions.json, chosen by
-choose_questions(): 50 graded ones from every rank and every complete step, plus a few that the recording does
-not decide). For a "wrong" applied entry the answer must also name two exact sets of ranks: those that
-handed over something corrupted, and those that kept, for their part of the tensor, something other than the
-output of the all_reduce. Entries of steps that are not completely in the trace are mixed in (expected answer
+choose_questions(): 10 graded ones chosen as contrasts, plus two that the recording does not decide). Entries of steps that are not completely in the trace are mixed in (expected answer
 "not_recorded"), so that the list does not tell which steps are complete. An entry is graded only if
   (1) it gets the same definite state when two unordered operations are called "simultaneous" within
       0, 50 and 500 microseconds (so it does not depend on where exactly one draws that line), and
@@ -64,20 +61,14 @@ from replay import applied as applied_replay, classify as classify_replay, parti
 
 STATIC = os.path.join(ROOT, "taskgen", "static")
 CUT_STEP = 1  # the given trace starts inside this training step
-CUT_AFTER_HANDOFF = (5, 17, 11, 24)  # per rank: the file starts right after this bucket hand-off of CUT_STEP
+# per rank: the file starts right after the bucket hand-off that is this fraction of the way through CUT_STEP
+CUT_FRACTION = (0.16, 0.53, 0.34, 0.75)
 GAPS_US = (0.0, 50.0, 500.0)
-# The questions (choose_questions). Graded: per rank 9 handed_over entries of complete steps (5 + 4 of the two
-# definite values) and 1 of a step that is not completely in the trace; 3 "correct" and 5 "wrong" applied
-# entries (the wrong ones with the exact set of ranks at fault) and 2 of steps that are not completely in the
-# trace.  4 * 10 + 10 = 50 graded entries.  Not graded: 1 undecided entry per rank and 2 for applied.
-# handed_over, per rank: (intact, corrupted) entries asked, plus one undecided and one not-recorded entry.
-# The numbers follow what the recording of version 5 has: rank 0 never hands over anything that is definitely
-# corrupted; on rank 3 a single entry is definitely intact for a tensor that is not always intact; the only
-# tensor whose applied gradient is correct in some steps and wrong in others is tok.weight.
-H_QUOTA = ((4, 0), (4, 4), (4, 4), (1, 7))
-APPLIED_CORRECT, APPLIED_WRONG, APPLIED_NOT_RECORDED, APPLIED_UNDECIDED = 2, 12, 4, 2
-N_LISTED = sum(a + b + 2 for a, b in H_QUOTA) + APPLIED_CORRECT + APPLIED_WRONG + APPLIED_NOT_RECORDED \
-    + APPLIED_UNDECIDED
+# The questions (choose_questions): version 6 asks few entries, chosen as contrasts. 10 are graded
+# (handed_over: 3 corrupted, 2 intact, 1 not recorded; applied: 2 wrong, 1 correct, 1 not recorded), 2 are not
+# (one per table that the recording does not decide).
+N_GRADED = 10
+N_LISTED = N_GRADED + 2
 QUESTION_SEED = 4
 H_STATES = ("intact", "corrupted", "unknown")
 A_STATES = ("correct", "wrong", "unknown")
@@ -99,14 +90,12 @@ TIME_KEYS = ("t_us", "t_submit_us", "t_start_us", "t_end_us")
 #   reduce_ipg_grads - issues the reduction of the current buffer and returns without making the caller
 #                     wait for the previous one.
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
-# Task version 5: the library is the copy with the INJECTED bug (repro/make_patched.py). The faulty behaviour
-# starts where the collective is issued without anything waiting for it (allreduce_bucket) and where the only
-# wait is done, on the wrong stream and too late (_limit_pending_collectives). Also taken: the callers that go
-# on right after the collective, and the two functions that use the data before it is there. NOT taken:
-# average_tensor - in this version it contains both stream waits and is correct as it stands (it is where the
-# public bug #5545 was).
-FUNCTIONS = ("allreduce_bucket", "_limit_pending_collectives", "allreduce_and_copy_with_multiple_ranks",
-             "allreduce_and_scatter", "reduce_ipg_grads", "reduce_independent_p_g_buckets_and_remove_grads")
+# Task version 6: the library is the copy with the INJECTED bug (repro/make_patched.py): the buffer index is
+# switched twice per bucket, once at the end of reduce_ipg_grads (added) and once in its caller (upstream), so
+# the two buffers never alternate. Either of the two functions is taken. NOT taken: average_tensor - it
+# contains both stream waits and is correct (it is where the public bug #5545 was) - and backward, where the
+# buffers are allocated (correctly).
+FUNCTIONS = ("reduce_ipg_grads", "reduce_independent_p_g_buckets_and_remove_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "injected", "deepspeed")
 # The library modules that are shipped (original names): what the training run goes through. The other
 # ~440 modules the package loads on import (inference, model implementations, other optimizers, ...) have
@@ -237,69 +226,58 @@ def accepted_answers(states_per_gap, all_states):
 
 
 def choose_questions(acc_h, acc_a, bad_ranks, names, world, steps, all_steps):
-    """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = decided, three = undecided);
-    bad_ranks[(step, name)] = (ranks that handed over something corrupted, ranks that kept something other
-    than the output of the all_reduce), or None if that is not decided for all ranks. Deterministic. -> (handed_over questions, applied questions) as key tuples.
+    """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = decided, three = undecided).
+    Deterministic. -> (handed_over questions, applied questions) as key tuples.
 
-    A decided entry is only eligible if its tensor is not the same in every decided entry of its table (a
-    tensor that is always intact tells nothing). The picks are spread over the steps and over different
-    tensors; the "wrong" applied entries are picked so that the sets of ranks at fault differ as far as
-    possible. Entries of steps that are not completely in the trace (expected answer "not_recorded") are
-    mixed in, so that the list does not tell which steps are complete."""
+    Version 6 asks few entries (10 graded), chosen as CONTRASTS, so that no simple rule answers them:
+      handed_over  one "corrupted" entry per rank that has one; an "intact" entry of the same rank and tensor
+                   in the step just before or after (same code path, other timing); an "intact" entry of
+                   another rank for the same step and tensor (same step, other rank); one entry of a step
+                   that is not completely in the trace; one that the recording does not decide
+      applied      two "wrong" entries (different tensors), one "correct" entry of a tensor next to a wrong
+                   one, one entry of a step that is not completely in the trace, one undecided"""
     rng = random.Random(QUESTION_SEED)
     missing = [s for s in all_steps if s not in steps]
-    assert len(missing) >= 2, "need at least two steps that are not completely in the trace"
+    assert missing, "need a step that is not completely in the trace"
+    idx = {n: i for i, n in enumerate(names)}
+    H = lambda r, s, n: acc_h.get((r, s, n), [None] * 3)  # noqa: E731
 
-    def varying(acc):
-        seen = {}
-        for key, a in acc.items():
-            if len(a) == 1:
-                seen.setdefault(key[-1], set()).add(a[0])
-        return {n for n, v in seen.items() if len(v) == 2}
-
-    def pick(pool, k, used_steps, used_names, extra=lambda key: 0):
-        """k keys from pool, each time one whose step and tensor have been used least so far"""
+    def choice(pool, what):
         pool = sorted(pool)
-        rng.shuffle(pool)
-        out = []
-        for _ in range(k):
-            assert pool, "not enough entries to choose from"
-            best = min(pool, key=lambda key: (extra(key), used_steps.get(key[-2], 0), used_names.get(key[-1], 0)))
-            pool.remove(best)
-            out.append(best)
-            used_steps[best[-2]] = used_steps.get(best[-2], 0) + 1
-            used_names[best[-1]] = used_names.get(best[-1], 0) + 1
-        return out
+        assert pool, f"nothing to choose from: {what}"
+        return rng.choice(pool)
 
-    var_h, var_a = varying(acc_h), varying(acc_a)
-    q_h, q_a, used_names = [], [], {}
+    q_h = []
+    # (1) one corrupted entry per rank; where possible one whose neighbouring step is intact for the same
+    #     rank and tensor, and that neighbour is asked as well (2)
     for r in range(world):
-        used_steps = {}
-        for state, k in zip(("intact", "corrupted"), H_QUOTA[r]):
-            q_h += pick([key for key, a in acc_h.items() if key[0] == r and a == [state] and key[2] in var_h], k,
-                        used_steps, used_names)
-        q_h += pick([key for key, a in acc_h.items() if key[0] == r and len(a) == 3], 1, used_steps, used_names)
-        # a step that is not completely in the trace: the last such step for most ranks (part of it IS in the
-        # file), an earlier one for one rank
-        s = missing[-1] if r != world // 2 else missing[0]
-        q_h += pick([(r, s, n) for n in sorted(var_h)], 1, {}, used_names)
-    used_steps, used_names, used_sets, used_kinds = {}, {}, {}, {}
-    q_a += pick([key for key, a in acc_a.items() if a == ["correct"] and key[1] in var_a], APPLIED_CORRECT,
-                used_steps, used_names)
-    for _ in range(APPLIED_WRONG):
-        # first spread over the kinds (only inputs bad / only outputs bad / both), then over the sets
-        kind = lambda key: (bool(bad_ranks[key][0]), bool(bad_ranks[key][1]))  # noqa: E731
-        got = pick([key for key, a in acc_a.items() if a == ["wrong"] and bad_ranks[key] and key not in q_a], 1,
-                   used_steps, used_names,
-                   extra=lambda key: (used_kinds.get(kind(key), 0), used_sets.get(str(bad_ranks[key]), 0)))
-        used_kinds[kind(got[0])] = used_kinds.get(kind(got[0]), 0) + 1
-        used_sets[str(bad_ranks[got[0]])] = used_sets.get(str(bad_ranks[got[0]]), 0) + 1
-        q_a += got
-    q_a += pick([key for key, a in acc_a.items() if len(a) == 3], APPLIED_UNDECIDED, used_steps, used_names)
-    for i in range(APPLIED_NOT_RECORDED):
-        # (few tensors vary in the applied table, so the tensors of the other table are used as well)
-        q_a += pick([(missing[-1 - i % len(missing)], n) for n in sorted(var_a | var_h)
-                     if (missing[-1 - i % len(missing)], n) not in q_a], 1, {}, used_names)
+        corrupted = [k for k, a in acc_h.items() if k[0] == r and a == ["corrupted"]]
+        if not corrupted:
+            continue
+        flips = [(k, (r, s2, k[2])) for k in corrupted for s2 in (k[1] - 1, k[1] + 1) if H(r, s2, k[2]) == ["intact"]]
+        if flips and sum(H(*k) == ["intact"] for k in q_h) < 1:
+            bad, good = choice(flips, "flip")
+            q_h += [bad, good]
+        else:
+            q_h.append(choice([k for k in corrupted if k not in q_h], "corrupted"))
+    assert sum(H(*k) == ["corrupted"] for k in q_h) >= 3 and any(H(*k) == ["intact"] for k in q_h), q_h
+    # (3) another rank, same step and tensor as one of the corrupted entries, definitely intact
+    others = [(r2, s, n) for (r, s, n) in q_h if H(r, s, n) == ["corrupted"] for r2 in range(world)
+              if H(r2, s, n) == ["intact"] and (r2, s, n) not in q_h]
+    q_h.append(choice(others, "same step and tensor, other rank"))
+    hot = sorted({k[2] for k, a in acc_h.items() if a == ["corrupted"]})  # tensors that are corrupted somewhere
+    q_h.append(choice([(r, missing[-1], n) for r in range(1, world) for n in hot], "not recorded"))
+    q_h.append(choice([k for k, a in acc_h.items() if len(a) == 3 and k[2] in hot], "undecided"))
+
+    wrong = [k for k, a in acc_a.items() if a == ["wrong"]]
+    first = choice(wrong, "wrong")
+    # the second one from another part of the model (another bucket) and another step
+    q_a = [first, choice([k for k in wrong if abs(idx[k[1]] - idx[first[1]]) > 8 and k[0] != first[0]], "second wrong")]
+    wrong_idx = {idx[k[1]] for k in wrong}
+    near = [k for k, a in acc_a.items() if a == ["correct"] and any(abs(idx[k[1]] - w) == 1 for w in wrong_idx)]
+    q_a.append(choice(near, "correct next to a wrong tensor"))
+    q_a.append(choice([(missing[-1], n) for n in sorted({k[1] for k in wrong})], "not recorded"))
+    q_a.append(choice([k for k, a in acc_a.items() if len(a) == 3], "undecided"))
     rng.shuffle(q_h)
     rng.shuffle(q_a)
     return q_h, q_a
@@ -336,7 +314,7 @@ def undecidable_orders(solver, steps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v5"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v6"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "silent-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     args = ap.parse_args()
@@ -351,7 +329,8 @@ def main():
 
     # ---- source of the library (renamed) and the renaming function for everything else
     pkg = PATCHED_PKG  # made by repro/make_patched.py; the recording job imported exactly this copy
-    assert "pending_collectives" in open(os.path.join(pkg, "runtime", "zero", "stage_1_and_2.py")).read()
+    patched = open(os.path.join(pkg, "runtime", "zero", "stage_1_and_2.py")).read()
+    assert "% len(self.ipg_buffer)" in patched and "pending_collectives" not in patched, "not the version-6 copy"
     rec0 = open(os.path.join(args.run, "buggy_traced", "trace", "rank0.recorder.json")).read()
     assert "third_party/injected/deepspeed" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"
@@ -423,11 +402,13 @@ def main():
             for rep in reps[g][rank].values():
                 for k, v in rep["foreign_writers"].items():
                     foreign[k] = foreign.get(k, 0) + v
-        # the cut: right after the CUT_AFTER_HANDOFF[rank]-th bucket hand-off (its aten::div_) of CUT_STEP
+        # the cut: right after a bucket hand-off (its aten::div_) inside CUT_STEP
         begin = next(i for i, r in enumerate(records) if r["type"] == "step_begin" and r["step"] == CUT_STEP)
         divs = [i for i, r in enumerate(records) if i > begin and r["type"] == "op" and r["name"] == "aten::div_"
                 and r["where"] and "average_tensor" in r["where"][0]]
-        start = divs[CUT_AFTER_HANDOFF[rank]] + 1
+        end = next(i for i, r in enumerate(records) if r["type"] == "step_begin" and r["step"] == CUT_STEP + 1)
+        cut_after = max(1, int(CUT_FRACTION[rank] * sum(i < end for i in divs)))
+        start = divs[cut_after] + 1
         assert not any(r["type"] == "step_begin" for r in records[begin + 1:start + 1]), "cut is not inside CUT_STEP"
         kept = [r for r in records[start:] if r["type"] != "step_begin"]
         t0 = min(r[k] for r in kept for k in TIME_KEYS if k in r)
@@ -447,7 +428,7 @@ def main():
                         o[k] = round(o[k] - t0, 1)
                 f.write(json.dumps(o) + "\n")
         stats[rank] = {"records_total": len(records), "records_given": len(kept),
-                       "starts_after_handoff": CUT_AFTER_HANDOFF[rank],
+                       "starts_after_handoff": cut_after,
                        "waits_for_events_recorded_before_the_cut": n_before_cut}
     # Operations that have nothing to do with the reduction wrote memory that a reduction still used
     # (freed memory handed out again). The agent's files cannot show that, so such a run is not used.
@@ -549,9 +530,7 @@ def main():
         if q["step"] not in steps:
             return dict(q, accepted=["not_recorded"], graded=True)
         e = dict(q, accepted=acc[key], graded=len(acc[key]) == 1)
-        if "rank" not in q and acc[key] == ["wrong"]:
-            e["bad_input_ranks"], e["bad_output_ranks"] = bad_ranks[key]
-        return e
+        return e  # (version 6 does not ask for the sets of ranks at fault: they are decided for almost no entry)
 
     gold = {
         "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS],
@@ -565,7 +544,7 @@ def main():
         "gaps_us": list(GAPS_US),
     }
     n_graded = sum(q["graded"] for k in ("handed_over", "applied") for q in gold[k])
-    assert n_graded == 50, n_graded
+    assert n_graded == N_GRADED, n_graded
     json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=1)
     # every entry the run has, for the task authors' tests only (taskgen/test_grader.py); not used by the grader
     json.dump({"handed_over": [{"rank": r, "step": s, "tensor": n, "accepted": a} for (r, s, n), a in acc_h.items()],

@@ -1,6 +1,6 @@
 """Test the grader with answers that must be accepted and answers that must be rejected.
 
-usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v5]
+usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v6]
 
 The answers are built from the gold file, from the internal trace of the real run and from the reference
 solution run with deliberately wrong assumptions (so that each one is wrong, or right, for a known
@@ -32,7 +32,7 @@ def load(path, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default=os.path.join(ROOT, "tasks", "silent-divergence"))
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v5"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v6"))
     args = ap.parse_args()
     data = os.path.join(args.task, "environment", "data")
     # nothing but these may be in what the agent sees (e.g. no answer file left by a test run)
@@ -107,8 +107,9 @@ def main():
     # ---- full tables: the reference solution, and wrong but plausible models
     full_h, full_a, full_k = solve.solve(with_kept=True)
     assert not wrong_somewhere(*from_tables(full_h, full_a, full_k))
-    # (1) the reference solution with a wrong assumption: one gradient buffer instead of two alternating ones
-    one_buffer = from_tables(*solve.solve(with_kept=True, same_buffer=True))
+    # (1) the reference solution with the assumption the code SEEMS to implement: two alternating buffers.
+    #     Under it every pair of operations on the same memory is ordered.
+    two_buffers = from_tables(*solve.solve(with_kept=True, two_buffers=True))
     # (2) from the internal trace: only "another parameter's gradient was copied over it" counts as
     #     corruption; results written back by late reductions are ignored
     copies_only = {}
@@ -131,8 +132,13 @@ def main():
     partial = max(s for s in all_steps if s not in steps)
     partly = from_tables(full_h, full_a, full_k, step_of=lambda s: steps[0] if s == partial else s,
                          complete=steps + [partial])
-    # (6) the right tables, but the sets of ranks at fault are not worked out
+    # (6) the right tables, but the sets of ranks at fault are not worked out (only for task versions whose
+    #     gold asks for these sets; version 6 does not)
+    has_sets = any(SETS[0] in q for q in gold["applied"])
+
     def with_sets(make_in, make_out):
+        if not has_sets:
+            return right("applied")
         return [dict(x, bad_input_ranks=make_in(x), bad_output_ranks=make_out(x)) if x["value"] == "wrong" else x
                 for x in right("applied")]
     all_ranks_bad = with_sets(lambda x: list(ranks), lambda x: list(ranks))
@@ -178,7 +184,6 @@ def main():
         ("accept", "undecided entries answered 'corrupted' / 'wrong' (without sets of ranks)",
          ans(right("handed_over", "corrupted"), right("applied", "wrong"))),
         ("accept", "fault located in the second accepted function", ans(function=src["functions"][1])),
-        ("accept", "fault located in the third accepted function", ans(function=src["functions"][2])),
         ("accept", "decorated spellings: absolute path, Class.method(), capitals, numbers as strings",
          {"source_file": "/app/src/" + src["source_file_suffix"], "function": "SomeClass." + src["functions"][0] + "()",
           "handed_over": [dict(x, rank=str(x["rank"]), step=f" {x['step']} ", value=x["value"].upper()) for x in rh],
@@ -204,14 +209,7 @@ def main():
          ans([dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in rh],
              [dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in ra])),
         ("reject", "the step that is only partly in the trace taken for a complete one", ans(*partly)),
-        ("reject", "right values, but no sets of ranks", ans(a=no_sets)),
-        ("reject", "right values, both sets always all four ranks", ans(a=all_ranks_bad)),
-        ("reject", "right values, bad_input_ranks always [1, 2, 3] (the most frequent set)", ans(a=usual_ranks_bad)),
-        ("reject", "right values, bad_output_ranks always empty (the kept data taken for the output)",
-         ans(a=inputs_only)),
-        ("reject", "right values, bad_input_ranks always empty (the inputs taken for intact)", ans(a=outputs_only)),
-        ("reject", "right values, the two sets swapped", ans(a=swapped)),
-        ("reject", "wrong model: one gradient buffer instead of two alternating ones", ans(*one_buffer)),
+        ("reject", "wrong model: two alternating gradient buffers, as the code seems to say", ans(*two_buffers)),
         ("reject", "wrong model: only gradients copied over each other count", ans(*copies_only)),
         ("reject", "every step answered with the values of the next step", ans(*later)),
         ("reject", "every step answered with the values of the previous step", ans(*earlier)),
@@ -248,11 +246,23 @@ def main():
         ("reject", "answer file is empty", ""),
         ("reject", "answer file is missing", None),
     ]
-    models = (("one buffer", one_buffer), ("copies only", copies_only), ("next step", later),
+    if has_sets:
+        cases += [
+            ("reject", "right values, but no sets of ranks", ans(a=no_sets)),
+            ("reject", "right values, both sets always all four ranks", ans(a=all_ranks_bad)),
+            ("reject", "right values, bad_input_ranks always [1, 2, 3] (the most frequent set)", ans(a=usual_ranks_bad)),
+            ("reject", "right values, bad_output_ranks always empty (the kept data taken for the output)",
+             ans(a=inputs_only)),
+            ("reject", "right values, bad_input_ranks always empty (the inputs taken for intact)", ans(a=outputs_only)),
+            ("reject", "right values, the two sets swapped", ans(a=swapped)),
+        ]
+    models = (("two alternating buffers", two_buffers), ("copies only", copies_only), ("next step", later),
               ("previous step", earlier), ("ranks rotated", rotated), ("partial step taken as complete", partly),
-              ("no sets of ranks", (rh, no_sets)), ("all ranks bad", (rh, all_ranks_bad)),
-              ("inputs of ranks 1-3 bad", (rh, usual_ranks_bad)), ("outputs never bad", (rh, inputs_only)),
-              ("inputs never bad", (rh, outputs_only)), ("sets swapped", (rh, swapped)))
+              )
+    if has_sets:
+        models += (("no sets of ranks", (rh, no_sets)), ("all ranks bad", (rh, all_ranks_bad)),
+                   ("inputs of ranks 1-3 bad", (rh, usual_ranks_bad)), ("outputs never bad", (rh, inputs_only)),
+                   ("inputs never bad", (rh, outputs_only)), ("sets swapped", (rh, swapped)))
     if public_bug is not None:
         models += (("mechanism of the public bug (solution of version 4)", public_bug),)
         cases.append(("reject", "the mechanism of the public bug applied to this recording (solution of version 4)",
@@ -262,7 +272,7 @@ def main():
     for label, (h, a) in models:
         assert wrong_somewhere(h, a), f"the wrong answer '{label}' happens to be right on every graded entry"
     print("applied is 'wrong' exactly when some rank handed over something corrupted, on every asked graded entry:",
-          naive_is_enough, "(the exact set of those ranks is asked as well)")
+          naive_is_enough)
 
     def n_right(h, a):
         res = grader.grade(ans(h, a), gold)
