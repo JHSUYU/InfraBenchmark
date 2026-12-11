@@ -48,9 +48,22 @@ def model_names():
     return ps + ["ln_f.weight", "ln_f.bias", "out_bias"]
 
 
-def affected_by(weight):
-    """The parameters whose gradient depends on the values the backward pass reads for `weight`."""
+def affected_by(weight, own=False, later=False):
+    """The parameters whose gradient depends on the values the backward pass reads for `weight`.
+    own / later: WRONG ideas used by the task builder (the layer's own weight and bias / every parameter used
+    after it in the forward pass are affected as well)."""
     names = model_names()
+    if own or later:
+        out = affected_by(weight)
+        if weight != "tok.weight":
+            if own:
+                bias = weight[:-len("weight")] + "bias"  # fc1.weight -> fc1.bias, in_proj_weight -> in_proj_bias
+                out += [weight, bias]
+            if later:
+                k = int(weight.split(".")[1])
+                out += [n for n in names if (n.startswith("blocks.") and int(n.split(".")[1]) > k) or
+                        n in ("ln_f.weight", "ln_f.bias", "tok.weight")]
+        return list(dict.fromkeys(out))
     before_block = lambda k: ["tok.weight", "pos"] + [n for n in names if n.startswith("blocks.") and  # noqa: E731
                                                        int(n.split(".")[1]) < k]
     if weight == "tok.weight":  # output projection: everything before it, and the embedding part of tok.weight
@@ -72,8 +85,11 @@ def overlaps(a, b):
     return a[0] == b[0] and a[1] < b[1] + b[2] and b[1] < a[1] + a[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US):
-    """-> {step: {weight: {"label", "reads": [...]}}}, counters"""
+def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True):
+    """-> {step: {weight: {"label", "reads": [...]}}}, counters
+    self_harmless=False: a WRONG idea used by the task builder (a later gather of the same weight into the memory
+    the saved tensor uses counts as damage, as if it brought other values)."""
+    saved_at = {r["tag"]: r["seq"] for r in records if r["type"] == "saved"}
     pairs = find_pairs(records)
     unordered = collections.defaultdict(set)
     for a, b, f in pairs:
@@ -123,6 +139,8 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
         prev = None
         for w, x, kind in before:
             who = w.get("op_param", "?" + w["name"])
+            if not self_harmless and who == u["param"] and w["seq"] > saved_at.get(u["tag"], 1 << 60):
+                who = "regather:" + who
             race = kind == "race"
             if prev is not None and prev["seq"] in unordered[w["seq"]] and \
                     not (prev["t_end_us"] + gap_us <= w["t_start_us"]):
@@ -161,14 +179,14 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US):
     return dict(out), stats
 
 
-def grad_labels(reads, names=None):
+def grad_labels(reads, names=None, own=False, later=False):
     """{weight: read label} of one rank and step -> {tensor: gradient label}"""
     names = names or model_names()
     lab = {n: "correct" for n in names}
     for w, r in reads.items():
         if r == "correct":
             continue
-        for n in affected_by(w):
+        for n in affected_by(w, own, later):
             if r == "wrong" or lab[n] != "wrong":
                 lab[n] = r if lab[n] != "wrong" else "wrong"
     return lab

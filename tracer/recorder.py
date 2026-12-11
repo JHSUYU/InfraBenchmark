@@ -234,6 +234,26 @@ class Recorder(TorchDispatchMode):
             out["bucket_params"] = [self.param_names.get(id(p), "?") for _, p, _ in opt.params_in_ipg_bucket]
         return out
 
+    def _event_record(self, e, s):
+        fields = {"event": self._events.get(e), "stream": self._streams.get(s)}
+        # Internal only: an event recorded by ZeRO stage 3's free_param() for a gathered buffer it keeps (task 2):
+        # which parameter, and which memory the kept buffer is.
+        try:
+            f = sys._getframe(1)
+        except ValueError:
+            f = None
+        depth = 0
+        while f is not None and depth < 8:
+            if f.f_code.co_name == "free_param" and f.f_code.co_filename.endswith(_GATHER_FILE):
+                p = f.f_locals.get("param")
+                if p is not None and getattr(p, "data", None) is not None and p.data.numel() > 0:
+                    fields["pool_param"] = self.param_names.get(id(p), "?")
+                    fields["pool_range"] = self._access(p.data)
+                break
+            f = f.f_back
+            depth += 1
+        self._add("event_record", **fields)
+
     def _current_stream(self):
         with self._lock:
             return self._streams.get(torch.cuda.current_stream().cuda_stream)
@@ -248,8 +268,7 @@ class Recorder(TorchDispatchMode):
         torch._C._activate_cuda_trace()
         cuda_trace.register_callback_for_cuda_event_creation(lambda e: self._add("event_create", event=E.renew(e)))
         cuda_trace.register_callback_for_cuda_event_deletion(lambda e: self._add("event_delete", event=E.drop(e)))
-        cuda_trace.register_callback_for_cuda_event_record(
-            lambda e, s: self._add("event_record", event=E.get(e), stream=S.get(s)))
+        cuda_trace.register_callback_for_cuda_event_record(self._event_record)
         cuda_trace.register_callback_for_cuda_event_wait(
             lambda e, s: self._add("event_wait", event=E.get(e), stream=S.get(s)))
         cuda_trace.register_callback_for_cuda_memory_allocation(lambda p: self._add("alloc", buf=B.renew(p)))
