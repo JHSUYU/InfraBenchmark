@@ -146,10 +146,58 @@ EDITS_DEFERRED_NORM = [('''        start = source_offset
                     param_norm = self.norm_for_param_grads[param_id].double().norm(2)
                     total_norm += param_norm.item()**2
 ''')]
+# Version 5 (on top of v4b): at the start of backward, the host sums of the parameters whose gradients come first
+# (the last ones of this rank's partition, up to one bucket) are copied to staging buffers on the copy stream right
+# away; accumulate_gradients() takes a prefetched buffer if there is one. The hidden part: the loop variable
+# `staging` of backward() still refers to the LAST prefetched buffer after the loop, so that buffer stays allocated
+# until backward() returns (the end of the micro-step), long after its bucket let it go.
+EDITS_PREFETCH = [('''        if self.cpu_offload and self.offload_copy_stream is not None:
+            # the accumulated gradients on the host were written by copies of the previous micro-step
+            self.offload_copy_stream.wait_stream(get_accelerator().current_stream())
+''', '''        if self.cpu_offload and self.offload_copy_stream is not None:
+            # the accumulated gradients on the host were written by copies of the previous micro-step
+            self.offload_copy_stream.wait_stream(get_accelerator().current_stream())
+            # start the host-to-device copies of the parameters whose gradients come first in backward (the last
+            # ones of this rank's partition, up to one bucket) now, so that they overlap with the start of backward
+            self.prefetched_staging = {}
+            if self.micro_step_id > 0 and self.gradient_accumulation_steps > 1:
+                budget = self.reduce_bucket_size
+                for param in reversed(self.params_in_partition[0]):
+                    param_id = self.get_param_id(param)
+                    if param_id not in self.accumulated_grads_in_cpu or param.numel() > budget:
+                        break
+                    budget -= param.numel()
+                    with get_accelerator().stream(self.offload_copy_stream):
+                        staging = torch.empty(param.numel(),
+                                              dtype=param.dtype,
+                                              device=get_accelerator().current_device_name())
+                        staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
+                    self.prefetched_staging[param_id] = staging
+'''), ('''                if self.offload_copy_stream is not None:
+                    with get_accelerator().stream(self.offload_copy_stream):
+                        # a staging buffer of exactly this size, allocated on the stream that writes it
+                        staging = torch.empty(param.numel(),
+                                              dtype=param.dtype,
+                                              device=get_accelerator().current_device_name())
+                        staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
+                    get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
+''', '''                if self.offload_copy_stream is not None:
+                    # copied at the start of backward already?
+                    staging = self.prefetched_staging.pop(param_id, None)
+                    if staging is None:
+                        with get_accelerator().stream(self.offload_copy_stream):
+                            # a staging buffer of exactly this size, allocated on the stream that writes it
+                            staging = torch.empty(param.numel(),
+                                                  dtype=param.dtype,
+                                                  device=get_accelerator().current_device_name())
+                            staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
+                    get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
+''')]
 VARIANTS = {
     "v3": EDITS,
     "v4a": EDITS + [EDIT_NO_FP32_OVERFLOW_SYNC],
     "v4b": EDITS + [EDIT_NO_FP32_OVERFLOW_SYNC] + EDITS_DEFERRED_NORM,
+    "v5": EDITS + [EDIT_NO_FP32_OVERFLOW_SYNC] + EDITS_DEFERRED_NORM + EDITS_PREFETCH,
 }
 
 
