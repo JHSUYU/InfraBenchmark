@@ -53,6 +53,9 @@ def main():
     # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
     with fleetrain.shard.Init(config_dict_or_path=ft_config):
         model = TinyLM(init=False)
+    # nn.MultiheadAttention reads the weights of its out_proj directly, not through out_proj's forward: fetch and
+    # release all of an attention layer's parameters together
+    fleetrain.utils.set_od_leaf_modules(model, [torch.nn.MultiheadAttention])
     # Same initial weights on every rank; different data on every rank.
     with fleetrain.shard.GatheredParameters(list(model.parameters()), modifier_rank=0):
         model.reset_parameters()

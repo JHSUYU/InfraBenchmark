@@ -40,7 +40,7 @@ There is no GPU here and the training cannot be re-run.
    `questions.json`.
 
    In every training step each rank computes, from its own batch, a gradient
-   for each of the model's 77 parameter tensors (names as in
+   for each of the model's 83 parameter tensors (names as in
    `model.named_parameters()`, for example `blocks.2.fc1.weight`). The
    gradients are then averaged over the four ranks, and the optimizer uses the
    average. Steps are numbered from 0, as in the logs. In both tables,

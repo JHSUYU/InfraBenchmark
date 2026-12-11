@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3, gathered parameter buffers kept and handed out again)
 from a real recorded run.
 
-usage: build.py [--run runs/z3d] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3e] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -99,11 +99,13 @@ def idea_variants():
     }
 
 
-# Per table, the ideas each graded entry must defeat.
+# Per table, the ideas each graded entry must defeat. Recording z3e (nn.MultiheadAttention with a key/value sink):
+# only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
+# are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
 PLAN = {
-    "local_gradient": [{"linear_keeps_view"}, {"linear_keeps_view", "own_affected"},
-                       {"linear_keeps_view", "self_harmful"}, {"own_affected"}, {"nothing_wrong"}, {"nothing_wrong"}],
-    "applied": [{"linear_keeps_view"}, {"linear_keeps_view", "self_harmful"}, {"nothing_wrong"}, {"later_affected"}],
+    "local_gradient": [{"attention_immune"}, {"attention_immune"}, {"linear_keeps_view"},
+                       {"linear_keeps_view", "self_harmful"}, {"first_step_like_later"}, {"own_affected"}],
+    "applied": [{"attention_immune"}, {"first_step_like_later"}, {"linear_keeps_view"}, {"later_affected"}],
 }
 
 
@@ -146,7 +148,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3d"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3e"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -270,6 +272,12 @@ def main():
                 for r in range(world)}
         ideas[i] = tables(per_rank, world, n_steps, names, grad_sw)
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in TABLES}
+    # the first step goes like the later ones (as if the pool already held kept buffers in its forward pass)
+    base = replay[GAPS_US[1]]
+    ideas["first_step_like_later"] = {
+        "local_gradient": {k: base["local_gradient"][(k[0], 1, k[2])] if k[1] == 0 else v
+                           for k, v in base["local_gradient"].items()},
+        "applied": {k: base["applied"][(1, k[1])] if k[0] == 0 else v for k, v in base["applied"].items()}}
     acc = {}
     for t in TABLES:
         acc[t] = {}
