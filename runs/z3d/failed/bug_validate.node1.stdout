@@ -1,0 +1,112 @@
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+WARNING:__main__:
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+*****************************************
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[2026-12-11 12:55:17,630] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+[2026-12-11 12:55:17,644] [INFO] [real_accelerator.py:203:get_accelerator] Setting ds_accelerator to cuda (auto detect)
+Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.triton/autotune, appears to be on an NFS system. While this is generally acceptable, if you experience slowdowns or hanging when DeepSpeed exits, it is recommended to set the TRITON_CACHE_DIR environment variable to a non-NFS path.
+Warning: The default cache directory for DeepSpeed Triton autotune, /u/vnr3ne/.triton/autotune, appears to be on an NFS system. While this is generally acceptable, if you experience slowdowns or hanging when DeepSpeed exits, it is recommended to set the TRITON_CACHE_DIR environment variable to a non-NFS path.
+[93m [WARNING] [0m Please specify the CUTLASS repo directory as environment variable $CUTLASS_PATH
+[93m [WARNING] [0m Please specify the CUTLASS repo directory as environment variable $CUTLASS_PATH
+[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
+[93m [WARNING] [0m NVIDIA Inference is only supported on Ampere and newer architectures
+[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
+[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
+[93m [WARNING] [0m sparse_attn requires a torch version >= 1.5 and < 2.0 but detected 2.2
+[93m [WARNING] [0m using untested triton version (2.2.0), only 1.0.0 is known to be compatible
+[2026-12-11 12:55:18,768] [INFO] [comm.py:637:init_distributed] cdb=None
+[2026-12-11 12:55:18,781] [INFO] [comm.py:637:init_distributed] cdb=None
+STAGE:2026-12-11 12:55:21 1241604:1241604 ActivityProfilerController.cpp:314] Completed Stage: Warm Up
+STAGE:2026-12-11 12:55:21 1241603:1241603 ActivityProfilerController.cpp:314] Completed Stage: Warm Up
+Traceback (most recent call last):
+Traceback (most recent call last):
+  File "/u/vnr3ne/InfraBenchmark/repro/z3/train.py", line 190, in <module>
+  File "/u/vnr3ne/InfraBenchmark/repro/z3/train.py", line 190, in <module>
+    main()
+    main()
+  File "/u/vnr3ne/InfraBenchmark/repro/z3/train.py", line 158, in main
+  File "/u/vnr3ne/InfraBenchmark/repro/z3/train.py", line 158, in main
+    engine.backward(loss)
+    engine.backward(loss)
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/utils/nvtx.py", line 15, in wrapped_fn
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/utils/nvtx.py", line 15, in wrapped_fn
+    ret_val = func(*args, **kwargs)
+    ret_val = func(*args, **kwargs)
+              ^^^^^^^^^^^^^^ ^ ^ ^ ^ ^ ^ ^ 
+      File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/engine.py", line 1976, in backward
+  ^^^^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/engine.py", line 1976, in backward
+    self.optimizer.backward(loss, retain_graph=retain_graph)
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/utils/nvtx.py", line 15, in wrapped_fn
+    self.optimizer.backward(loss, retain_graph=retain_graph)
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/utils/nvtx.py", line 15, in wrapped_fn
+    ret_val = func(*args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/zero/stage3.py", line 2216, in backward
+    ret_val = func(*args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/zero/stage3.py", line 2216, in backward
+        self.loss_scaler.backward(loss.float(), retain_graph=retain_graph)self.loss_scaler.backward(loss.float(), retain_graph=retain_graph)
+
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/fp16/loss_scaler.py", line 63, in backward
+  File "/u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/runtime/fp16/loss_scaler.py", line 63, in backward
+    scaled_loss.backward(retain_graph=retain_graph)
+    scaled_loss.backward(retain_graph=retain_graph)
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/_tensor.py", line 522, in backward
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/_tensor.py", line 522, in backward
+        torch.autograd.backward(torch.autograd.backward(
+
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/autograd/__init__.py", line 266, in backward
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/autograd/__init__.py", line 266, in backward
+        Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward passVariable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+
+RuntimeErrorRuntimeError: : Function LinearFunctionForZeroStage3Backward returned an invalid gradient at index 1 - got [4096, 256] but expected shape compatible with [0]Function LinearFunctionForZeroStage3Backward returned an invalid gradient at index 1 - got [4096, 256] but expected shape compatible with [0]
+
+[rank2]:[W observer.cpp:104] Warning: Leaked callback handle: 1 (function operator())
+[rank3]:[W observer.cpp:104] Warning: Leaked callback handle: 1 (function operator())
+[2026-12-11 12:56:13,961] torch.distributed.elastic.multiprocessing.api: [ERROR] failed (exitcode: -11) local_rank: 0 (pid: 1241603) of binary: /u/vnr3ne/InfraBenchmark/.venv/bin/python
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/run.py", line 816, in <module>
+    main()
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/errors/__init__.py", line 347, in wrapper
+    return f(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/run.py", line 812, in main
+    run(args)
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/run.py", line 803, in run
+    elastic_launch(
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/launcher/api.py", line 135, in __call__
+    return launch_agent(self._config, self._entrypoint, list(args))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/distributed/launcher/api.py", line 268, in launch_agent
+    raise ChildFailedError(
+torch.distributed.elastic.multiprocessing.errors.ChildFailedError: 
+=========================================================
+repro/z3/train.py FAILED
+---------------------------------------------------------
+Failures:
+[1]:
+  time      : 2026-12-11_12:56:13
+  host      : lynx04
+  rank      : 3 (local_rank: 1)
+  exitcode  : -11 (pid: 1241604)
+  error_file: <N/A>
+  traceback : Signal 11 (SIGSEGV) received by PID 1241604
+---------------------------------------------------------
+Root Cause (first observed failure):
+[0]:
+  time      : 2026-12-11_12:56:13
+  host      : lynx04
+  rank      : 2 (local_rank: 0)
+  exitcode  : -11 (pid: 1241603)
+  error_file: <N/A>
+  traceback : Signal 11 (SIGSEGV) received by PID 1241603
+=========================================================
