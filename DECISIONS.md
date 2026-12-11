@@ -1357,3 +1357,32 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 两次都说守了规则。b 说环境自动给它看了我的记忆索引，其中一行写着出题规则；它说没有用。
   这是试做环境的问题，不是题目的问题。已把索引的各行改成中性的说法。
 - 结论：第 3 版不够难（两次里过了一次）。
+
+### 第 2 题第 3 版：录制、验证、出题（2026-12-11，`runs/z3e`，job 7148668，adriatic01 2×Quadro RTX 4000 + lynx04 2×GTX 1080 Ti）
+
+- 4 次运行都正常结束。带 bug 的 3 次和正常运行比：83/83 个张量不同，第 2 步起 loss 不同。
+  最终 loss：bug_plain 8.361723，bug_traced 8.365151，正常 8.356087。join：无异常。
+- replay（50 µs）：每个 rank 304 个读里 297 对、7 错。错的都是 `blocks.0.attn.in_proj_weight`，第 1–7 步，4 个 rank 都一样。
+  前向留下的视图所在的显存，被 block 1 的 in_proj 收集写过。第 0 步没有错：池子一开始是空的，前向用的是新显存。
+- 对真实数字验证（bug_validate 的 rank*.pt，CPU 上用每步开始时的权重重算梯度）：2656 条全部一致，2516 对、140 错，没有不一致的。
+  140 = 4 rank × 7 步 × 5 个张量（tok.weight、pos、blocks.0.sink、blocks.0.ln1.weight/bias）。
+- 3 个时间间隔（0/50/500 µs）给出的答案都一样，没有判不了的条目，所以 10 题都计分。
+- 错误想法各错几条（local_gradient / applied）：
+
+  | 想法 | local | applied |
+  |---|---|---|
+  | attention_immune（等同于"全对"） | 140 | 35 |
+  | linear_keeps_view | 350 | 132 |
+  | self_harmful | 552 | 138 |
+  | first_step_like_later（第 0 步也像后面一样） | 20 | 5 |
+  | own_affected | 56 | 14 |
+  | later_affected | 1876 | 469 |
+
+- 出题计划：local 6 题 = attention_immune ×2，linear_keeps_view，linear_keeps_view+self_harmful，first_step_like_later，own_affected；
+  applied 4 题 = attention_immune，first_step_like_later，linear_keeps_view，later_affected。
+- 参考答案（只是写出已知答案的 oracle）通过；23 个改动答案的变体都不通过。
+- 弱点：
+  - 答案的规律很整齐：只有 block 0，只在第 1 步以后。
+  - "两次运行结果不同"说明一定有地方读了旧显存。如果 agent 认为普通 linear 都不受影响，它可能用排除法想到 attention。
+  - 环境里没有 PyTorch 源码，`_in_projection_packed` 的分路只能靠 agent 自己记得。
+- 仍然没有从 agent 的文件推出答案的参考解法。
