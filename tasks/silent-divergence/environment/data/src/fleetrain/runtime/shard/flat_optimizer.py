@@ -876,9 +876,6 @@ class FleetrainShardOptimizer(ShardOptimizer):
         if self.grad_queue_numel + param.numel() > self.sync_chunk_numel:
             self.report_grad_queue_memory("In grad_queue_push before flush_grad_queue", param.numel())
             self.flush_grad_queue()
-            if self.packed_grads and self.async_grad_sync:
-
-                self.grad_queue_slot = 1 - self.grad_queue_slot
             self.report_grad_queue_memory("In grad_queue_push after flush_grad_queue", param.numel())
 
         param_id = self.get_param_id(param)
@@ -892,6 +889,11 @@ class FleetrainShardOptimizer(ShardOptimizer):
                 self.oversize_param_to_sync = param
             else:
 
+                if len(self.grad_queue_buffers) == 0:
+                    self.grad_queue_buffers.append(
+                        torch.empty(int(self.sync_chunk_numel),
+                                    dtype=self.dtype,
+                                    device=get_accelerator().current_device_name()))
                 new_grad_tensor = self.grad_queue_buffers[self.grad_queue_slot].narrow(0, self.grad_queue_numel, param.numel())
                 new_grad_tensor.copy_(sync_grad.view(-1))
                 sync_grad.data = new_grad_tensor.data.view_as(sync_grad)
@@ -1336,16 +1338,20 @@ class FleetrainShardOptimizer(ShardOptimizer):
                     elif self.packed_grads:
                         self.keep_owned_grad(param)
                 else:
-                    if self.packed_grads and self.param_is_owned[param_id]:
-                        self.keep_owned_grad(param)
+                    if self.packed_grads:
+                        if self.param_is_owned[param_id]:
+                            self.keep_owned_grad(param)
+                        else:
+
+                            self.drop_param_grad(param)
 
         self.grad_queue_tensors = []
         self.grad_queue_params = []
         self.grad_queue_has_moe_params = False
         self.grad_queue_numel = 0
-        if self.packed_grads:
+        if self.packed_grads and self.async_grad_sync:
 
-            self.grad_queue_slot = (self.grad_queue_slot + 1) % len(self.grad_queue_buffers)
+            self.grad_queue_buffers = []
 
 
     def on_param_grad_ready(self, param, i):
@@ -1934,11 +1940,6 @@ class FleetrainShardOptimizer(ShardOptimizer):
             self.grad_queue_buffers.append(buf_0)
 
 
-            if self.async_grad_sync:
-                buf_1 = torch.empty(int(self.sync_chunk_numel),
-                                    dtype=self.dtype,
-                                    device=get_accelerator().current_device_name())
-                self.grad_queue_buffers.append(buf_1)
             self.grad_queue_slot = 0
 
         if self.custom_loss_scaler:

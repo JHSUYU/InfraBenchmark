@@ -5,15 +5,13 @@ usage: solve.py                       writes /app/answer.json
 
 Part 1 (source) is the result of reading src/fleetrain/runtime/shard/flat_optimizer.py:
 
-  * backward() allocates two gradient buffers, self.grad_queue_buffers[0] and [1], when
-    async_grad_sync is on, and sets self.grad_queue_slot = 0.
   * The gradient hook of every parameter ends up in
     push_grad_to_queue(). If the parameter does not
     fit into the current bucket any more, it first calls flush_grad_queue() for
-    the bucket collected so far and then switches self.grad_queue_slot to the other
-    buffer. Then it copies the parameter's gradient into
-    self.grad_queue_buffers[self.grad_queue_slot], on the current (compute) stream, behind the
-    gradients already in the bucket. A parameter that is larger than a whole
+    the bucket collected so far. Then it copies the parameter's gradient into
+    the bucket buffer self.grad_queue_buffers[self.grad_queue_slot], on the current (compute)
+    stream, behind the gradients already in the bucket, and makes param.grad a
+    VIEW of that part of the buffer. A parameter that is larger than a whole
     bucket is not copied: it becomes a bucket of its own and is reduced in its
     own gradient memory.
   * flush_grad_queue() -> sync_flat_grads() runs the averaging on
@@ -26,20 +24,34 @@ Part 1 (source) is the result of reading src/fleetrain/runtime/shard/flat_optimi
     partition are copied out of the buffer (keep_owned_grad); that copy
     is what the rank later applies to the weights.
   * sync_flat_grads() makes the reduction stream wait for the compute stream and
-    the compute stream wait for the reduction stream. Every wait is there.
-  * But the buffers do not alternate. flush_grad_queue() ends with
-        self.grad_queue_slot = (self.grad_queue_slot + 1) % len(self.grad_queue_buffers)
-    and its caller, push_grad_to_queue(), then
-    does
-        self.grad_queue_slot = 1 - self.grad_queue_slot
-    The two switches cancel: every bucket of a step is collected in
-    grad_queue_buffers[0]; grad_queue_buffers[1] is never used.
-  * The wait in sync_flat_grads() is issued at the hand-off of a bucket. The
-    gradient copies of bucket j+1 are issued after the hand-off of bucket j and
-    before the hand-off of bucket j+1: they are ordered after the reduction of
-    bucket j-1, not after the reduction of bucket j. With two alternating
-    buffers that is enough. In one buffer the copies of bucket j+1 overwrite the
-    data of bucket j while it is divided, reduced, copied back and copied out.
+    the compute stream wait for the reduction stream. Every wait is there. The
+    wait is issued at the hand-off of a bucket: the gradient copies of bucket
+    j+1 are issued after the hand-off of bucket j and before the hand-off of
+    bucket j+1, so they are ordered after the reduction of bucket j-1, NOT after
+    the reduction of bucket j. That is fine as long as bucket j+1 is collected
+    in other memory than bucket j.
+  * It reads as if that were the case: backward() creates one buffer, and
+    push_grad_to_queue() creates a new one
+    (torch.empty) whenever self.grad_queue_buffers is empty; flush_grad_queue() ends
+    with self.grad_queue_buffers = [] "the next bucket takes a new one". No variable is
+    shared between two buckets.
+  * But a new tensor is not new memory. At the end of flush_grad_queue()
+    nothing refers to the buffer any more: the gradients this rank owns were
+    re-pointed to the partition buffer (keep_owned_grad), the gradients
+    of the other ranks' parameters were cleared (drop_param_grad), the
+    lists of the bucket were reset and self.grad_queue_buffers was emptied - all of it
+    on the host, while the work of the reduction stream on that buffer is still
+    queued. PyTorch's CUDA memory pool takes the block back at once and gives
+    it to the next request of that size on that stream: the torch.empty of the
+    next bucket. Bucket j+1 is then written into the memory in which bucket j
+    is still being divided, concatenated, copied back and copied out.
+  * Which buckets are hit follows from two more facts (memory_of_buckets()
+    below): the first buffer of a step stays referenced by the local variable
+    buf_0 of backward(), and a buffer that went directly into an NCCL
+    collective (bucket reduced in place) is kept back by the pool until the
+    collective has finished (ProcessGroupNCCL registers it with the pool),
+    while the buffer of a bucket that was reduced in a torch.cat temporary is
+    not.
 
 Part 2 (which gradient is where) comes from src/model.py, src/train.py and the
 first line of the logs:
@@ -83,7 +95,9 @@ Part 3 (trace):
     issued, before the event_record, to the stream the event was recorded on;
     the sync_* records do the same for the host and thereby for everything
     issued later (happens_before()).
-  * The contents of the buffers and of the temporaries are then replayed element
+  * Which memory each bucket was collected in is worked out per rank and step
+    (memory_of_buckets()).
+  * The contents of that memory and of the temporaries are then replayed element
     by element in the order in which the GPU really ran the operations
     (t_start_us). Where two operations of different streams touch the same
     elements, at least one of them writes, no order is guaranteed and the two
@@ -158,11 +172,11 @@ def partition_slices(world):
     return out
 
 
-def layout(bucket_size, world, order=None, two_buffers=False):
+def layout(bucket_size, world, order=None):
     """Buckets of one training step, as the library forms them.
 
-    order and two_buffers exist only so that the task authors can compute what
-    WRONG assumptions would give (taskgen/test_grader.py)."""
+    order exists only so that the task authors can compute what a WRONG
+    assumption would give (taskgen/build_task.py, taskgen/test_grader.py)."""
     size = dict(model_parameters())
     owners = partition_slices(world)
     dest = {name: sorted((first, r) for r in range(world) for n2, (first, _) in owners[r].items() if n2 == name)
@@ -205,10 +219,10 @@ def layout(bucket_size, world, order=None, two_buffers=False):
                 cur_group, numel = [], 0
         if cur_group:
             groups.append(cur_group)
-        # (the two switches of the buffer index cancel: always buffer 0)
-        space = "own:" + names[0] if oversized else f"buffer{j % 2}" if two_buffers else "buffer0"
-        buckets.append({"params": names, "offset": offset, "elements": pos, "oversized": oversized, "space": space,
-                        "groups": groups})
+        # which memory a bucket is collected in is decided at run time: see memory_of_buckets()
+        buckets.append({"params": names, "offset": offset, "elements": pos, "oversized": oversized,
+                        "space": "own:" + names[0] if oversized else None, "groups": groups,
+                        "in_place": all(len(g) == 1 for g in groups)})
     bucket_of = {n: j for j, b in enumerate(buckets) for n in b["params"]}
     return {"buckets": buckets, "size": size, "owners": owners, "bucket_of": bucket_of, "bucket_size": bucket_size}
 
@@ -360,22 +374,152 @@ def happens_before(recs):
     return snap
 
 
-def replay_step(buckets, L, me, gap_us, snap):
-    """One rank, one step. -> (handed_over, fed, stored)
+MAX_ALTERNATIVES = 64
+
+
+def memory_of_buckets(buckets, L, gap_us, memory="pool"):
+    """Which piece of GPU memory each bucket of one step of one rank is collected in.
+    -> list of alternatives; an alternative is a list with one name per bucket.
+
+    The library asks PyTorch for a new buffer for every bucket (torch.empty), but PyTorch's CUDA
+    memory pool hands out memory that was freed before. What the pool does (PyTorch 2.2,
+    c10/cuda/CUDACachingAllocator.cpp and torch/csrc/distributed/c10d/ProcessGroupNCCL.cpp):
+      * A block is returned to the pool the moment the last tensor that refers to it is gone. The
+        pool knows nothing about work on that block that is still queued on another stream.
+      * A request is served from the free blocks of the stream that is current at the request,
+        smallest sufficient block first, lowest address first. All bucket buffers have the same
+        size and are requested on the compute stream, so a bucket gets the lowest free block that
+        was a bucket buffer before. Blocks are numbered here in that order: 0 is the lowest.
+      * Exception: a block that was handed directly to an NCCL collective is registered with the
+        pool (recordStream). When it is freed, the pool keeps it back until the work that was
+        queued on the communication stream at that moment has finished, and looks at that again
+        on every later request.
+    What the library does with the references:
+      * The buffer of the first bucket of a step is created in backward() and stays referenced by
+        the local variable buf_0 until backward() returns: it is not freed during the step.
+      * Every other buffer is referenced only by self.grad_queue_buffers and by the gradients of the
+        parameters collected in it (param.grad is made a view of the buffer). flush_grad_queue()
+        re-points the gradients this rank owns to the partition buffer, clears the others and
+        empties self.grad_queue_buffers: after the hand-off nothing refers to the buffer.
+      * A bucket whose slices all go to one rank is reduced in place in the buffer (registered,
+        kept back until its all_reduce has finished). A bucket with slices for several ranks is
+        reduced in a torch.cat temporary: its buffer is NOT registered and is free at once.
+    So: bucket j+1 gets the lowest block that is free when its first gradient arrives. Whether a
+    kept-back block is free again by then is read from the trace: the end of the all_reduce
+    (t_end_us) against the time the host asked for the new buffer, which lies between the last
+    call of the previous hand-off and the first gradient copy of the bucket (t_submit_us). If
+    that cannot be told, both possibilities are followed.
+
+    memory != "pool" exists only so that the task authors can compute what WRONG assumptions
+    would give (taskgen/test_grader.py):
+      "fresh"      every bucket has memory of its own (what the library text suggests)
+      "previous"   every bucket is collected in the memory of the bucket before it
+      "unregistered"  as "pool", but in-place buckets are free at once as well
+      "first_freed"   as "pool", but the first buffer of the step is freed like the others"""
+    normal = [j for j, B in enumerate(L["buckets"]) if not B["oversized"]]
+    if memory == "fresh":
+        return [[B["space"] or f"block of bucket {j}" for j, B in enumerate(L["buckets"])]]
+    if memory == "previous":
+        return [[B["space"] or "block 0" for B in L["buckets"]]]
+
+    alternatives = []
+
+    def go(pos, held, free_now, kept_back, names):
+        """held: blocks in use; free_now: blocks certainly free; kept_back: [(block, end of all_reduce)]"""
+        if len(alternatives) >= MAX_ALTERNATIVES:
+            return
+        if pos == len(normal):
+            alternatives.append([B["space"] or names[j] for j, B in enumerate(L["buckets"])])
+            return
+        j = normal[pos]
+        seen, B = buckets[j], L["buckets"][j]
+        if pos == 0:
+            options = [(0, [])]  # allocated in backward(), before anything of the step was freed
+        else:
+            # the host asked for the buffer somewhere in [t_lo, t_hi]
+            prev = buckets[normal[pos - 1]]["red"]
+            t_lo = max(op["t_submit_us"] for op in prev)
+            t_hi = seen["fills"][0]["t_submit_us"]
+            sure, maybe, still = [], [], []
+            for blk, t_end in kept_back:
+                (sure if t_end + gap_us <= t_lo else still if t_end >= t_hi + gap_us else maybe).append((blk, t_end))
+            options = []
+            for mask in range(1 << len(maybe)):
+                back = [m for i, m in enumerate(maybe) if mask >> i & 1]
+                rest = still + [m for i, m in enumerate(maybe) if not mask >> i & 1]
+                avail = set(free_now) | {blk for blk, _ in sure + back}
+                busy = held | {blk for blk, _ in rest}
+                blk = min(avail) if avail else min(x for x in range(len(L["buckets"]) + 1) if x not in busy)
+                options.append((blk, rest, avail - {blk}))
+        for opt in options:
+            blk = opt[0]
+            rest = opt[1]
+            avail = opt[2] if len(opt) > 2 else set()
+            names2 = dict(names)
+            names2[j] = f"block {blk}"
+            held2, free2, kept2 = set(held), set(avail), list(rest)
+            if pos == 0 and memory != "first_freed":
+                held2.add(blk)  # buf_0 in backward() keeps it alive
+            elif B["in_place"] and memory != "unregistered":
+                t_end = max(op["t_end_us"] for op in seen["red"] if op["name"] == "nccl::all_reduce")
+                kept2.append((blk, t_end))
+            else:
+                free2.add(blk)
+            go(pos + 1, held2, free2, kept2, names2)
+
+    go(0, set(), set(), [], {})
+    return alternatives
+
+
+def _merge_segments(xs, ys):
+    """Two run-length descriptions of the same elements -> one; where they differ: unknown."""
+    points = sorted({p for a, b, _ in xs + ys for p in (a, b)})
+    out = []
+    for a, b in zip(points, points[1:]):
+        la = [lab for x, y, lab in xs if x <= a and b <= y]
+        lb = [lab for x, y, lab in ys if x <= a and b <= y]
+        if not la and not lb:
+            continue
+        lab = la[0] if la and lb and la[0] == lb[0] else U
+        if out and out[-1][1] == a and out[-1][2] == lab:
+            out[-1][1] = b
+        else:
+            out.append([a, b, lab])
+    return out
+
+
+def replay_alternatives(buckets, L, me, gap_us, snap, memory="pool"):
+    """replay_step() for every possible placement of the buckets; what differs is unknown."""
+    result = None
+    for space_of in memory_of_buckets(buckets, L, gap_us, memory):
+        handed, fed, stored = replay_step(buckets, L, me, gap_us, snap, space_of)
+        if result is None:
+            result = (handed, fed, stored)
+            continue
+        h0, f0, s0 = result
+        result = ({n: h0[n] if h0[n] == handed[n] else "unknown" for n in h0},
+                  {j: _merge_segments(f0[j], fed[j]) for j in f0},
+                  {n: _merge_segments(s0[n], stored[n]) for n in s0})
+    return result
+
+
+def replay_step(buckets, L, me, gap_us, snap, space_of):
+    """One rank, one step, one placement of the buckets (space_of[j]: memory of bucket j).
+    -> (handed_over, fed, stored)
     handed_over {parameter: "intact" | "corrupted" | "unknown"}
     fed         {bucket: segments that went into its all_reduce(s)}, in bucket coordinates
     stored      {parameter: segments the rank copied out for its own partition}, in bucket coordinates"""
     spaces = {}
-    for B in L["buckets"]:
+    for j, B in enumerate(L["buckets"]):
         if B["oversized"]:
-            spaces[B["space"]] = Space(B["elements"], ("g", B["params"][0], 0, 0))  # the gradient itself
+            spaces[space_of[j]] = Space(B["elements"], ("g", B["params"][0], 0, 0))  # the gradient itself
         else:
-            spaces.setdefault(B["space"], Space(L["bucket_size"], X))  # freshly allocated buffer
+            spaces.setdefault(space_of[j], Space(L["bucket_size"], X))  # whatever the memory held before
 
     # one event per GPU operation that matters; "r" / "w": (memory, first element, end) it reads / writes
     events = []
     for j, (seen, B) in enumerate(zip(buckets, L["buckets"])):
-        buf = B["space"]
+        buf = space_of[j]
         assert len(seen["fills"]) == (0 if B["oversized"] else len(B["params"])), ("gradient copies", j)
         for op, name in zip(seen["fills"], B["params"]):
             lo = B["offset"][name]
@@ -529,7 +673,7 @@ def applied_step(per_rank, L):
     return out, kept
 
 
-def solve(gap_us=GAP_US, with_kept=False, **layout_args):
+def solve(gap_us=GAP_US, with_kept=False, memory="pool", **layout_args):
     """-> (handed_over {rank: {step: table}}, applied {step: table}[, kept {step: {parameter: {rank: state}}}])"""
     bucket_size, world, n_steps = config()
     L = layout(bucket_size, world, **layout_args)
@@ -538,7 +682,7 @@ def solve(gap_us=GAP_US, with_kept=False, **layout_args):
         recs = load(rank)
         snap = happens_before(recs)
         steps = complete_steps(recs, L, n_steps)
-        per_rank[rank] = {s: replay_step(b, L, rank, gap_us, snap) for s, b in steps.items()}
+        per_rank[rank] = {s: replay_alternatives(b, L, rank, gap_us, snap, memory) for s, b in steps.items()}
     common = sorted(set.intersection(*[set(v) for v in per_rank.values()]))
     names = [n for n, _ in model_parameters()]
     handed = {r: {s: {n: per_rank[r][s][0][n] for n in names} for s in common} for r in per_rank}
@@ -579,15 +723,19 @@ def main():
                              "not_recorded") for q in questions["handed_over"]],
         "applied": answers_applied,
         "explanation":
-        ("All stream waits are in place: sync_flat_grads() orders the compute stream and the reduction stream in "
-         "both directions. The fault is that the two gradient buffers never alternate. flush_grad_queue() ends "
-         "by advancing grad_queue_slot, and its caller push_grad_to_queue() switches "
-         "grad_queue_slot again right after the call, so the index is back where it was and every bucket of a step is "
-         "collected in the same buffer. The gradient copies of the next bucket are issued before that bucket's "
-         "hand-off, so they wait only for the reduction of the bucket before last; they overwrite the bucket "
-         "that is still being divided, reduced, copied back and copied out. How it turns out depends on timing, "
-         f"hence the run-to-run differences. Complete steps in the trace: {sorted(applied)}; applied gradients "
-         f"over all of them: {dict(counts)}."),
+        ("All stream waits are in place. The fault is the lifetime of the bucket buffers. Every bucket takes a "
+         "new buffer with torch.empty, and flush_grad_queue() drops every reference to the buffer right after "
+         "the hand-off: it re-points the gradients this rank owns, clears the gradients of the other ranks' "
+         "parameters (they are views of the buffer) and empties self.grad_queue_buffers, while the reduction stream "
+         "still has its work on that buffer queued. PyTorch's CUDA memory pool does not know about queued "
+         "work of other streams: it takes the block back at once and gives the same memory to the torch.empty "
+         "of the next bucket. The gradient copies of the next bucket wait only for the reduction of the "
+         "bucket before last, so they overwrite the bucket that is still being divided, concatenated, copied "
+         "back and copied out. Not every bucket is hit: the first buffer of a step stays referenced by buf_0 in "
+         "backward(), and a buffer that was reduced in place by NCCL is kept back by the pool until the "
+         "collective has finished; the buffer of a bucket reduced in a torch.cat temporary is free at once. "
+         "How it turns out depends on timing, hence the run-to-run differences. Complete steps in the trace: "
+         f"{sorted(applied)}; applied gradients over all of them: {dict(counts)}."),
     }
     with open(os.path.join(APP, "answer.json"), "w") as f:
         json.dump(answer, f, indent=1)

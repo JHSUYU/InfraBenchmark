@@ -257,7 +257,11 @@ def replay_step(ops, unordered, gap_us):
 
     # A parameter larger than the bucket is not copied anywhere: it is reduced in its own gradient
     # storage. That storage holds the gradient from the start (before any foreign writer).
+    # If the storage is memory that an earlier bucket of the step occupied, the operations that
+    # produce the gradient show up as "foreign" writers of that memory: a foreign write into the
+    # storage that was issued before the parameter's hand-off is the gradient being produced.
     filled = {r["fill_param"] for r, k in rel if k == "fill"}
+    own_div = {}  # parameter reduced in its own storage -> seq of its div
     for r, k in sorted(rel, key=lambda x: x[0]["seq"]):
         if k == "div" and len(r["bucket_params"]) == 1 and r["bucket_params"][0] not in filled \
                 and r["bucket_params"][0] not in home:
@@ -265,6 +269,7 @@ def replay_step(ops, unordered, gap_us):
             (b, lo, hi), = acc[r["seq"]][1]
             state[b].set(lo, hi, GRAD, pid(name), 0, 0)
             home[name] = (b, lo, hi)
+            own_div[name] = r["seq"]
 
     for r, k in sorted(rel, key=lambda x: (x[0]["t_start_us"], x[0]["seq"])):
         seq = r["seq"]
@@ -275,6 +280,11 @@ def replay_step(ops, unordered, gap_us):
         elif k == "foreign":
             for b, lo, hi in wr:
                 state[b].set(lo, hi, FOREIGN)
+                for name, dseq in own_div.items():
+                    hb, hlo, hhi = home[name]
+                    if hb == b and seq < dseq and max(lo, hlo) < min(hi, hhi):
+                        x, y = max(lo, hlo), min(hi, hhi)
+                        state[b].set(x, y, GRAD, pid(name), x - hlo, 0)
         elif k == "fill":
             (b, lo, hi), = wr
             name = r["fill_param"]

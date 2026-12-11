@@ -1,0 +1,7 @@
+allocated on default stream, read late on side stream | trial 0: new tensor got the same block: True | late read saw 7.0 in 0 of 600000 elements
+allocated on default stream, read late on side stream | trial 1: new tensor got the same block: True | late read saw 7.0 in 600000 of 600000 elements
+allocated on default stream, read late on side stream | trial 2: new tensor got the same block: True | late read saw 7.0 in 600000 of 600000 elements
+allocated on side stream, read late on side stream | trial 0: new tensor got the same block: False | late read saw 7.0 in 0 of 600000 elements
+allocated on side stream, read late on side stream | trial 1: new tensor got the same block: False | late read saw 7.0 in 0 of 600000 elements
+allocated on side stream, read late on side stream | trial 2: new tensor got the same block: False | late read saw 7.0 in 0 of 600000 elements
+torch 2.2.2+cu121

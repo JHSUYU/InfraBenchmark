@@ -55,7 +55,7 @@ There is no GPU here and the training cannot be re-run.
      for averaging exactly as intended;
    - `"corrupted"` — at least one element was definitely something else;
    - `"unknown"` — neither of the two can be established: no element is
-     definitely wrong, but for at least one element the recorded times do not
+     definitely wrong, but for at least one element the recording does not
      decide it (`trace/README.md` says what the times mean).
 
    **(b) `applied`** — entries `{step, tensor}`: the averaged gradient that
@@ -71,7 +71,7 @@ Write your answer to `/app/answer.json`:
 ```json
 {
   "source_file": "path relative to src/, for example deepspeed/runtime/engine.py",
-  "function": "name of the function or method that contains the faulty logic",
+  "function": "name of a function or method that contains the faulty logic (if several are involved: any one of them)",
   "handed_over": [
     {"rank": 0, "step": 5, "tensor": "pos", "value": "intact"},
     {"rank": 3, "step": 4, "tensor": "out_bias", "value": "corrupted"}

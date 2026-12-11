@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=rec6
+#SBATCH --job-name=rec7
 #SBATCH --partition=gpu
 #SBATCH --constraint=rtx_2080ti
 #SBATCH --nodes=1
@@ -7,9 +7,9 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G
 #SBATCH --time=00:30:00
-#SBATCH --output=runs/v6/slurm-%j.out
+#SBATCH --output=runs/v7/slurm-%j.out
 
-# Sixth recording (task version 6): the library copy with the injected bug (repro/make_patched.py), 8 steps.
+# Seventh recording (task version 7): the library copy with the injected bug (repro/make_patched.py), 8 steps.
 #   off_plain / off_traced      baseline, without and with the recorder
 #   buggy_plain                 "run A" of the task (no recorder)
 #   buggy_traced                "run B" of the task: the recording the agent gets
@@ -27,7 +27,7 @@ export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
 # keep DeepSpeed caches inside this directory
 export TRITON_CACHE_DIR=$PWD/.cache/triton
-OUT=${OUT:-runs/v6}
+OUT=${OUT:-runs/v7}
 STEPS=${STEPS:-8}
 LR=${LR:-0.5}
 BUCKET=${BUCKET:-600000}  # reduce_bucket_size (elements)

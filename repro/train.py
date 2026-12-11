@@ -49,6 +49,8 @@ def main():
     # <<< recorder
 
     torch.use_deterministic_algorithms(True)
+    # deterministic kernels only; skip the extra fill of newly created tensors (it costs time)
+    torch.utils.deterministic.fill_uninitialized_memory = False
     deepspeed.init_distributed(dist_backend="nccl")
     rank = dist.get_rank()
     world = dist.get_world_size()

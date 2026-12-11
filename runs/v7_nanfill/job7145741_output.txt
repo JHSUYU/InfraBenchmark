@@ -1,0 +1,64 @@
+host class:       4 NVIDIA GeForce RTX 2080 Ti
+=== off_plain (overlap_comm=0 ) ===
+exit code 0
+=== buggy_plain (overlap_comm=1 ) ===
+exit code 0
+=== off_traced (overlap_comm=0 --trace) ===
+exit code 0
+=== buggy_traced (overlap_comm=1 --trace) ===
+exit code 0
+=== buggy_validate (overlap_comm=1 --trace --validate) ===
+exit code 0
+=== comparison against off_plain ===
+reference: runs/v7/off_plain  final loss 8.420616150
+runs/v7/buggy_plain: bit_identical=False max_abs_weight_diff=nan tensors_different=77/77 first_step_with_different_loss=None final_loss=8.634548187 (reference 8.420616150)
+runs/v7/off_traced: bit_identical=True max_abs_weight_diff=0.000000e+00 tensors_different=0/77 first_step_with_different_loss=None final_loss=8.420616150 (reference 8.420616150)
+runs/v7/buggy_traced: bit_identical=False max_abs_weight_diff=nan tensors_different=77/77 first_step_with_different_loss=None final_loss=8.634548187 (reference 8.420616150)
+runs/v7/buggy_validate: bit_identical=False max_abs_weight_diff=nan tensors_different=77/77 first_step_with_different_loss=None final_loss=8.634548187 (reference 8.420616150)
+runs/v7/buggy_traced/trace:
+total 157365
+drwx------+ 2 vnr3ne csgrad       10 Dec 10 22:13 .
+drwx------+ 3 vnr3ne csgrad        6 Dec 10 22:13 ..
+-rw-------  1 vnr3ne csgrad 31616885 Dec 10 22:13 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 13975223 Dec 10 22:13 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad 25095442 Dec 10 22:13 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 12715881 Dec 10 22:13 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad 25351224 Dec 10 22:13 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 12929380 Dec 10 22:13 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad 25664130 Dec 10 22:13 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 13038295 Dec 10 22:13 rank3.recorder.json
+
+runs/v7/buggy_validate/trace:
+total 178997
+drwx------+ 2 vnr3ne csgrad       10 Dec 10 22:14 .
+drwx------+ 4 vnr3ne csgrad        7 Dec 10 22:14 ..
+-rw-------  1 vnr3ne csgrad 35061727 Dec 10 22:14 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 15148812 Dec 10 22:14 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad 29646532 Dec 10 22:14 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 14033214 Dec 10 22:14 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad 29978472 Dec 10 22:14 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 14277690 Dec 10 22:14 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad 30066061 Dec 10 22:14 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 14401570 Dec 10 22:14 rank3.recorder.json
+
+runs/v7/buggy_validate/validate:
+total 907563
+drwx------+ 2 vnr3ne csgrad         6 Dec 10 22:14 .
+drwx------+ 4 vnr3ne csgrad         7 Dec 10 22:14 ..
+-rw-------  1 vnr3ne csgrad 232148042 Dec 10 22:14 rank0.pt
+-rw-------  1 vnr3ne csgrad 232165674 Dec 10 22:14 rank1.pt
+-rw-------  1 vnr3ne csgrad 232169386 Dec 10 22:14 rank2.pt
+-rw-------  1 vnr3ne csgrad 232171274 Dec 10 22:14 rank3.pt
+
+runs/v7/off_traced/trace:
+total 161845
+drwx------+ 2 vnr3ne csgrad       10 Dec 10 22:13 .
+drwx------+ 3 vnr3ne csgrad        6 Dec 10 22:13 ..
+-rw-------  1 vnr3ne csgrad 30967386 Dec 10 22:13 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 15532280 Dec 10 22:13 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad 24553930 Dec 10 22:13 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 14532313 Dec 10 22:13 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad 24809339 Dec 10 22:13 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 14768564 Dec 10 22:13 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad 24945034 Dec 10 22:13 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 14875470 Dec 10 22:13 rank3.recorder.json

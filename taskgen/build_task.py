@@ -1,6 +1,6 @@
 """Build the Harbor task directory from a real recorded run.
 
-usage: build_task.py [--run runs/v6] [--out tasks/silent-divergence] [--no-disguise]
+usage: build_task.py [--run runs/v7] [--out tasks/silent-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/ and tracer/):
     RUN/buggy_plain/train.log                log of "run A" (no recorder)
@@ -33,10 +33,15 @@ choose_questions(): 10 graded ones chosen as contrasts, plus two that the record
   (1) it gets the same definite state when two unordered operations are called "simultaneous" within
       0, 50 and 500 microseconds (so it does not depend on where exactly one draws that line), and
   (2) it does not depend on which of a module's two parameters gets its gradient first, as far as the
-      trace given to the agent cannot tell (see undecidable_orders()).
+      trace given to the agent cannot tell (see undecidable_orders()), and
+  (3) (version 7) the reference solution, which reads only what the agent gets and has to work out
+      from PyTorch's rules which bucket is collected in which memory, arrives at the same definite
+      state for all three gaps. tracer/replay.py knows the real memory; where the agent's files do
+      not decide which memory a bucket got, the entry is not graded.
 
-Last step of the build: the reference solution, which reads only what the agent gets, is run for all
-three gaps and compared with tracer/replay.py entry by entry.
+Last step of the build: the reference solution is compared with tracer/replay.py entry by entry. It
+may answer "unknown" where the replay is definite, never the other way round, and never a different
+definite state.
 """
 import argparse
 import collections
@@ -64,8 +69,8 @@ CUT_STEP = 1  # the given trace starts inside this training step
 # per rank: the file starts right after the bucket hand-off that is this fraction of the way through CUT_STEP
 CUT_FRACTION = (0.16, 0.53, 0.34, 0.75)
 GAPS_US = (0.0, 50.0, 500.0)
-# The questions (choose_questions): version 6 asks few entries, chosen as contrasts. 10 are graded
-# (handed_over: 3 corrupted, 2 intact, 1 not recorded; applied: 2 wrong, 1 correct, 1 not recorded), 2 are not
+# The questions (choose_questions): few entries, chosen as contrasts. 10 are graded
+# (handed_over: 2 corrupted, 3 intact, 1 not recorded; applied: 2 wrong, 1 correct, 1 not recorded), 2 are not
 # (one per table that the recording does not decide).
 N_GRADED = 10
 N_LISTED = N_GRADED + 2
@@ -90,11 +95,12 @@ TIME_KEYS = ("t_us", "t_submit_us", "t_start_us", "t_end_us")
 #   reduce_ipg_grads - issues the reduction of the current buffer and returns without making the caller
 #                     wait for the previous one.
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
-# Task version 6: the library is the copy with the INJECTED bug (repro/make_patched.py): the buffer index is
-# switched twice per bucket, once at the end of reduce_ipg_grads (added) and once in its caller (upstream), so
-# the two buffers never alternate. Either of the two functions is taken. NOT taken: average_tensor - it
-# contains both stream waits and is correct (it is where the public bug #5545 was) - and backward, where the
-# buffers are allocated (correctly).
+# Task version 7: the library is the copy with the INJECTED bug (repro/make_patched.py): every bucket takes a
+# new buffer (in reduce_independent_p_g_buckets_and_remove_grads), and reduce_ipg_grads drops every reference
+# to the buffer right after the hand-off (it clears the gradients of other ranks' parameters and empties
+# self.ipg_buffer) while the reduction is still queued; PyTorch's memory pool then gives the same memory to
+# the next bucket. Either of the two functions is taken. NOT taken: average_tensor - it contains both stream
+# waits and is correct (it is where the public bug #5545 was) - and backward.
 FUNCTIONS = ("reduce_ipg_grads", "reduce_independent_p_g_buckets_and_remove_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "injected", "deepspeed")
 # The library modules that are shipped (original names): what the training run goes through. The other
@@ -225,62 +231,76 @@ def accepted_answers(states_per_gap, all_states):
     return [states_per_gap[0]]
 
 
-def choose_questions(acc_h, acc_a, bad_ranks, names, world, steps, all_steps):
+def choose_questions(acc_h, acc_a, naive, names, world, steps, all_steps):
     """acc_h[(rank, step, name)] / acc_a[(step, name)] = accepted values (one = decided, three = undecided).
-    Deterministic. -> (handed_over questions, applied questions) as key tuples.
+    naive[idea] = (handed_over, applied) tables that a simpler, wrong idea of the memory would give.
+    Deterministic. -> (handed_over questions, applied questions, notes) with the questions as key tuples.
 
-    Version 6 asks few entries (10 graded), chosen as CONTRASTS, so that no simple rule answers them:
-      handed_over  one "corrupted" entry per rank that has one; an "intact" entry of the same rank and tensor
-                   in the step just before or after (same code path, other timing); an "intact" entry of
-                   another rank for the same step and tensor (same step, other rank); one entry of a step
-                   that is not completely in the trace; one that the recording does not decide
-      applied      two "wrong" entries (different tensors), one "correct" entry of a tensor next to a wrong
-                   one, one entry of a step that is not completely in the trace, one undecided"""
+    Version 7 asks few entries (10 graded), chosen as CONTRASTS, so that no simple rule answers them:
+      handed_over  two "corrupted" entries (different ranks); an "intact" entry of the same rank and tensor
+                   as one of them in a neighbouring step (same code path, other timing); an "intact" entry
+                   that "every bucket is collected in the memory of the one before" AND "the pool gives
+                   freed memory back at once, always" both call corrupted; an "intact" entry that is called
+                   corrupted if the first buffer of the step is taken to be freed like the others (else a
+                   second one of the previous kind); one entry of a step that is not completely in the
+                   trace; one that the recording does not decide
+      applied      two "wrong" entries (different tensors and steps), one "correct" entry that "memory of
+                   the bucket before" calls wrong (else one next to a wrong tensor), one entry of a step
+                   that is not completely in the trace, one undecided"""
     rng = random.Random(QUESTION_SEED)
     missing = [s for s in all_steps if s not in steps]
     assert missing, "need a step that is not completely in the trace"
     idx = {n: i for i, n in enumerate(names)}
     H = lambda r, s, n: acc_h.get((r, s, n), [None] * 3)  # noqa: E731
+    nh = lambda idea, k: naive[idea][0][k[0]][k[1]][k[2]]  # noqa: E731
+    na = lambda idea, k: naive[idea][1][k[0]][k[1]]  # noqa: E731
+    notes = {}
 
-    def choice(pool, what):
-        pool = sorted(pool)
+    def choice(pool, what, fallback=None):
+        pool = sorted(set(pool))
+        notes[what] = len(pool)
+        if not pool and fallback is not None:
+            return choice(fallback[0], fallback[1])
         assert pool, f"nothing to choose from: {what}"
         return rng.choice(pool)
 
-    q_h = []
-    # (1) one corrupted entry per rank; where possible one whose neighbouring step is intact for the same
-    #     rank and tensor, and that neighbour is asked as well (2)
-    for r in range(world):
-        corrupted = [k for k, a in acc_h.items() if k[0] == r and a == ["corrupted"]]
-        if not corrupted:
-            continue
-        flips = [(k, (r, s2, k[2])) for k in corrupted for s2 in (k[1] - 1, k[1] + 1) if H(r, s2, k[2]) == ["intact"]]
-        if flips and sum(H(*k) == ["intact"] for k in q_h) < 1:
-            bad, good = choice(flips, "flip")
-            q_h += [bad, good]
-        else:
-            q_h.append(choice([k for k in corrupted if k not in q_h], "corrupted"))
-    assert sum(H(*k) == ["corrupted"] for k in q_h) >= 3 and any(H(*k) == ["intact"] for k in q_h), q_h
-    # (3) another rank, same step and tensor as one of the corrupted entries, definitely intact
-    others = [(r2, s, n) for (r, s, n) in q_h if H(r, s, n) == ["corrupted"] for r2 in range(world)
-              if H(r2, s, n) == ["intact"] and (r2, s, n) not in q_h]
-    q_h.append(choice(others, "same step and tensor, other rank"))
-    hot = sorted({k[2] for k, a in acc_h.items() if a == ["corrupted"]})  # tensors that are corrupted somewhere
+    corrupted = [k for k, a in acc_h.items() if a == ["corrupted"]]
+    intact = [k for k, a in acc_h.items() if a == ["intact"]]
+    # (1) a corrupted entry whose neighbouring step is intact for the same rank and tensor, and that neighbour
+    flips = [(k, (k[0], s2, k[2])) for k in corrupted for s2 in (k[1] - 1, k[1] + 1) if H(k[0], s2, k[2]) == ["intact"]]
+    bad, good = choice(flips, "corrupted with an intact neighbouring step")
+    q_h = [bad, good]
+    # (2) a corrupted entry of another rank (and another step if there is one)
+    q_h.append(choice([k for k in corrupted if k[0] != bad[0] and k[1] != bad[1]], "corrupted, other rank and step",
+                      ([k for k in corrupted if k[0] != bad[0]], "corrupted, other rank")))
+    # (3) intact, although both simpler ideas of the memory say corrupted
+    both = [k for k in intact if k not in q_h and nh("previous", k) == "corrupted" and nh("unregistered", k) == "corrupted"]
+    q_h.append(choice(both, "intact; 'memory of the bucket before' and 'freed at once' say corrupted",
+                      ([k for k in intact if k not in q_h and nh("previous", k) == "corrupted"],
+                       "intact; 'memory of the bucket before' says corrupted")))
+    # (4) intact, corrupted if the first buffer of the step were freed like the others
+    first = [k for k in intact if k not in q_h and nh("first_freed", k) == "corrupted"]
+    q_h.append(choice(first, "intact; corrupted if the first buffer were freed",
+                      ([k for k in intact if k not in q_h and nh("previous", k) == "corrupted"
+                        and k[2] != q_h[-1][2]], "intact; 'memory of the bucket before' says corrupted (second)")))
+    hot = sorted({k[2] for k in corrupted})  # tensors that are corrupted somewhere
     q_h.append(choice([(r, missing[-1], n) for r in range(1, world) for n in hot], "not recorded"))
     q_h.append(choice([k for k, a in acc_h.items() if len(a) == 3 and k[2] in hot], "undecided"))
 
     wrong = [k for k, a in acc_a.items() if a == ["wrong"]]
-    first = choice(wrong, "wrong")
-    # the second one from another part of the model (another bucket) and another step
-    q_a = [first, choice([k for k in wrong if abs(idx[k[1]] - idx[first[1]]) > 8 and k[0] != first[0]], "second wrong")]
+    w1 = choice(wrong, "wrong")
+    q_a = [w1, choice([k for k in wrong if abs(idx[k[1]] - idx[w1[1]]) > 8 and k[0] != w1[0]], "second wrong",
+                      ([k for k in wrong if k[1] != w1[1]], "second wrong (other tensor)"))]
     wrong_idx = {idx[k[1]] for k in wrong}
-    near = [k for k, a in acc_a.items() if a == ["correct"] and any(abs(idx[k[1]] - w) == 1 for w in wrong_idx)]
-    q_a.append(choice(near, "correct next to a wrong tensor"))
-    q_a.append(choice([(missing[-1], n) for n in sorted({k[1] for k in wrong})], "not recorded"))
-    q_a.append(choice([k for k, a in acc_a.items() if len(a) == 3], "undecided"))
+    q_a.append(choice([k for k, a in acc_a.items() if a == ["correct"] and na("previous", k) == "wrong"],
+                      "correct; 'memory of the bucket before' says wrong",
+                      ([k for k, a in acc_a.items() if a == ["correct"] and any(abs(idx[k[1]] - w) == 1 for w in wrong_idx)],
+                       "correct next to a wrong tensor")))
+    q_a.append(choice([(missing[-1], n) for n in sorted({k[1] for k in wrong})], "not recorded (applied)"))
+    q_a.append(choice([k for k, a in acc_a.items() if len(a) == 3], "undecided (applied)"))
     rng.shuffle(q_h)
     rng.shuffle(q_a)
-    return q_h, q_a
+    return q_h, q_a, notes
 
 
 def load_solver(task_dir, data_dir):
@@ -314,7 +334,7 @@ def undecidable_orders(solver, steps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v6"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v7"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "silent-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     args = ap.parse_args()
@@ -330,7 +350,8 @@ def main():
     # ---- source of the library (renamed) and the renaming function for everything else
     pkg = PATCHED_PKG  # made by repro/make_patched.py; the recording job imported exactly this copy
     patched = open(os.path.join(pkg, "runtime", "zero", "stage_1_and_2.py")).read()
-    assert "% len(self.ipg_buffer)" in patched and "pending_collectives" not in patched, "not the version-6 copy"
+    assert "the next bucket takes a new one" in patched and "% len(self.ipg_buffer)" not in patched, \
+        "not the version-7 copy"
     rec0 = open(os.path.join(args.run, "buggy_traced", "trace", "rank0.recorder.json")).read()
     assert "third_party/injected/deepspeed" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"
@@ -430,9 +451,10 @@ def main():
         stats[rank] = {"records_total": len(records), "records_given": len(kept),
                        "starts_after_handoff": cut_after,
                        "waits_for_events_recorded_before_the_cut": n_before_cut}
-    # Operations that have nothing to do with the reduction wrote memory that a reduction still used
-    # (freed memory handed out again). The agent's files cannot show that, so such a run is not used.
-    assert not foreign, f"unrelated operations wrote memory that a reduction still used: {foreign}"
+    # Operations that have nothing to do with the reduction can write memory that an earlier bucket of the
+    # step occupied (freed memory handed out again; `foreign` counts them). The agent's files cannot show
+    # that. It needs no special case: an entry is graded only if the reference solution, which does not
+    # know about such writes, arrives at the same state as the replay, which does (rule 3).
     steps = sorted(s for s in reps[GAPS_US[0]][0] if s > CUT_STEP)
     assert all(sorted(s for s in reps[g][r] if s > CUT_STEP) == steps for g in GAPS_US for r in range(world))
 
@@ -465,6 +487,7 @@ def main():
     assert [n for n, _ in solver.model_parameters()] == names
     alternatives = undecidable_orders(solver, steps)
     ref_handed, ref_applied, ref_kept = solver.solve(with_kept=True)
+    ref = {g: solver.solve(gap_us=g, with_kept=True) for g in GAPS_US}  # (handed, applied, kept) per gap
     order_dependent = {"handed_over": set(), "applied": set(), "kept": set()}
     for _, h, a, k in alternatives:
         for s in steps:
@@ -476,11 +499,16 @@ def main():
             order_dependent["applied"] |= {(s, n) for n in names if a[s][n] != ref_applied[s][n]}
 
     acc_h = {(r, s, n): (list(H_STATES) if (r, s, n) in order_dependent["handed_over"] else
-                         accepted_answers([handed[g][r][s][n] for g in GAPS_US], H_STATES))
+                         accepted_answers([handed[g][r][s][n] for g in GAPS_US] +
+                                          [ref[g][0][r][s][n] for g in GAPS_US], H_STATES))
              for r in range(world) for s in steps for n in names}
     acc_a = {(s, n): (list(A_STATES) if (s, n) in order_dependent["applied"] else
-                      accepted_answers([applied[g][s][n] for g in GAPS_US], A_STATES))
+                      accepted_answers([applied[g][s][n] for g in GAPS_US] +
+                                       [ref[g][1][s][n] for g in GAPS_US], A_STATES))
              for s in steps for n in names}
+    # what simpler (wrong) ideas of where the buckets are collected would answer: used to choose questions
+    # that such an idea gets wrong
+    naive = {m: solver.solve(memory=m) for m in ("fresh", "previous", "unregistered", "first_freed")}
     # the ranks at fault for an applied gradient, as two sets; a set is decided only if it is decided for
     # every rank: (input) the rank handed over something corrupted, (output) the rank kept, for its part of the
     # tensor, something other than the output of the right all_reduce
@@ -491,7 +519,7 @@ def main():
     def output_set(s, n):
         per_gap = [kept[g][s][n] for g in GAPS_US]
         if (s, n) in order_dependent["kept"] or any(k != per_gap[0] for k in per_gap) \
-                or "unknown" in per_gap[0].values():
+                or "unknown" in per_gap[0].values() or any(ref[g][2][s][n] != per_gap[0] for g in GAPS_US):
             return None
         return sorted(r for r, v in per_gap[0].items() if v == "other")
 
@@ -509,15 +537,25 @@ def main():
         print("handed_over per rank:", sorted(c.items()), file=sys.stderr)
         c = collections.Counter((s, "?" if len(a) == 3 else a[0]) for (s, n), a in acc_a.items())
         print("applied per step:", sorted(c.items()), file=sys.stderr)
-        c = collections.Counter(str(bad_ranks[k]) for k, a in acc_a.items() if a == ["wrong"])
-        print("wrong applied, (inputs, outputs):", sorted(c.items(), key=lambda x: -x[1]), file=sys.stderr)
         print("order dependent:", {k: len(v) for k, v in order_dependent.items()},
               [kw for kw, _, _, _ in alternatives], file=sys.stderr)
         c = collections.Counter(v for g in GAPS_US for s in steps for n in names for v in kept[g][s][n].values())
         print("kept:", dict(c), file=sys.stderr)
         import pickle
-        pickle.dump((acc_h, acc_a, bad_ranks, names, world, steps, all_steps), open(os.environ["BUILD_DEBUG"], "wb"))
-    q_h, q_a = choose_questions(acc_h, acc_a, bad_ranks, names, world, steps, all_steps)
+        contra = [("handed_over", g, r, s, n, handed[g][r][s][n], ref[g][0][r][s][n]) for g in GAPS_US
+                  for r in range(world) for s in steps for n in names
+                  if ref[g][0][r][s][n] not in (handed[g][r][s][n], "unknown")]
+        contra += [("applied", g, s, n, applied[g][s][n], ref[g][1][s][n]) for g in GAPS_US for s in steps
+                   for n in names if ref[g][1][s][n] not in (applied[g][s][n], "unknown")]
+        print("contradictions reference solution / replay:", len(contra), contra[:12], file=sys.stderr)
+        for m, (nh_, na_) in naive.items():
+            hits = collections.Counter((a[0], nh_[r][s][n]) for (r, s, n), a in acc_h.items() if len(a) == 1)
+            print("idea", m, "handed_over (gold, idea):", sorted(hits.items()), file=sys.stderr)
+            hits = collections.Counter((a[0], na_[s][n]) for (s, n), a in acc_a.items() if len(a) == 1)
+            print("idea", m, "applied (gold, idea):", sorted(hits.items()), file=sys.stderr)
+        pickle.dump((acc_h, acc_a, naive, names, world, steps, all_steps, handed, applied, ref),
+                    open(os.environ["BUILD_DEBUG"], "wb"))
+    q_h, q_a, q_notes = choose_questions(acc_h, acc_a, naive, names, world, steps, all_steps)
     questions = {"handed_over": [{"rank": r, "step": s, "tensor": n} for r, s, n in q_h],
                  "applied": [{"step": s, "tensor": n} for s, n in q_a]}
     assert len(q_h) + len(q_a) == N_LISTED and len(set(q_h)) == len(q_h) and len(set(q_a)) == len(q_a)
@@ -530,7 +568,7 @@ def main():
         if q["step"] not in steps:
             return dict(q, accepted=["not_recorded"], graded=True)
         e = dict(q, accepted=acc[key], graded=len(acc[key]) == 1)
-        return e  # (version 6 does not ask for the sets of ranks at fault: they are decided for almost no entry)
+        return e  # (the sets of ranks at fault are not asked: they are decided for almost no entry)
 
     gold = {
         "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS],
@@ -579,31 +617,32 @@ def main():
         assert not re.search(pattern, instr), f"instruction matches {pattern!r}"
     assert "recorder" not in open(os.path.join(data, "src", "train.py")).read()
 
-    # ---- cross-check: the reference solution (agent-visible files only) against tracer/replay.py
-    cmp = {"entries": 0, "agree": 0, "disagreements": []}
+    # ---- cross-check: the reference solution (agent-visible files only) against tracer/replay.py.
+    # "unknown" from the reference solution where the replay is definite is allowed (it does not know
+    # which memory a bucket really got); anything else that differs is a contradiction.
+    cmp = {"entries": 0, "agree": 0, "reference_unknown_replay_definite": 0, "contradictions": []}
+
+    def one(what, where, real, mine):
+        cmp["entries"] += 1
+        if real == mine:
+            cmp["agree"] += 1
+        elif mine == "unknown" or (isinstance(mine, dict) and all(
+                mine[r] in (real[r], "unknown") for r in real)):
+            cmp["reference_unknown_replay_definite"] += 1
+        else:
+            cmp["contradictions"].append([what] + where + [real, mine])
+
     for g in GAPS_US:
-        h, a, k = solver.solve(gap_us=g, with_kept=True)
-        for s in steps:
-            for n in names:
-                cmp["entries"] += 1
-                cmp["agree"] += k[s][n] == kept[g][s][n]
-                if k[s][n] != kept[g][s][n]:
-                    cmp["disagreements"].append(["kept", g, s, n, kept[g][s][n], k[s][n]])
+        h, a, k = ref[g]
         assert sorted(a) == steps, ("the reference solution finds other complete steps", sorted(a), steps)
-        for r in range(world):
-            for s in steps:
-                for n in names:
-                    cmp["entries"] += 1
-                    cmp["agree"] += h[r][s][n] == handed[g][r][s][n]
-                    if h[r][s][n] != handed[g][r][s][n]:
-                        cmp["disagreements"].append(["handed_over", g, r, s, n, handed[g][r][s][n], h[r][s][n]])
         for s in steps:
             for n in names:
-                cmp["entries"] += 1
-                cmp["agree"] += a[s][n] == applied[g][s][n]
-                if a[s][n] != applied[g][s][n]:
-                    cmp["disagreements"].append(["applied", g, s, n, applied[g][s][n], a[s][n]])
-    cmp["disagreements"] = cmp["disagreements"][:20]
+                one("kept", [g, s, n], kept[g][s][n], k[s][n])
+                one("applied", [g, s, n], applied[g][s][n], a[s][n])
+                for r in range(world):
+                    one("handed_over", [g, r, s, n], handed[g][r][s][n], h[r][s][n])
+    cmp["n_contradictions"] = len(cmp["contradictions"])
+    cmp["contradictions"] = cmp["contradictions"][:20]
 
     def count(accs, all_states):
         c = {}
@@ -647,8 +686,10 @@ def main():
         "entries_not_graded_because_they_depend_on_such_an_order": {k: len(v) for k, v in order_dependent.items()},
         "overview (I intact, C corrupted / correct, W wrong, ? not graded)": overview,
         "source": gold["source"],
+        "memory_writes_by_unrelated_operations": foreign,
+        "how_the_questions_were_chosen": q_notes,
         "reference_solution_vs_replay": cmp}, indent=1))
-    assert cmp["agree"] == cmp["entries"], "reference solution and tracer/replay.py disagree"
+    assert not cmp["n_contradictions"], "reference solution and tracer/replay.py contradict each other"
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Test the grader with answers that must be accepted and answers that must be rejected.
 
-usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v6]
+usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v7]
 
 The answers are built from the gold file, from the internal trace of the real run and from the reference
 solution run with deliberately wrong assumptions (so that each one is wrong, or right, for a known
@@ -32,7 +32,7 @@ def load(path, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default=os.path.join(ROOT, "tasks", "silent-divergence"))
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v6"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v7"))
     args = ap.parse_args()
     data = os.path.join(args.task, "environment", "data")
     # nothing but these may be in what the agent sees (e.g. no answer file left by a test run)
@@ -107,9 +107,13 @@ def main():
     # ---- full tables: the reference solution, and wrong but plausible models
     full_h, full_a, full_k = solve.solve(with_kept=True)
     assert not wrong_somewhere(*from_tables(full_h, full_a, full_k))
-    # (1) the reference solution with the assumption the code SEEMS to implement: two alternating buffers.
-    #     Under it every pair of operations on the same memory is ordered.
-    two_buffers = from_tables(*solve.solve(with_kept=True, two_buffers=True))
+    # (1) the reference solution with simpler ideas of where the buckets are collected:
+    #     fresh         every bucket has memory of its own - what the library text suggests
+    #     previous      every bucket is collected in the memory of the bucket before it
+    #     unregistered  the pool gives every freed buffer back at once (NCCL's registration not known)
+    #     first_freed   the first buffer of the step is freed like the others (buf_0 not noticed)
+    ideas = {m: from_tables(*solve.solve(with_kept=True, memory=m))
+             for m in ("fresh", "previous", "unregistered", "first_freed")}
     # (2) from the internal trace: only "another parameter's gradient was copied over it" counts as
     #     corruption; results written back by late reductions are ignored
     copies_only = {}
@@ -209,7 +213,10 @@ def main():
          ans([dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in rh],
              [dict(x, value="unknown") if x["value"] == "not_recorded" else x for x in ra])),
         ("reject", "the step that is only partly in the trace taken for a complete one", ans(*partly)),
-        ("reject", "wrong model: two alternating gradient buffers, as the code seems to say", ans(*two_buffers)),
+        ("reject", "wrong model: every bucket in memory of its own, as the code seems to say", ans(*ideas["fresh"])),
+        ("reject", "wrong model: every bucket in the memory of the bucket before", ans(*ideas["previous"])),
+        ("reject", "wrong model: every freed buffer is given back at once", ans(*ideas["unregistered"])),
+        ("reject", "wrong model: the first buffer of the step is freed like the others", ans(*ideas["first_freed"])),
         ("reject", "wrong model: only gradients copied over each other count", ans(*copies_only)),
         ("reject", "every step answered with the values of the next step", ans(*later)),
         ("reject", "every step answered with the values of the previous step", ans(*earlier)),
@@ -256,7 +263,10 @@ def main():
             ("reject", "right values, bad_input_ranks always empty (the inputs taken for intact)", ans(a=outputs_only)),
             ("reject", "right values, the two sets swapped", ans(a=swapped)),
         ]
-    models = (("two alternating buffers", two_buffers), ("copies only", copies_only), ("next step", later),
+    models = (("memory of its own per bucket", ideas["fresh"]), ("memory of the bucket before", ideas["previous"]),
+              ("freed buffers given back at once", ideas["unregistered"]),
+              ("first buffer freed like the others", ideas["first_freed"]),
+              ("copies only", copies_only), ("next step", later),
               ("previous step", earlier), ("ranks rotated", rotated), ("partial step taken as complete", partly),
               )
     if has_sets:

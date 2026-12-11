@@ -1,27 +1,36 @@
-"""Make the copy of the library with the INJECTED bug (task version 6).
+"""Make the copy of the library with the INJECTED bug (task version 7).
 
 usage: make_patched.py [--out third_party/injected]     -> OUT/deepspeed/...  and prints the diff
 
-The installed package (.venv, deepspeed 0.14.2) is not touched. The copy differs from it only in
-deepspeed/runtime/zero/stage_1_and_2.py; the diff is kept in repro/injected_bug.patch.
+The installed package (.venv, deepspeed 0.14.2) is not touched, and PyTorch is not touched at all. The copy
+differs from the installed library only in deepspeed/runtime/zero/stage_1_and_2.py; the diff is kept in
+repro/injected_bug.patch.
 
-What is changed, and why (this bug does NOT exist upstream; it was written for the benchmark so that the
-answer cannot be recalled from the public issue #5545):
+This bug does NOT exist upstream. It was written for the benchmark. No single changed line is wrong by
+itself, and the text of the library never shows two buckets sharing memory: the sharing is done by
+PyTorch's CUDA memory pool (unmodified PyTorch 2.2.2, documented behaviour, see repro/probe/).
 
-  1. The public bug is FIXED the way upstream fixed it: average_tensor() now also makes the compute stream
-     wait for the reduction stream. All stream waits are complete and correct.
-  2. One statement is added at the end of reduce_ipg_grads(), next to the lines that reset the bucket state:
-     advance to the next gradient buffer. It looks like a refactoring ("switch buffers where the bucket is
-     handed off, for every caller"). But the caller, reduce_independent_p_g_buckets_and_remove_grads(),
-     still switches as well. Two switches cancel: with overlap_comm every bucket of a step is collected in
-     the SAME buffer, the "double buffers" are never alternated.
-  Why this is wrong although every wait is there: the wait added in (1) makes the gradient copies of bucket
-  j+1 wait for the reduction of bucket j-1, not of bucket j (they are issued before the hand-off of bucket
-  j+1). That is enough when buckets j and j+1 use different buffers. In the same buffer the copies of
-  bucket j+1 overwrite the data of bucket j while it is divided, reduced, copied back and copied out.
-  Without overlap_comm there is one buffer and the added statement does nothing: that path is unchanged.
+Changes (all with overlap_comm; without it the bucket buffer is handled as before):
+  1. The public bug (#5545) is FIXED the way upstream fixed it: average_tensor() also makes the compute
+     stream wait for the reduction stream.
+  2. "One buffer per bucket" instead of two buffers that take turns:
+       a. backward() no longer allocates the two buffers;
+       b. the routine that collects gradients takes a new buffer (torch.empty) when a bucket starts;
+       c. reduce_ipg_grads() gives the buffer up after the hand-off to the reduction stream;
+       d. the caller no longer switches between two buffers.
+  3. ZeRO-1: the gradient of a parameter that another rank owns is released right after the hand-off (the
+     library already does this for ZeRO-2). Before, these gradients stayed until the next step - and each of
+     them is a view of the bucket buffer, i.e. it kept the buffer's memory alive.
+Why this is wrong: after (2c) and (3) nothing in Python refers to the buffer any more, while the reduction
+stream still has its work on that buffer queued. PyTorch returns the memory to its pool at once (the pool
+does not know about queued work of other streams), and the torch.empty of the next bucket (2b: same size,
+same stream) gets the very same memory. The gradient copies of bucket j+1 are ordered only after the
+reduction of bucket j-1, so they race with the reduction of bucket j in the same memory.
+A further PyTorch behaviour decides WHICH buckets are exposed: ProcessGroupNCCL registers the memory it
+reduces in place with the pool (recordStream), which delays its reuse until the collective has finished.
+A bucket whose slices go through torch.cat is reduced in a temporary, so its own buffer is not protected.
 No sleeps, no artificial delays: whether and where this goes wrong depends on the real timing on the GPUs.
-(Version 5 - asynchronous collectives with a window - is in git history, commit d836c49.)
+(Version 6 - a second buffer switch - is in git history, commit 404bac2.)
 """
 import argparse
 import difflib
@@ -50,18 +59,64 @@ EDITS = [
         with get_accelerator().stream(stream):
             if not self.reduce_scatter:
 '''),
-    # (2) a second buffer switch
-    ('''        self.grads_in_ipg_bucket = []
+    # (2a) backward(): no fixed pair of buffers
+    ('''            # Use double buffers to avoid data access conflict when overlap_comm is enabled.
+            if self.overlap_comm:
+                buf_1 = torch.empty(int(self.reduce_bucket_size),
+                                    dtype=self.dtype,
+                                    device=get_accelerator().current_device_name())
+                self.ipg_buffer.append(buf_1)
+            self.ipg_index = 0
+
+        if self.custom_loss_scaler:
+''', '''            # With overlap_comm a bucket is never collected in a buffer that was handed to the
+            # reduction stream: every bucket gets a buffer of its own (see reduce_ipg_grads).
+            self.ipg_index = 0
+
+        if self.custom_loss_scaler:
+'''),
+    # (2d) the caller does not switch between two buffers any more
+    ('''            self.reduce_ipg_grads()
+            if self.contiguous_gradients and self.overlap_comm:
+                # Swap ipg_index between 0 and 1
+                self.ipg_index = 1 - self.ipg_index
+            self.report_ipg_memory_usage''', '''            self.reduce_ipg_grads()
+            self.report_ipg_memory_usage'''),
+    # (2b) a new buffer when a bucket starts
+    ('''                # keeping the gradients contiguous to prevent memory fragmentation, and avoid flattening
+                new_grad_tensor = self.ipg_buffer[self.ipg_index].narrow(0, self.elements_in_ipg_bucket, param.numel())
+''', '''                # keeping the gradients contiguous to prevent memory fragmentation, and avoid flattening
+                if len(self.ipg_buffer) == 0:
+                    self.ipg_buffer.append(
+                        torch.empty(int(self.reduce_bucket_size),
+                                    dtype=self.dtype,
+                                    device=get_accelerator().current_device_name()))
+                new_grad_tensor = self.ipg_buffer[self.ipg_index].narrow(0, self.elements_in_ipg_bucket, param.numel())
+'''),
+    # (3) ZeRO-1: release the gradients this rank does not own
+    ('''                else:  # zero stage 1 - partition only optimizer state
+                    if self.contiguous_gradients and self.is_param_in_current_partition[param_id]:
+                        self.copy_grads_in_partition(param)
+
+        self.grads_in_ipg_bucket = []
         self.params_in_ipg_bucket = []
         self.ipg_bucket_has_moe_params = False
         self.elements_in_ipg_bucket = 0
-''', '''        self.grads_in_ipg_bucket = []
+''', '''                else:  # zero stage 1 - partition only optimizer state
+                    if self.contiguous_gradients:
+                        if self.is_param_in_current_partition[param_id]:
+                            self.copy_grads_in_partition(param)
+                        else:
+                            # owned by another rank: this rank does not use it after the reduction
+                            self.clear_grad_attribute(param)
+
+        self.grads_in_ipg_bucket = []
         self.params_in_ipg_bucket = []
         self.ipg_bucket_has_moe_params = False
         self.elements_in_ipg_bucket = 0
-        if self.contiguous_gradients:
-            # this buffer now belongs to the reduction: go on with the next one
-            self.ipg_index = (self.ipg_index + 1) % len(self.ipg_buffer)
+        if self.contiguous_gradients and self.overlap_comm:
+            # The reduction stream works on this buffer from here on; the next bucket takes a new one.
+            self.ipg_buffer = []
 '''),
 ]
 
