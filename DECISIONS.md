@@ -1328,7 +1328,7 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   - 拿到 Parameter 时，反向读当前数据，不受影响；
   - 拿到视图时，反向读前向时那块显存。被别的参数的 gather 改写后，就读错。
 - 所以一个以为"MultiheadAttention 走的是换过的 linear，没问题"的 agent，会认为什么都没错。
-- CPU 检查（scratchpad mha_probe.py，PyTorch 2.2.2，无 DeepSpeed）：
+- CPU 检查（`build_dev/mha_probe.py`，PyTorch 2.2.2，无 DeepSpeed）：
   在前向之后改写旧显存，再给参数换一份新拷贝。
   - self-attention 时，输入梯度不变；
   - query 不是 key 时，输入梯度变了，最大差 7.88。
