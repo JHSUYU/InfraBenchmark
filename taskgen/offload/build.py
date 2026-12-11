@@ -63,11 +63,13 @@ QUESTIONS = {"kept": 4, "handed_over": 4, "applied": 2}
 N_UNGRADED = {"kept": 1, "handed_over": 1}
 QUESTION_SEED = 3
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
-# The injected fault: accumulate_gradients() (a closure inside async_accumulate_grad_in_cpu_via_gpu) allocates a
-# staging buffer per parameter on a stream of its own and keeps only the latest one alive; the memory of an earlier
-# one goes back to the pool while the add of that parameter on the reduction stream may not have read it yet, and a
-# later copy can overwrite it. Either function is taken. NOT taken: backward (where the copy stream waits for the
-# compute stream once per micro-batch: not the missing wait) and average_tensor.
+# The injected fault (version 3): accumulate_gradients() (a closure inside async_accumulate_grad_in_cpu_via_gpu)
+# allocates a staging buffer per parameter on a stream of its own, adds the new gradient into it on the reduction
+# stream and points the gradient's .data at it; async_accumulate_grad_in_cpu_via_gpu clears the gradient after the
+# copy back to the host. Nothing protects the staging memory from being handed out again on the copy stream; it is
+# released when the bucket's grads_in_ipg_bucket list is replaced (upstream code that holds the gradient tensors).
+# Either function is taken. NOT taken: backward (where the copy stream waits for the compute stream once per
+# micro-batch: not the missing wait) and average_tensor.
 FUNCTIONS = ("accumulate_gradients", "async_accumulate_grad_in_cpu_via_gpu")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "offload", "deepspeed")
 # The instruction must describe the symptom only.
@@ -82,40 +84,40 @@ def idea_variants():
     return {
         "zeros_harmful": dict(zeros_harmless=False),  # misses that the first micro-batch adds zeros either way
         "no_carry": dict(carry=False),  # misses that a wrong sum is carried into the later micro-batches
-        "whole_tensor": dict(owned_only=False),  # judges the whole tensor instead of the rank's part of it
-        "all_three": dict(zeros_harmless=False, carry=False, owned_only=False),
     }
 
 
-# Simpler (wrong) ideas of which staging buffers share memory: replacements for the reference solution's
-# staging_memory() (same interface); s is the loaded solve.py.
-def _sequence_with(s, sequence, pool, release_first=False):
+# Simpler (wrong) ideas of when staging buffers are released and which share memory: replacements for the reference
+# solution's staging_memory() (same interface: the buckets in allocation order); s is the loaded solve.py.
+def _one_by_one(s, buckets, pool, release_first):
     size = dict(s.model_parameters())
     out, prev = [], None
-    for p in sequence:
-        if release_first and prev is not None:
-            pool.free(prev)
-        where = pool.alloc(4 * size[p])
-        if not release_first and prev is not None:
-            pool.free(prev)
-        out.append((where[0], where[1], 4 * size[p]))
-        prev = where
+    for bucket in buckets:
+        for p in bucket:
+            if release_first and prev is not None:
+                pool.free(prev)
+            where = pool.alloc(4 * size[p])
+            if not release_first and prev is not None:
+                pool.free(prev)
+            out.append((where[0], where[1], 4 * size[p]))
+            prev = where
     return out, 0, len(pool.segs)
 
 
-def shared_scratch(s, sequence, seg_order=None):
-    """Every copy writes the first elements of one buffer (as with a single scratch buffer)."""
-    size = dict(s.model_parameters())
-    return [(0, 0, 4 * size[p]) for p in sequence], 0, 1
+def per_param(s, buckets, seg_order=None):
+    """Released when the gradient attribute is cleared, i.e. before the next parameter's buffer is allocated
+    (misses that grads_in_ipg_bucket still holds the gradient tensor)."""
+    return _one_by_one(s, buckets, s.Pool(lambda si: si), release_first=True)
 
 
-def released_first(s, sequence, seg_order=None):
-    """The old staging buffer is released BEFORE the next one is allocated (so the next parameter can get it)."""
-    return _sequence_with(s, sequence, s.Pool(lambda si: si), release_first=True)
+def after_next(s, buckets, seg_order=None):
+    """Released only when the next parameter's buffer has been allocated (one buffer always kept alive)."""
+    return _one_by_one(s, buckets, s.Pool(lambda si: si), release_first=False)
 
 
-def first_fit(s, sequence, seg_order=None):
-    """The pool hands out the free block with the lowest address that is large enough (not the smallest one)."""
+def first_fit(s, buckets, seg_order=None):
+    """Right release points, but the pool hands out the free block with the lowest address that is large enough
+    (not the smallest one)."""
     class FirstFit(s.Pool):
         def choose(self, size, pool):
             for si, (pl, blocks) in enumerate(self.segs):
@@ -124,10 +126,26 @@ def first_fit(s, sequence, seg_order=None):
                         if not used and sz >= size:
                             return ((0,), si, bi)
             return None
-    return _sequence_with(s, sequence, FirstFit(lambda si: si))
+    real = s.Pool
+    s.Pool = FirstFit
+    try:
+        return REAL_STAGING_MEMORY[0](buckets, seg_order)
+    finally:
+        s.Pool = real
 
 
-MEMORY_IDEAS = {"shared_scratch": shared_scratch, "released_first": released_first, "first_fit": first_fit}
+REAL_STAGING_MEMORY = [None]
+MEMORY_IDEAS = {"per_param": per_param, "after_next": after_next, "first_fit": first_fit}
+
+
+def no_late_read(s):
+    """A replacement for the solution's simulate(): the copy back to the host is taken to read the sum right after
+    the add (misses that a later copy can overwrite the sum between the two)."""
+    real = s.simulate
+
+    def sim(group, *a, **k):
+        return real([(p, c, ad, ad) for p, c, ad, f in group], *a, **k)
+    return sim
 
 
 def load_module(path, name):
@@ -160,19 +178,21 @@ def choose(acc, ideas, keys, plan, n_ungraded, rng):
     return out, {k: score.get(k) for k in out}
 
 
-# Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong"). The three
-# wrong ideas of which staging buffers share memory all see more overwrites than there were; "first_fit" is the
-# closest to the truth, and the entries it gets wrong need the pool's real rule (best fit, splitting, merging).
+# Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong", "no_late_read").
+# The main trap is per_param: the staging buffer taken as released when the gradient attribute is cleared (it is
+# released only at the end of the bucket, see FUNCTIONS); after_next is version 2's rule. Both see overwrites where
+# there were none; after_next also misses some that happened. On recording off4 first_fit and no_late_read change
+# nothing.
 PLAN = {
-    "kept": [{"first_fit"}, {"first_fit"}, {"nothing_wrong"}, {"zeros_harmful"}],
-    "handed_over": [{"first_fit"}, {"no_carry"}, {"zeros_harmful"}, {"released_first", "shared_scratch"}],
-    "applied": [{"first_fit"}, {"no_carry"}],
+    "kept": [{"per_param", "after_next"}, {"per_param"}, {"nothing_wrong"}, {"zeros_harmful"}],
+    "handed_over": [{"per_param", "after_next"}, {"per_param"}, {"after_next"}, {"no_carry"}],
+    "applied": [{"per_param", "after_next"}, {"nothing_wrong"}],
 }
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off3"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off4"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "offload-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -325,13 +345,19 @@ def main():
     ideas = {i: tables(GAPS_US[1], **sw) for i, sw in idea_variants().items()}
     # an idea of a lazy reader: nothing is wrong
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in replay[GAPS_US[1]]}
-    # wrong ideas of which staging buffers share memory, worked through by the reference solution
+    # wrong ideas of when staging buffers are released, worked through by the reference solution
     real_memory = solver.staging_memory
+    REAL_STAGING_MEMORY[0] = real_memory
     for name, fn in MEMORY_IDEAS.items():
         solver.staging_memory = lambda seq, seg_order=None, fn=fn: fn(solver, seq, seg_order)
         k, h, a = solver.solve(GAPS_US[1])
         ideas[name] = {"kept": k, "handed_over": h, "applied": a}
     solver.staging_memory = real_memory
+    real_sim = solver.simulate
+    solver.simulate = no_late_read(solver)
+    k, h, a = solver.solve(GAPS_US[1])
+    ideas["no_late_read"] = {"kept": k, "handed_over": h, "applied": a}
+    solver.simulate = real_sim
 
     # the one order of a module's two parameters that the trace cannot rule out: entries that depend on it are
     # not graded
@@ -363,8 +389,8 @@ def main():
         for i in sorted(ideas):
             bad = [k for k, v in dec.items() if ideas[i][t].get(k) != v]
             print(f"    idea {i:16s} wrong on {len(bad)}: gold " +
-                  str(dict(collections.Counter(dec[k] for k in bad))) + " ; with first_fit also wrong: " +
-                  str(sum(ideas["first_fit"][t].get(k) != dec[k] for k in bad)))
+                  str(dict(collections.Counter(dec[k] for k in bad))) + " ; with per_param also wrong: " +
+                  str(sum(ideas["per_param"][t].get(k) != dec[k] for k in bad)))
     print("replay vs reference:", dict(cmp), "contradictions:", contra[:3])
     # ---- questions
     rng = random.Random(QUESTION_SEED)

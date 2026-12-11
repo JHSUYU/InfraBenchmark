@@ -1,4 +1,5 @@
-"""Task 3 (ZeRO-2, optimizer on the CPU, gradient accumulation): what was added from the shared scratch buffer.
+"""Task 3 (ZeRO-2, optimizer on the CPU, gradient accumulation), version 3: what each parameter's gradient sum
+really was, from the staging memory.
 
 usage: replay_offload.py TRACE_DIR [--out FILE] [--gap US]
        replay_offload.py TRACE_DIR --validate VALIDATE_DIR [--gap US]
@@ -6,25 +7,18 @@ usage: replay_offload.py TRACE_DIR [--out FILE] [--gap US]
         repro/offload/train.py --validate)
 
 In a micro-step with accumulation, for every parameter p of its partition a rank issues
-    H2D(p)   host-side accumulator of p  -> scratch[0:numel(p)]      (copy stream)
-    ADD(p)   grad(p) += scratch[0:numel(p)]                           (reduction stream)
-    D2H(p)   grad(p) -> host-side accumulator of p   (not at the last micro-step of a step)
-The scratch buffer is the same memory for every parameter. For each ADD the program finds, element by element,
-which H2D wrote what the ADD read:
-  * H2D and ADD whose order the program guarantees (streams, events, waits, host synchronisation; found by
-    tracer/check.py) are taken in that order;
-  * for an H2D whose order with the ADD is not guaranteed, the measured GPU times decide when the two lie at
-    least GAP microseconds apart; otherwise the elements that H2D wrote are UNKNOWN for that ADD.
-The H2D copies all run on one stream, so they are in a definite order among themselves.
-
-Values: the program then follows the values. grad(p, m) is the averaged gradient of micro-step m (the reduction
-is correct in this library copy), acc(p) is what the last D2H(p) wrote (zeros before the first one). The value an
-ADD adds at element i is acc(q)[i] of the parameter q whose H2D wrote element i last. What the optimizer receives
-for p at the end of a step is grad(p, last) + added.
-
-Output per rank and micro-step and parameter: the source of element 0 of what was added (all H2D writes start at
-element 0, so any other parameter's H2D that wrote before the ADD read shows there), and per step and parameter
-whether the gradient handed to the optimizer is correct.
+    H2D(p)    host-side sum A(p) -> staging(p)                         (copy stream)
+    ADD(p)    staging(p) += G(p)  (the averaged gradient of this micro-step)   (reduction stream)
+    FINAL(p)  staging(p) -> host: the new sum (copy_gradients_to_cpu), or at the last micro-step of a step the
+              rank's part -> the optimizer's fp32 gradient (async_inplace_copy_grad_to_fp32_buffer_from_gpu)
+Staging buffers of different parameters can share memory (the pool hands freed memory out again). The program
+goes through every operation that touches staging memory in the order the GPU ran them (start time; operations
+of one stream keep their order) and keeps, for every 4-byte element, a symbolic content:
+    (A(q) of micro-step m at element e, [G(p1) at element e1, G(p2) at e2, ...]).
+Two operations that touch the same bytes, are not ordered by the program (streams, events, waits, host
+synchronisation; tracer/check.py) and ran less than GAP microseconds apart make the elements they share UNKNOWN.
+What FINAL(p) read is then compared with what it should have read (A(p) + G(p), element for element).
+Only internal fields are used for the memory (regions and offsets the recorder assigned from real addresses).
 """
 import argparse
 import collections
@@ -58,97 +52,114 @@ def _overlap(x, y):
     return x[0] == y[0] and x[1] < y[1] + y[2] and y[1] < x[1] + x[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US):
-    """-> ({micro: {param: {"seq", "bytes", "segments": [[first element, end element, label], ...]}}}, counters,
-    D2H copies). A label is (param q, micro-step of q's copy, shift): element i of what the add read was element
-    i + shift of q's copy; or [UNKNOWN, label, label, ...] when it is not decided which of those it was; or None
-    (never written in the trace)."""
-    pairs = find_pairs(records)
-    unordered = collections.defaultdict(set)
-    for a, b, f in pairs:
-        unordered[a["seq"]].add(b["seq"])
-        unordered[b["seq"]].add(a["seq"])
-    h2d, adds, d2h = [], [], []
-    for r in records:
-        if r["type"] != "op" or "op_param" not in r:
+NEVER = "never-written"
+FINAL_FNS = ("copy_gradients_to_cpu", "async_inplace_copy_grad_to_fp32_buffer_from_gpu")
+
+
+def _runs_set(runs, a, b, f):
+    """runs: sorted [[a, b, lab]] covering some range; replace [a, b) by f(old label) piecewise."""
+    out = []
+    for x0, x1, lab in runs:
+        if x1 <= a or x0 >= b:
+            out.append([x0, x1, lab])
             continue
+        if x0 < a:
+            out.append([x0, a, lab])
+        out.append([max(x0, a), min(x1, b), f(lab)])
+        if x1 > b:
+            out.append([b, x1, lab])
+    return out
+
+
+def _runs_get(runs, a, b):
+    return [[max(x0, a), min(x1, b), lab] for x0, x1, lab in runs if x0 < b and x1 > a]
+
+
+def replay_rank(records, gap_us=DEFAULT_GAP_US):
+    """-> ({micro: {param: entry}}, counters). entry: "lo"/"n" (element offset in its region and number of
+    elements of staging(p)), "add_read" and "final_read": [[first, end, label], ...] in p's element numbers. A label
+    is UNKNOWN, NEVER, or [q, micro of q's copy, shift, [[p', shift'], ...]]: element i held A(q)[i + shift] plus
+    G(p')[i + shift'] for each p'."""
+    pairs = find_pairs(records)
+    ops = [r for r in records if r["type"] == "op"]
+    h2d = [r for r in ops if r["name"] == "aten::copy_" and _fn(r) == "accumulate_gradients"]
+    regions = {w[0] for r in h2d for w in r["writes"]}
+    by_seq = {r["seq"]: r for r in ops}
+    touch = [r for r in ops if any(x[0] in regions for x in r["reads"] + r["writes"])]
+    stats = collections.Counter()
+    # races: conflicting, unordered, and closer than the gap
+    race = collections.defaultdict(list)  # seq -> [(region, lo, hi) bytes]
+    for x, y, f in pairs:
+        if f["buf"] not in regions:
+            continue
+        if x["t_end_us"] + gap_us <= y["t_start_us"] or y["t_end_us"] + gap_us <= x["t_start_us"]:
+            stats["unordered_but_apart"] += 1
+            continue
+        stats["race"] += 1
+        race[x["seq"]].append((f["buf"], f["lo"], f["hi"]))
+        race[y["seq"]].append((f["buf"], f["lo"], f["hi"]))
+    content = {reg: [[0, 1 << 40, NEVER]] for reg in regions}  # element units
+    own = {}  # (micro, p) -> (region, element lo, n)
+    for r in h2d:
+        (reg, lo, nb), = r["writes"]
+        own[(r["micro"], r["op_param"])] = (reg, lo // 4, nb // 4)
+    out = collections.defaultdict(dict)
+
+    def read(r, reg, lo, hi):
+        """content of [lo, hi) elements as seen by r, relative labels for r's parameter."""
+        key = (r["micro"], r["op_param"])
+        _, plo, _ = own[key]
+        runs = []
+        for x0, x1, lab in _runs_get(content[reg], lo, hi):
+            if lab in (UNKNOWN, NEVER):
+                rel = lab
+            else:
+                (q, mq, qlo), adds = lab
+                rel = [q, mq, plo - qlo, sorted([pp, plo - pl] for pp, pl in adds)]
+            runs.append([x0 - plo, x1 - plo, rel])
+        for rg, b0, b1 in race.get(r["seq"], ()):
+            if rg == reg:
+                runs = _runs_set(runs, b0 // 4 - plo, b1 // 4 - plo, lambda _: UNKNOWN)
+        return runs
+
+    for r in sorted(touch, key=lambda r: (r["t_start_us"], r["seq"])):
         fn = _fn(r)
         if r["name"] == "aten::copy_" and fn == "accumulate_gradients":
-            h2d.append(r)
+            (reg, lo, nb), = r["writes"]
+            label = ((r["op_param"], r["micro"], lo // 4), ())
+            content[reg] = _runs_set(content[reg], lo // 4, (lo + nb) // 4, lambda _: label)
+            kind = "h2d"
         elif r["name"] == "aten::add_" and fn == "accumulate_gradients":
-            adds.append(r)
-        elif r["name"] == "aten::copy_" and fn == "copy_gradients_to_cpu":
-            d2h.append(r)
-    h2d.sort(key=lambda r: r["seq"])
-    by_region = collections.defaultdict(list)
-    for w in h2d:
-        assert len(w["writes"]) == 1, w
-        by_region[w["writes"][0][0]].append(w)
-    out = collections.defaultdict(dict)
-    stats = collections.Counter()
-    for a in adds:
-        # the add reads the gradient (which it also writes) and the staging memory
-        rd = [x for x in a["reads"] if not any(_overlap(x, w) for w in a["writes"])]
-        assert len(rd) == 1, a
-        region, lo, n = rd[0]
-        segs = [[lo, lo + n, None]]  # byte ranges in region coordinates
-
-        def put(s, e, label, race):
-            nonlocal segs
-            new = []
-            for x0, x1, lab in segs:
-                if x1 <= s or x0 >= e:
-                    new.append([x0, x1, lab])
-                    continue
-                if x0 < s:
-                    new.append([x0, s, lab])
-                if race:
-                    old = lab[1:] if isinstance(lab, list) and lab and lab[0] == UNKNOWN else [lab]
-                    new.append([max(x0, s), min(x1, e), [UNKNOWN] + old + [label]])
-                else:
-                    new.append([max(x0, s), min(x1, e), label])
-                if x1 > e:
-                    new.append([e, x1, lab])
-            segs = new
-
-        for w in by_region[region]:
-            _, w0, wn = w["writes"][0]
-            w1 = w0 + wn
-            if w1 <= lo or w0 >= lo + n:
-                continue
-            if w["seq"] in unordered[a["seq"]]:
-                if w["t_end_us"] + gap_us <= a["t_start_us"]:
-                    kind = "before"
-                elif w["t_start_us"] >= a["t_end_us"] + gap_us:
-                    kind = "after"
-                else:
-                    kind = "race"
-            else:
-                kind = "before" if w["seq"] < a["seq"] else "after"
-            stats[kind] += 1
-            if kind != "after":
-                put(w0, w1, (w["op_param"], w.get("micro"), (lo - w0) // 4), kind == "race")
-        out[a.get("micro")][a["op_param"]] = {
-            "seq": a["seq"],
-            "bytes": [lo, lo + n],
-            "segments": [[(x0 - lo) // 4, (x1 - lo) // 4, lab] for x0, x1, lab in segs],
-        }
-    return dict(out), stats, [(r.get("micro"), r["op_param"], r["seq"]) for r in d2h]
+            (reg, lo, nb), = [w for w in r["writes"] if w[0] in regions]
+            out[r["micro"]].setdefault(r["op_param"], {})["add_read"] = read(r, reg, lo // 4, (lo + nb) // 4)
+            plo = lo // 4
+            tag = (r["op_param"], plo)
+            content[reg] = _runs_set(content[reg], lo // 4, (lo + nb) // 4,
+                                     lambda lab: lab if lab in (UNKNOWN, NEVER) else (lab[0], lab[1] + (tag,)))
+            kind = "add"
+        elif r["name"] == "aten::copy_" and fn in FINAL_FNS:
+            (reg, lo, nb), = [x for x in r["reads"] if x[0] in regions]
+            e = out[r["micro"]].setdefault(r["op_param"], {})
+            _, plo, _ = own[(r["micro"], r["op_param"])]
+            e["final_read"] = read(r, reg, lo // 4, (lo + nb) // 4)
+            e["final_fn"] = fn
+            kind = "final"
+        else:
+            assert not any(w[0] in regions for w in r["writes"]), r
+            kind = "other_read"
+        stats[kind] += 1
+        for rg, b0, b1 in race.get(r["seq"], ()):
+            if any(w[0] == rg for w in r["writes"]):
+                content[rg] = _runs_set(content[rg], b0 // 4, b1 // 4, lambda _: UNKNOWN)
+    for (m, p), (reg, lo, n) in own.items():
+        e = out[m][p]
+        e["lo"], e["n"], e["region"] = lo, n, reg
+        assert "add_read" in e and "final_read" in e, (m, p, sorted(e))
+    return dict(out), stats
 
 
 def candidates(lab):
-    """The possible (param, micro) sources of a segment."""
-    if isinstance(lab, list) and lab and lab[0] == UNKNOWN:
-        return [tuple(x) for x in lab[1:]]
-    return [tuple(lab)]
-
-
-def source_of_first(entry):
-    lab = entry["segments"][0][2]
-    if lab is None:
-        return "none?"
-    c = {x[0] for x in candidates(lab)}
-    return c.pop() if len(c) == 1 else "unknown"
+    return lab
 
 
 ZERO, OK, BAD, UNK = 0, 1, 2, 3
@@ -160,15 +171,14 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
     rep      replay_rank() output for the rank
     numel    param -> number of elements
     owned    param -> (start, end) of the part of the param this rank owns (params of the rank's partition only)
-    State of every element of a param's host-side accumulator: ZERO (never written: zeros, which is also the right
-    value before anything was accumulated), OK, BAD, UNK. An add for p reading, at element i, what the copy of q
-    put there gives the right value if q is p (and p's accumulator was right), or if both accumulators were still
-    zeros (the first micro-step of the first step). A segment whose source is undecided gets every possibility.
+    State of every element of a param's host-side sum: ZERO (never written: zeros, which is also the right value
+    before anything was accumulated), OK, BAD, UNK. What FINAL(p) read at element i is right when it is A(p)[i] +
+    G(p)[i] with A(p) right, or A(q)[j] + G(p)[i] with both host sums still zeros (the first micro-step of the
+    first step). Anything else (another parameter's gradient added, p's own gradient missing because a later copy
+    overwrote the sum before it was read, another parameter's sum) is wrong.
     -> kept[(step, micro, p)] after non-last micro-steps, handed[(step, p)], each "correct"/"wrong"/"unknown",
        judged on the owned part only.
-    The switches give what simpler (wrong) ideas of the fault would answer (taskgen/offload/build.py): adding
-    another parameter's zeros counts as harm; a wrong sum is not carried into the later micro-steps; the whole
-    tensor is judged instead of the rank's part."""
+    The switches give what simpler (wrong) ideas of the fault would answer (taskgen/offload/build.py)."""
     state = {p: np.full(numel[p], ZERO, dtype=np.int8) for p in owned}
     kept, handed = {}, {}
 
@@ -187,22 +197,24 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
             if e is None:
                 new[p] = np.full(numel[p], OK, dtype=np.int8)  # nothing added: the gradient of this micro-step only
                 continue
-            out = np.empty(numel[p], dtype=np.int8)
-            for i0, i1, lab in e["segments"]:
+            out = np.full(numel[p], UNK, dtype=np.int8)
+            for i0, i1, lab in e["final_read"]:
+                if lab == UNKNOWN:
+                    continue
+                if lab == NEVER:
+                    out[i0:i1] = BAD
+                    continue
+                q, _, shift, adds = lab
                 mine = state[p][i0:i1] if carry else np.where(state[p][i0:i1] == ZERO, ZERO, OK)
-                outs = []
-                for q, _, shift in candidates(lab):
-                    if q == p and shift == 0:
-                        o = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
-                    else:
-                        src = state[q][i0 + shift:i1 + shift] if q in state else np.full(i1 - i0, ZERO + 9,
-                                                                                         dtype=np.int8)
-                        o = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
-                    outs.append(o.astype(np.int8))
-                o = outs[0]
-                for x in outs[1:]:
-                    o = np.where(o == x, o, UNK).astype(np.int8)
-                out[i0:i1] = o
+                if [list(x) for x in adds] != [[p, 0]]:
+                    out[i0:i1] = BAD
+                elif q == p and shift == 0 and lab[1] == m:
+                    out[i0:i1] = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
+                else:
+                    src = state[q][i0 + shift:i1 + shift] if q in state else np.full(i1 - i0, OK, dtype=np.int8)
+                    if not carry:
+                        src = np.where(src == ZERO, ZERO, OK)
+                    out[i0:i1] = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
             new[p] = out
         if micro < accum - 1:
             for p, (a, b) in owned.items():
@@ -226,14 +238,13 @@ def load_dir(trace_dir, gap_us=DEFAULT_GAP_US):
 def validate(per_rank, vdir, accum, tol=1e-5):
     """Check the replay against the real numbers of a validation run.
 
-    For every rank, step and parameter of the partition: the gradient the optimizer received (this rank's slice)
-    against the value the replay predicts (elements with an UNKNOWN source are skipped), and against the correct
-    value (sum over the step's micro-steps of the average over ranks).
+    For every rank, step and parameter of the partition: the gradient the optimizer received (this rank's part)
+    against the value the replay predicts (UNKNOWN elements are skipped), and against the correct value (sum over
+    the step's micro-steps of the average over ranks).
 
-    After the reduction a rank's gradient of p is the average over the ranks on the part of p that the rank owns;
-    elsewhere (a parameter that crosses into another rank's part) it is the rank's own gradient divided by the
-    number of ranks (allreduce_and_copy_with_multiple_ranks copies the reduced values back only into the part of
-    the rank that owns them)."""
+    G(p) after the reduction: the average over the ranks on the part of p that the rank owns; elsewhere (a
+    parameter that crosses into another rank's part) the rank's own gradient divided by the number of ranks
+    (allreduce_and_copy_with_multiple_ranks copies the reduced values back only into the owner's part)."""
     data = {r: __import__("torch").load(os.path.join(vdir, f"rank{r}.pt")) for r in per_rank}
     world = len(data)
     names = list(data[0]["local"][0].keys())
@@ -243,62 +254,77 @@ def validate(per_rank, vdir, accum, tol=1e-5):
     report = collections.Counter()
     details = []
     truth = {}
-    for rank, (rep, stats, _) in per_rank.items():
+    for rank, (rep, stats) in per_rank.items():
         pos = data[rank]["position"]  # name -> [group, source_offset, dest_offset, num_elements]
-        acc = {}  # param -> host accumulator values (full numel)
+        acc = {p: np.zeros(data[rank]["local"][0][p].numel()) for p in pos}  # host-side sums
         for m in range(n_micro):
             step, micro = divmod(m, accum)
             boundary = micro == accum - 1
-            grad = {}
+            g = {}
             for p, (grp, src_off, dst_off, num) in pos.items():
-                # After the reduction a rank's gradient of p is the average over the ranks on the part of p that
-                # the rank owns; elsewhere (a parameter that crosses into another rank's part) it is the rank's own
-                # gradient divided by the number of ranks.
-                g = data[rank]["local"][m][p].double().numpy().reshape(-1) / world
-                g[src_off:src_off + num] = avg[m][p][src_off:src_off + num]
+                x = data[rank]["local"][m][p].double().numpy().reshape(-1) / world
+                x[src_off:src_off + num] = avg[m][p][src_off:src_off + num]
+                g[p] = x
+            val = {}
+            for p in pos:
                 e = rep.get(m, {}).get(p)
-                if e is not None:
-                    added = np.zeros_like(g)
-                    unknown = np.zeros(g.shape, dtype=bool)
-                    for i0, i1, lab in e["segments"]:
-                        if lab is None or (isinstance(lab, list) and lab and lab[0] == UNKNOWN):
-                            unknown[i0:i1] = True  # never written (not expected), or undecided
-                        else:
-                            q, _, shift = lab
-                            src = acc.get(q)
-                            added[i0:i1] = src[i0 + shift:i1 + shift] if src is not None else 0.0
-                    g = g + added
-                    grad[p] = (g, unknown)
-                else:
-                    grad[p] = (g, np.zeros(g.shape, dtype=bool))
+                if e is None:
+                    val[p] = g[p].copy()
+                    continue
+                v = np.full(g[p].shape, np.nan)
+                for i0, i1, lab in e["final_read"]:
+                    if lab in (UNKNOWN, NEVER):
+                        continue
+                    q, _, shift, adds = lab
+                    x = acc[q][i0 + shift:i1 + shift].copy()
+                    for pp, k in adds:
+                        x += g[pp][i0 + k:i1 + k]
+                    v[i0:i1] = x
+                val[p] = v
             if not boundary:
-                for p in pos:
-                    acc[p] = grad[p][0]
-            else:
-                handed = data[rank]["handed"][step]
-                flat = np.concatenate([t.double().numpy().reshape(-1) for t in handed])
-                for p, (grp, src_off, dst_off, num) in pos.items():
-                    actual = flat[dst_off:dst_off + num]
-                    pred, unk = grad[p][0][src_off:src_off + num], grad[p][1][src_off:src_off + num]
-                    correct = sum(avg[step * accum + k][p] for k in range(accum))[src_off:src_off + num]
-                    scale = max(np.abs(correct).max(), 1e-12)
-                    ok_pred = np.abs(actual - pred)[~unk].max(initial=0) <= tol * scale
-                    is_correct = np.abs(actual - correct).max() <= tol * scale
-                    report[("prediction_matches" if ok_pred else "prediction_MISMATCH")] += 1
-                    report[("actually_correct" if is_correct else "actually_wrong")] += 1
-                    truth[(rank, step, p)] = "correct" if is_correct else "wrong"
-                    if not ok_pred:
-                        details.append([rank, step, p, float(np.abs(actual - pred)[~unk].max() / scale)])
-    # the labels from the replay alone, against the truth
-    for rank, (rep, stats, _) in per_rank.items():
+                acc = val
+                continue
+            handed = data[rank]["handed"][step]
+            flat = np.concatenate([t.double().numpy().reshape(-1) for t in handed])
+            for p, (grp, src_off, dst_off, num) in pos.items():
+                actual = flat[dst_off:dst_off + num]
+                pred = val[p][src_off:src_off + num]
+                known = ~np.isnan(pred)
+                correct = sum(avg[step * accum + k][p] for k in range(accum))[src_off:src_off + num]
+                scale = max(np.abs(correct).max(), 1e-12)
+                ok_pred = np.abs(actual - pred)[known].max(initial=0) <= tol * scale
+                is_correct = np.abs(actual - correct).max() <= tol * scale
+                report["prediction_matches" if ok_pred else "prediction_MISMATCH"] += 1
+                report["elements_unknown"] += int((~known).sum())
+                report["actually_correct" if is_correct else "actually_wrong"] += 1
+                truth[(rank, step, p)] = "correct" if is_correct else "wrong"
+                if not ok_pred:
+                    details.append([rank, step, p, float(np.abs(actual - pred)[known].max() / scale)])
+    for rank, (rep, stats) in per_rank.items():
         pos = data[rank]["position"]
         numel = {p: data[rank]["local"][0][p].numel() for p in pos}
         owned = {p: (v[1], v[1] + v[3]) for p, v in pos.items()}
         _, handed = gold(rep, numel, owned, accum, n_micro)
         for (step, p), lab in handed.items():
-            t = truth[(rank, step, p)]
-            report["gold_" + lab + "_truth_" + t] += 1
+            report["gold_" + lab + "_truth_" + truth[(rank, step, p)]] += 1
     return dict(report), details[:40]
+
+
+def summary(e, p):
+    """How the final read of one entry went: own / other_added / own_missing / other_sum / unknown."""
+    kinds = set()
+    for i0, i1, lab in e["final_read"]:
+        if lab in (UNKNOWN, NEVER):
+            kinds.add("unknown" if lab == UNKNOWN else "never")
+            continue
+        q, _, shift, adds = lab
+        if q != p or shift != 0:
+            kinds.add("other_sum")
+        if [p, 0] not in [list(x) for x in adds]:
+            kinds.add("own_missing")
+        if any(list(x) != [p, 0] for x in adds):
+            kinds.add("other_added")
+    return ",".join(sorted(kinds)) or "own"
 
 
 def main():
@@ -310,15 +336,11 @@ def main():
     ap.add_argument("--accum", type=int, default=3)
     args = ap.parse_args()
     per_rank = load_dir(args.trace_dir, args.gap)
-    for rank, (rep, stats, d2h) in sorted(per_rank.items()):
-        src = collections.Counter()
-        for m, ps in rep.items():
-            for p, e in ps.items():
-                s = source_of_first(e)
-                src["own" if s == p else ("unknown" if s == "unknown" else "other")] += 1
-        print(f"rank {rank}: H2D/ADD pairs {dict(stats)}  sources of element 0: {dict(src)}  micro-steps {sorted(rep)}")
+    for rank, (rep, stats) in sorted(per_rank.items()):
+        kinds = collections.Counter(summary(e, p) for m, ps in rep.items() for p, e in ps.items())
+        print(f"rank {rank}: ops {dict(stats)}  final reads: {dict(kinds)}  micro-steps {sorted(rep)}")
     if args.out:
-        json.dump({str(r): {str(m): v for m, v in rep.items()} for r, (rep, _, _) in per_rank.items()},
+        json.dump({str(r): {str(m): v for m, v in rep.items()} for r, (rep, _) in per_rank.items()},
                   open(args.out, "w"))
     if args.validate:
         report, details = validate(per_rank, args.validate, args.accum)

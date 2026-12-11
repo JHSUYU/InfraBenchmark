@@ -12,19 +12,20 @@ Part 1 (source), from src/deepspeed/runtime/zero/stage_1_and_2.py:
     accumulate_gradients() copies the host sum into a staging buffer on the GPU and adds that to the gradient;
     copy_gradients_to_cpu() copies the result back to the host sum (not at the last micro-batch).
   * The staging buffer is allocated (torch.empty, exactly numel(p) elements) on a stream of its own
-    (self.offload_copy_stream), and the copy runs there; the add runs on the reduction stream and waits for the
-    copy (wait_stream). The buffer is kept in self.offload_staging - until the next parameter's buffer is
-    assigned to that attribute. Then the old buffer goes back to PyTorch's memory pool at once (nobody told the
-    pool that the reduction stream still uses it: no record_stream), and memory of the copy stream's pool can be
-    handed out again on the copy stream right away. The add of the earlier parameter sits behind the gradient
-    averaging (NCCL) on the reduction stream, while the later copies run immediately: a later parameter whose
-    staging buffer is given (part of) that memory overwrites what the earlier add has not read yet.
-  * Because the old buffer is released only after the new one has been allocated, the very next parameter never
-    gets its memory; which later one does follows from the pool's rules (staging_memory() below).
-  * At the last micro-batch of a step every parameter's add is followed by update_overflow_tracker_for_param_grad(),
-    which reads a GPU value on the host (a host wait on the reduction stream) before the next parameter is handled:
-    no overtaking there. But what was added there is the host sum of the earlier micro-batches, which can already be
-    wrong.
+    (self.offload_copy_stream), and the copy runs there; the reduction stream waits for the copy (wait_stream),
+    adds the new gradient INTO the staging buffer, and the gradient's .data is pointed at it; copy_gradients_to_cpu()
+    then copies the staging buffer (the new sum) back to the host, and at the last micro-batch the optimizer's copy
+    (async_inplace_copy_grad_to_fp32_buffer_from_gpu) reads it. Nothing tells PyTorch's memory pool that the
+    reduction stream still reads the buffer (no record_stream): once it is released, its memory can be handed out
+    again on the copy stream at once. The reduction stream sits behind the gradient averaging (NCCL), while later
+    copies run immediately, so a later copy can overwrite a staging buffer before its add or before its copy back;
+    and an earlier parameter's add, which writes its staging buffer, can add into memory that a later copy has
+    already filled.
+  * When is a staging buffer released? After the copy back, the gradient attribute is cleared (clear_grad_attribute)
+    - but that does not release it: reduce_independent_p_g_buckets_and_remove_grads put the same gradient tensor
+    object into self.grads_in_ipg_bucket, and its .data is now the staging buffer. That list is only replaced at
+    the end of reduce_ipg_grads. So all staging buffers of a bucket stay allocated until the bucket is done; only
+    the next buckets' buffers can be given their memory, following the pool's rules (staging_memory() below).
   * micro_step_id starts at 0 and backward() increments it before the gradients are produced, so in the very first
     micro-batch of the run accumulate_gradients() already runs (micro_step_id 1) - with host sums that are still the
     zeros they were created with. Whatever another parameter's copy put there is zeros as well: no harm. step()
@@ -101,19 +102,24 @@ def partition_slices(world):
     return out
 
 
-def handling_order(bucket_size, rank, world, norm_weight_first=True):
-    """The parameters of this rank's partition in the order reduce_ipg_grads handles them in one micro-batch."""
+def buckets(bucket_size, rank, world, norm_weight_first=True):
+    """The parameters of this rank's partition, bucket by bucket, in the order reduce_ipg_grads handles them in one
+    micro-batch (buckets without a parameter of this rank are left out)."""
     size = dict(model_parameters())
     mine = partition_slices(world)[rank]
-    buckets, cur, elems = [], [], 0
+    out, cur, elems = [], [], 0
     for name in backward_order(norm_weight_first):
         if elems + size[name] > bucket_size:
-            buckets.append(cur)
+            out.append(cur)
             cur, elems = [], 0
         cur.append(name)
         elems += size[name]
-    buckets.append(cur)
-    return [n for b in buckets for n in b if n in mine]
+    out.append(cur)
+    return [b for b in ([n for n in b if n in mine] for b in out) if b]
+
+
+def handling_order(bucket_size, rank, world, norm_weight_first=True):
+    return [n for b in buckets(bucket_size, rank, world, norm_weight_first) for n in b]
 
 
 def config():
@@ -167,7 +173,8 @@ def happens_before(recs):
 
 
 def accumulations(recs, order, cfg):
-    """-> list of micro-batches with an accumulation: (global micro-batch index, [(param, copy op, add op), ...])"""
+    """-> list of micro-batches with an accumulation: (global micro-batch index, [(param, copy op, add op, copy op
+    that reads the sum last), ...])"""
     ops = [r for r in recs if r["type"] == "op"]
     h2d_streams = collections.Counter(r["stream"] for r in ops if r["kernels"] and r["kernels"][0].startswith("Memcpy HtoD"))
     only_h2d = [s for s in h2d_streams if all(r["kernels"] and r["kernels"][0].startswith("Memcpy HtoD")
@@ -179,7 +186,11 @@ def accumulations(recs, order, cfg):
     for c in copies:
         nxt = next(r for r in ops if r["seq"] > c["seq"] and r["stream"] != copy_stream)
         assert nxt["name"] == "aten::add_", nxt
-        pairs.append((c, nxt))
+        # what reads the staging buffer last: the next copy to the host on the same stream (copy_gradients_to_cpu,
+        # or at the last micro-batch the optimizer's copy; .item() reads are aten::_local_scalar_dense)
+        fin = next(r for r in ops if r["seq"] > nxt["seq"] and r["stream"] == nxt["stream"]
+                   and r["name"] == "aten::copy_" and r["kernels"] and r["kernels"][0].startswith("Memcpy DtoH"))
+        pairs.append((c, nxt, fin))
     n = len(order)
     accum, steps = cfg["accum"], cfg["steps"]
     micro_with_add = list(range(accum)) + [s * accum + m for s in range(1, steps) for m in range(1, accum)]
@@ -188,7 +199,7 @@ def accumulations(recs, order, cfg):
     out = []
     for i, m in enumerate(micro_with_add):
         group = [(order[k],) + pairs[i * n + k] for k in range(n)]
-        for p, c, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
+        for p, c, _, _ in group:  # big tensors take tens of microseconds to copy, small ones about one
             assert (c["t_end_us"] - c["t_start_us"] > 8) == (size[p] > 10000), (p, c)
         out.append((m, group))
     return out, copy_stream
@@ -259,18 +270,22 @@ class Pool:
 
 
 def staging_memory(sequence, seg_order=None):
-    """sequence: the parameters, in the order their staging buffers are allocated (all micro-batches of the run).
-    A staging buffer is released when the next one has been allocated (the attribute is assigned the new one).
-    -> list of (segment, offset, bytes) per entry, number of ties decided by an assumed segment order."""
+    """sequence: the buckets (lists of parameters) in the order their staging buffers are allocated (all
+    micro-batches of the run). Every staging buffer of a bucket stays allocated until the bucket is done (the list
+    grads_in_ipg_bucket holds the gradient tensors, whose .data are the staging buffers), then all are released.
+    -> list of (segment, offset, bytes) per parameter, number of ties decided by an assumed segment order, number
+    of segments."""
     size = dict(model_parameters())
     pool = Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
-    out, prev = [], None
-    for p in sequence:
-        where = pool.alloc(4 * size[p])
-        if prev is not None:
-            pool.free(prev)
-        out.append((where[0], where[1], 4 * size[p]))
-        prev = where
+    out = []
+    for bucket in sequence:
+        held = []
+        for p in bucket:
+            where = pool.alloc(4 * size[p])
+            held.append(where)
+            out.append((where[0], where[1], 4 * size[p]))
+        for where in held:
+            pool.free(where)
     return out, pool.ties, len(pool.segs)
 
 
@@ -294,53 +309,81 @@ def rl_combine(r1, r2, f):
     return out
 
 
-def rl_put(runs, lo, part):
-    """runs with [lo, lo + len(part)) replaced by part (given from 0)."""
-    hi = lo + part[-1][1]
-    out = [(a, min(b, lo), v) for a, b, v in runs if a < lo] + [(a + lo, b + lo, v) for a, b, v in part] + \
-          [(max(a, hi), b, v) for a, b, v in runs if b > hi]
-    return sorted(out)
-
-
-def sources(group, j, mem, snap, gap_us, copy_stream):
-    """For the add of the j-th parameter of a micro-batch: [(first element, end element, {(param, shift)})] over its
-    elements: element i of what the add read was element i + shift of that parameter's copy."""
-    size = dict(model_parameters())
-    p, c, a = group[j]
-    seg, off, nb = mem[j]
-    segs = [[0, size[p], {(p, 0)}]]
-    reduction = a["stream"]
-    for k in range(j + 1, len(group)):
-        q, w, _ = group[k]
-        qseg, qoff, qnb = mem[k]
-        if qseg != seg or qoff >= off + nb or qoff + qnb <= off:
+def runs_set(runs, a, b, f):
+    out = []
+    for x0, x1, lab in runs:
+        if x1 <= a or x0 >= b:
+            out.append([x0, x1, lab])
             continue
-        if snap[a["seq"]].get(copy_stream, -1) >= w["seq"]:
-            kind = "before"
-        elif snap[w["seq"]].get(reduction, -1) >= a["seq"]:
-            kind = "after"
-        elif w["t_end_us"] + gap_us <= a["t_start_us"]:
-            kind = "before"
-        elif w["t_start_us"] >= a["t_end_us"] + gap_us:
-            kind = "after"
+        if x0 < a:
+            out.append([x0, a, lab])
+        out.append([max(x0, a), min(x1, b), f(lab)])
+        if x1 > b:
+            out.append([b, x1, lab])
+    return out
+
+
+def simulate(group, mem, snap, gap_us, copy_stream, last_micro, owned):
+    """Every operation on staging memory of one micro-batch, in the order the GPU ran them. Content of an element:
+    ((q, element of q's buffer), (p', element of p''s buffer), ...): q's host sum plus the gradients p' added there.
+    -> {param: [[first, end, label], ...] over its elements}: what its last reader (the copy to the host) read, with
+    label "unknown", "never", or (q, shift, ((p', shift'), ...)): element i held A(q)[i + shift] + G(p')[i + shift']."""
+    events = []
+    for j, (p, c, a, f) in enumerate(group):
+        seg, off, nb = mem[j]
+        lo, hi = off // 4, (off + nb) // 4
+        if last_micro:  # the optimizer's copy reads the rank's part only
+            first, count = owned[p]
+            flo, fhi = lo + first, lo + first + count
         else:
-            kind = "race"
-        if kind == "after":
-            continue
-        lo, hi = (max(qoff, off) - off) // 4, (min(qoff + qnb, off + nb) - off) // 4
-        lab = (q, (off - qoff) // 4)
-        new = []
-        for x0, x1, src in segs:
-            if x1 <= lo or x0 >= hi:
-                new.append([x0, x1, src])
+            flo, fhi = lo, hi
+        events += [("h2d", j, c, seg, lo, hi), ("add", j, a, seg, lo, hi), ("fin", j, f, seg, flo, fhi)]
+    races = collections.defaultdict(list)
+    for x in events:
+        for y in events:
+            if x[2]["seq"] >= y[2]["seq"] or x[2]["stream"] == y[2]["stream"] or x[3] != y[3]:
                 continue
-            if x0 < lo:
-                new.append([x0, lo, src])
-            new.append([max(x0, lo), min(x1, hi), {lab} if kind == "before" else src | {lab}])
-            if x1 > hi:
-                new.append([hi, x1, src])
-        segs = new
-    return segs
+            if "h2d" not in (x[0], y[0]):
+                continue  # only the copies write on the copy stream; everything else is on the reduction stream
+            lo, hi = max(x[4], y[4]), min(x[5], y[5])
+            if lo >= hi:
+                continue
+            if snap[y[2]["seq"]].get(x[2]["stream"], -1) >= x[2]["seq"] or \
+                    snap[x[2]["seq"]].get(y[2]["stream"], -1) >= y[2]["seq"]:
+                continue
+            ox, oy = x[2], y[2]
+            if ox["t_end_us"] + gap_us <= oy["t_start_us"] or oy["t_end_us"] + gap_us <= ox["t_start_us"]:
+                continue
+            races[id(x)].append((lo, hi))
+            races[id(y)].append((lo, hi))
+    content = collections.defaultdict(lambda: [[0, 1 << 40, "never"]])
+    out = {}
+    for ev in sorted(events, key=lambda e: (e[2]["t_start_us"], e[2]["seq"])):
+        kind, j, op, seg, lo, hi = ev
+        p = group[j][0]
+        plo = mem[j][1] // 4
+        if kind == "h2d":
+            content[seg] = runs_set(content[seg], lo, hi, lambda _, p=p, lo=lo: ((p, lo), ()))
+        else:
+            if kind == "fin":
+                rd = []
+                for x0, x1, lab in content[seg]:
+                    if x1 <= lo or x0 >= hi:
+                        continue
+                    if lab not in ("unknown", "never"):
+                        (q, qlo), adds = lab
+                        lab = (q, plo - qlo, tuple(sorted((pp, plo - pl) for pp, pl in adds)))
+                    rd.append([max(x0, lo) - plo, min(x1, hi) - plo, lab])
+                for r0, r1 in races.get(id(ev), ()):
+                    rd = runs_set(rd, r0 - plo, r1 - plo, lambda _: "unknown")
+                out[p] = rd
+            else:
+                content[seg] = runs_set(content[seg], lo, hi, lambda lab, t=(p, plo): lab if lab in (
+                    "unknown", "never") else (lab[0], lab[1] + (t,)))
+        if kind in ("h2d", "add"):
+            for r0, r1 in races.get(id(ev), ()):
+                content[seg] = runs_set(content[seg], r0, r1, lambda _: "unknown")
+    return out
 
 
 def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
@@ -348,9 +391,10 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
     size = dict(model_parameters())
     parts = partition_slices(world)
     recs = load(rank)
-    order = handling_order(cfg["bucket"], rank, world, norm_weight_first)
+    bks = buckets(cfg["bucket"], rank, world, norm_weight_first)
+    order = [p for b in bks for p in b]
     acc, copy_stream = accumulations(recs, order, cfg)
-    mem_all, ties, n_segs = staging_memory([p for _, group in acc for p, _, _ in group], seg_order)
+    mem_all, ties, n_segs = staging_memory([b for _ in acc for b in bks], seg_order)
     snap = happens_before(recs)
     owned = {p: (a, a + k) for p, (a, k) in parts[rank].items()}
     state = {p: [(0, size[p], ZERO)] for p in owned}
@@ -363,26 +407,31 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
         i += len(group)
     for m in range(steps * accum):
         step, micro = divmod(m, accum)
-        new = {}
         group = by_micro.get(m)
+        reads = simulate(group, mem_of[m], snap, gap_us, copy_stream, micro == accum - 1, parts[rank]) \
+            if group is not None else None
+        new = {}
         for p in owned:
             if group is None:
-                new[p] = [(0, size[p], OK)]
+                new[p] = [(0, size[p], OK)]  # nothing added: the gradient of this micro-batch only
                 continue
-            j = [g[0] for g in group].index(p)
             runs = []
-            for lo, hi, srcs in sources(group, j, mem_of[m], snap, gap_us, copy_stream):
-                mine = rl_slice(state[p], lo, hi)
-                outs = None
-                for q, shift in srcs:
+            for lo, hi, lab in reads[p]:
+                if lab == "unknown":
+                    part = [(lo, hi, UNK)]
+                elif lab == "never" or lab[2] != ((p, 0),):
+                    part = [(lo, hi, BAD)]  # another gradient added, or p's own missing (overwritten after the add)
+                else:
+                    q, shift, _ = lab
+                    mine = rl_slice(state[p], lo, hi)
                     if q == p and shift == 0:
-                        o = [(x, y, OK if v in (ZERO, OK) else v) for x, y, v in mine]
-                    else:
-                        other = rl_slice(state[q], lo + shift, hi + shift) if q in state else [(0, hi - lo, None)]
-                        o = rl_combine(mine, other, lambda u, w: OK if (u == ZERO and w == ZERO) else BAD)
-                    outs = o if outs is None else rl_combine(outs, o, lambda u, w: u if u == w else UNK)
-                runs = rl_put(runs, lo, outs) if runs else [(x + lo, y + lo, v) for x, y, v in outs]
-            new[p] = runs
+                        part = [(x, y, BAD if v == BAD else UNK if v == UNK else OK) for x, y, v in mine]
+                    else:  # another parameter's host sum: harmless only if both were still zeros
+                        other = rl_slice(state[q], lo + shift, hi + shift)
+                        part = rl_combine(mine, other, lambda u, w: OK if (u == ZERO and w == ZERO) else BAD)
+                    part = [(x + lo, y + lo, v) for x, y, v in part]
+                runs += part
+            new[p] = fill_unknown(runs, size[p])
         lab = {}
         for p, (a, b) in owned.items():
             vs = {v for _, _, v in rl_slice(new[p], a, b)}
@@ -395,6 +444,19 @@ def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
             for p in owned:
                 handed[(rank, step, p)] = lab[p]
     return kept, handed, ties, n_segs
+
+
+def fill_unknown(runs, n):
+    """runs over parts of [0, n) -> runs over all of it, the rest UNK."""
+    out, cur = [], 0
+    for x, y, v in sorted(runs):
+        if x > cur:
+            out.append((cur, x, UNK))
+        out.append((x, y, v))
+        cur = y
+    if cur < n:
+        out.append((cur, n, UNK))
+    return out
 
 
 def solve(gap_us=GAP_US, norm_weight_first=True):

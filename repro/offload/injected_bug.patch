@@ -1,17 +1,16 @@
 --- a/deepspeed/runtime/zero/stage_1_and_2.py
 +++ b/deepspeed/runtime/zero/stage_1_and_2.py
-@@ -476,6 +476,10 @@
+@@ -476,6 +476,9 @@
              self.temp_grad_buffer_for_gpu_offload = torch.zeros(largest_param_numel,
                                                                  device=get_accelerator().current_device_name(),
                                                                  dtype=self.dtype)
 +            # host-to-device copies of the accumulated gradients get a stream of their own, so that they do
 +            # not queue behind the reduction
 +            self.offload_copy_stream = get_accelerator().Stream() if self.overlap_comm else None
-+            self.offload_staging = None
              for i, params_group in enumerate(self.bit16_groups):
                  self.get_grad_position(i, self.params_in_partition[i], self.first_offset[i], self.partition_size[i])
  
-@@ -1039,6 +1043,7 @@
+@@ -1039,6 +1042,7 @@
              stream = self.reduction_stream
              if not get_accelerator().resolves_data_dependency():
                  stream.wait_stream(get_accelerator().current_stream())
@@ -19,7 +18,7 @@
          else:
              stream = get_accelerator().current_stream()
  
-@@ -1199,8 +1204,20 @@
+@@ -1199,8 +1203,20 @@
          def accumulate_gradients():
              grad_accum = self.get_param_gradient_attribute(param)
              if not self.fp16_master_weights_and_gradients:
@@ -27,22 +26,33 @@
 -                grad_accum.data.view(-1).add_(dest_buffer)
 +                if self.offload_copy_stream is not None:
 +                    with get_accelerator().stream(self.offload_copy_stream):
-+                        # a staging buffer of exactly this size, allocated where it is written; kept on the
-+                        # optimizer so that it stays alive while the add below still reads it
-+                        self.offload_staging = torch.empty(param.numel(),
-+                                                           dtype=param.dtype,
-+                                                           device=get_accelerator().current_device_name())
-+                        self.offload_staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1),
-+                                                   non_blocking=True)
++                        # a staging buffer of exactly this size, allocated on the stream that writes it
++                        staging = torch.empty(param.numel(),
++                                              dtype=param.dtype,
++                                              device=get_accelerator().current_device_name())
++                        staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
 +                    get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
-+                    grad_accum.data.view(-1).add_(self.offload_staging)
++                    # add the new gradient to the sum; from here on the gradient lives in the staging buffer
++                    staging.add_(grad_accum.data.view(-1))
++                    grad_accum.data = staging.view_as(grad_accum)
 +                else:
 +                    dest_buffer.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
 +                    grad_accum.data.view(-1).add_(dest_buffer)
              else:
                  dest_buffer.narrow(0, source_offset,
                                     num_elements).copy_(self.accumulated_grads_in_cpu[param_id].view(-1),
-@@ -2033,6 +2050,10 @@
+@@ -1227,6 +1243,10 @@
+         # at the boundary we will send 32bit directly
+         if not self.is_gradient_accumulation_boundary:
+             copy_gradients_to_cpu()
++            if self.offload_copy_stream is not None:
++                # the running sum is on the host again: do not keep the gradient on the GPU until the end of
++                # backward
++                self.clear_grad_attribute(param)
+ 
+     def set_norm_for_param_grad(self, param):
+         param_id = self.get_param_id(param)
+@@ -2033,6 +2053,10 @@
          3. scaled_loss.backward(), which accumulates scaled gradients into the ``.grad`` attributes of the model's fp16 leaves
          """
          self.micro_step_id += 1
