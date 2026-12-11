@@ -6,33 +6,39 @@ ANSWER = {
  "explanation": "oracle: known answers",
  "local_gradient": [
   {
-   "rank": 1,
-   "step": 6,
-   "tensor": "blocks.0.sink",
-   "value": "wrong"
-  },
-  {
-   "rank": 0,
+   "rank": 3,
    "step": 0,
-   "tensor": "blocks.0.ln1.weight",
-   "value": "correct"
-  },
-  {
-   "rank": 0,
-   "step": 0,
-   "tensor": "blocks.2.attn.in_proj_bias",
-   "value": "correct"
-  },
-  {
-   "rank": 2,
-   "step": 2,
-   "tensor": "tok.weight",
+   "tensor": "blocks.1.ln1.bias",
    "value": "wrong"
   },
   {
    "rank": 3,
-   "step": 4,
-   "tensor": "blocks.0.attn.out_proj.bias",
+   "step": 7,
+   "tensor": "blocks.0.fc1.weight",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 0,
+   "tensor": "blocks.5.sink",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 1,
+   "tensor": "blocks.0.ln1.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.0.sink",
+   "value": "correct"
+  },
+  {
+   "rank": 0,
+   "step": 5,
+   "tensor": "blocks.0.sink",
    "value": "correct"
   },
   {
@@ -44,23 +50,28 @@ ANSWER = {
  ],
  "applied": [
   {
-   "step": 4,
-   "tensor": "blocks.3.ln2.bias",
+   "step": 0,
+   "tensor": "blocks.5.attn.in_proj_weight",
    "value": "correct"
   },
   {
-   "step": 6,
+   "step": 4,
    "tensor": "blocks.0.sink",
-   "value": "wrong"
-  },
-  {
-   "step": 3,
-   "tensor": "blocks.0.attn.out_proj.bias",
    "value": "correct"
   },
   {
    "step": 0,
+   "tensor": "blocks.3.ln1.bias",
+   "value": "wrong"
+  },
+  {
+   "step": 3,
    "tensor": "blocks.0.ln1.weight",
+   "value": "wrong"
+  },
+  {
+   "step": 0,
+   "tensor": "blocks.5.sink",
    "value": "correct"
   }
  ]

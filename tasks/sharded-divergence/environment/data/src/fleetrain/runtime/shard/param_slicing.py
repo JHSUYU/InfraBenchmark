@@ -224,9 +224,13 @@ def free_param(param: Parameter) -> None:
         if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ft_numel:
 
 
+            buffer = getattr(param, "ft_gather_buffer", None)
+            if buffer is None or buffer.data_ptr() != param.data.data_ptr():
+                buffer = param.data.view(-1)
+            param.ft_gather_buffer = None
             event = get_accelerator().Event()
             event.record()
-            empty_buffers.setdefault(param.ft_numel, []).append((param.data.view(-1), event))
+            empty_buffers.append((buffer, event))
         elif not get_accelerator().is_synchronized_device():
 
 
@@ -238,19 +242,17 @@ def free_param(param: Parameter) -> None:
 
 reuse_buffers = False
 temp_contiguous_tensor = None
-empty_buffers = {}
+empty_buffers = []
 
 
 def _take_empty_buffer(numel):
 
 
-    buffers = empty_buffers.get(numel)
-    if buffers:
-        for i in range(len(buffers) - 1, -1, -1):
-            buffer, event = buffers[i]
-            if event.query():
-                del buffers[i]
-                return buffer
+    for i in range(len(empty_buffers) - 1, -1, -1):
+        buffer, event = empty_buffers[i]
+        if buffer.numel() >= numel and event.query():
+            del empty_buffers[i]
+            return buffer
     return None
 
 
@@ -614,10 +616,12 @@ class AllGatherCoalescedHandle:
                                                                 min(param.ft_numel - param_start, ft_tensor_numel))
                     partitions.append(part_to_copy)
             buffer = _take_empty_buffer(param.ft_numel) if reuse_buffers else None
+            param.ft_gather_buffer = buffer
             if buffer is None:
                 param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ft_shape)
             else:
-                param.data = instrument_w_nvtx(torch.cat)(partitions, out=buffer).view(param.ft_shape)
+                param.data = instrument_w_nvtx(torch.cat)(partitions,
+                                                          out=buffer.narrow(0, 0, param.ft_numel)).view(param.ft_shape)
             param.ft_status = ShardParamStatus.AVAILABLE
 
             for part_to_copy in partitions:
@@ -1030,6 +1034,9 @@ class Init(InsertPostInitMethodToModuleSubClasses):
                 param_buffer = None
                 if reuse_buffers and not quantize and buffer_size == param.ft_numel:
                     param_buffer = _take_empty_buffer(buffer_size)
+                    param.ft_gather_buffer = param_buffer
+                    if param_buffer is not None:
+                        param_buffer = param_buffer.narrow(0, 0, buffer_size)
                 if param_buffer is None:
                     param_buffer = torch.empty(
                         buffer_size,

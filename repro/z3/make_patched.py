@@ -6,14 +6,16 @@ The installed package (.venv, deepspeed 0.14.2) is not touched, and PyTorch is n
 
 This bug does NOT exist upstream. It was written for the benchmark. Upstream 0.14.2 carries a commented-out
 "reuse_buffers / empty_buffers" scheme in partition_parameters.py; the edit brings it back:
-  1. free_param(): a gathered parameter buffer is no longer handed back to PyTorch's memory pool. It is kept in
-     empty_buffers[numel], together with a CUDA event recorded on the current stream ("the computation issued
-     on this buffer so far").
-  2. _take_empty_buffer(): a kept buffer of the right size whose event has completed.
+  1. free_param(): a gathered parameter buffer is no longer handed back to PyTorch's memory pool. It is pushed
+     on the list empty_buffers, together with a CUDA event recorded on the current stream ("the computation
+     issued on this buffer so far"). The whole buffer goes back, also when the parameter used only its front part.
+  2. _take_empty_buffer(numel): the most recently kept buffer of at least numel elements whose event has
+     completed. The parameter uses its first numel elements.
   3. The all-gather of a single parameter gathers into such a buffer when there is one (otherwise torch.empty
      as before).
   4. The coalesced all-gather concatenates into such a buffer when there is one (torch.cat(out=...)).
-  5. The scheme is switched on when parameters are released right after use (stage3_max_reuse_distance == 0).
+  5. The scheme is switched on, at the end of the optimizer's setup, when parameters are released right after use
+     (stage3_max_reuse_distance == 0).
 Why this is wrong: the event covers the kernels that have been ISSUED on the buffer, but autograd has kept a
 view of the buffer for the backward pass (F.linear saves weight.t(), a view of the parameter's storage at that
 moment - not the Parameter object). When the buffer is gathered into for another parameter of the same size,
@@ -44,11 +46,15 @@ EDITS = {
 ''', '''    assert not param.ds_active_sub_modules, param.ds_summary()
     if get_accelerator().on_accelerator(param.data):
         if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ds_numel:
-            # keep the gathered buffer for the next gather of this size; the event marks the end of the
+            # keep the gathered buffer (all of it) for a later gather; the event marks the end of the
             # computation issued on it so far
+            buffer = getattr(param, "ds_gather_buffer", None)
+            if buffer is None or buffer.data_ptr() != param.data.data_ptr():
+                buffer = param.data.view(-1)
+            param.ds_gather_buffer = None
             event = get_accelerator().Event()
             event.record()
-            empty_buffers.setdefault(param.ds_numel, []).append((param.data.view(-1), event))
+            empty_buffers.append((buffer, event))
         elif not get_accelerator().is_synchronized_device():
             # need to make sure that we don't free the parameter while it is still
             # being used for computation
@@ -60,19 +66,17 @@ temp_contiguous_tensor = None
 empty_buffers = {}
 ''', '''reuse_buffers = False
 temp_contiguous_tensor = None
-empty_buffers = {}
+empty_buffers = []  # (buffer, event) of released parameters, oldest first
 
 
 def _take_empty_buffer(numel):
-    """A kept buffer of this size that nothing is computing with any more, or None. The most recently kept
-    buffer is tried first."""
-    buffers = empty_buffers.get(numel)
-    if buffers:
-        for i in range(len(buffers) - 1, -1, -1):
-            buffer, event = buffers[i]
-            if event.query():
-                del buffers[i]
-                return buffer
+    """The most recently kept buffer of at least numel elements that nothing is computing with any more, or
+    None."""
+    for i in range(len(empty_buffers) - 1, -1, -1):
+        buffer, event = empty_buffers[i]
+        if buffer.numel() >= numel and event.query():
+            del empty_buffers[i]
+            return buffer
     return None
 '''),
         # 3. single-parameter all-gather
@@ -87,6 +91,9 @@ def _take_empty_buffer(numel):
                 param_buffer = None
                 if reuse_buffers and not quantize and buffer_size == param.ds_numel:
                     param_buffer = _take_empty_buffer(buffer_size)
+                    param.ds_gather_buffer = param_buffer
+                    if param_buffer is not None:
+                        param_buffer = param_buffer.narrow(0, 0, buffer_size)
                 if param_buffer is None:
                     param_buffer = torch.empty(
                         buffer_size,
@@ -99,20 +106,27 @@ def _take_empty_buffer(numel):
         ('''            param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
             param.ds_status = ZeroParamStatus.AVAILABLE
 ''', '''            buffer = _take_empty_buffer(param.ds_numel) if reuse_buffers else None
+            param.ds_gather_buffer = buffer
             if buffer is None:
                 param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
             else:
-                param.data = instrument_w_nvtx(torch.cat)(partitions, out=buffer).view(param.ds_shape)
+                param.data = instrument_w_nvtx(torch.cat)(partitions,
+                                                          out=buffer.narrow(0, 0, param.ds_numel)).view(param.ds_shape)
             param.ds_status = ZeroParamStatus.AVAILABLE
 '''),
     ],
     S3: [
-        # 5. switch it on when parameters are released right after use
-        ('''        self.parameter_offload = self.initialize_ds_offload(
-''', '''        # parameters are released right after each use: keep their gathered buffers instead of reallocating
+        # 5. switch it on (once the optimizer is set up) when parameters are released right after use
+        ('''        self.debug_fp16_grads = [{} for _ in self.fp16_groups]
+
+        self._link_all_hp_params()
+''', '''        self.debug_fp16_grads = [{} for _ in self.fp16_groups]
+
+        self._link_all_hp_params()
+
+        # parameters are released right after each use: keep their gathered buffers instead of reallocating
         from deepspeed.runtime.zero import partition_parameters
         partition_parameters.reuse_buffers = max_reuse_distance == 0
-        self.parameter_offload = self.initialize_ds_offload(
 '''),
     ],
 }

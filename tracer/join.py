@@ -278,6 +278,10 @@ def join_rank(base):
         elif k in ("saved", "unsaved"):  # internal only: autograd saved a tensor / took it out again
             r = {"type": k, "t_us": e["host_us"], "step": e["step"], "tag": e["tag"], "param": e["param"],
                  "range": place(e["range"]) if e.get("range") else None, "tid": e["tid"]}
+        elif k == "pool_take":  # internal only (task 2): a look into the kept-buffer pool (repro/z3/train.py)
+            r = {"type": k, "t_us": e["host_us"], "step": e["step"], "numel": e["numel"],
+                 "looked": [dict(x, range=place(x["range"])) for x in e["looked"]],
+                 "got": place(e["got"]) if e.get("got") else None}
         else:
             continue  # alloc/free/event_create/event_delete/stream_create: not needed downstream
         records.append(r)

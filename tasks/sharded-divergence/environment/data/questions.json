@@ -1,16 +1,18 @@
 {
  "local_gradient": [
+  {"rank": 3, "step": 0, "tensor": "blocks.1.ln1.bias"},
+  {"rank": 3, "step": 7, "tensor": "blocks.0.fc1.weight"},
+  {"rank": 1, "step": 0, "tensor": "blocks.5.sink"},
+  {"rank": 1, "step": 1, "tensor": "blocks.0.ln1.bias"},
   {"rank": 1, "step": 6, "tensor": "blocks.0.sink"},
-  {"rank": 0, "step": 0, "tensor": "blocks.0.ln1.weight"},
-  {"rank": 0, "step": 0, "tensor": "blocks.2.attn.in_proj_bias"},
-  {"rank": 2, "step": 2, "tensor": "tok.weight"},
-  {"rank": 3, "step": 4, "tensor": "blocks.0.attn.out_proj.bias"},
+  {"rank": 0, "step": 5, "tensor": "blocks.0.sink"},
   {"rank": 2, "step": 3, "tensor": "blocks.0.attn.in_proj_bias"}
  ],
  "applied": [
-  {"step": 4, "tensor": "blocks.3.ln2.bias"},
-  {"step": 6, "tensor": "blocks.0.sink"},
-  {"step": 3, "tensor": "blocks.0.attn.out_proj.bias"},
-  {"step": 0, "tensor": "blocks.0.ln1.weight"}
+  {"step": 0, "tensor": "blocks.5.attn.in_proj_weight"},
+  {"step": 4, "tensor": "blocks.0.sink"},
+  {"step": 0, "tensor": "blocks.3.ln1.bias"},
+  {"step": 3, "tensor": "blocks.0.ln1.weight"},
+  {"step": 0, "tensor": "blocks.5.sink"}
  ]
 }

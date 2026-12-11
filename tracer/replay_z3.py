@@ -48,10 +48,26 @@ def model_names():
     return ps + ["ln_f.weight", "ln_f.bias", "out_bias"]
 
 
-def affected_by(weight, own=False, later=False):
+def param_numels():
+    """{parameter name: number of elements} of the model (repro/z3/model.py)"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
+    from model import TinyLM
+    return {n: p.numel() for n, p in TinyLM(init=False).named_parameters()}
+
+
+def affected_by(weight, own=False, later=False, chunk_blind=False):
     """The parameters whose gradient depends on the values the backward pass reads for `weight`.
-    own / later: WRONG ideas used by the task builder (the layer's own weight and bias / every parameter used
-    after it in the forward pass are affected as well)."""
+    `weight` may name one third of an attention input projection: "...attn.in_proj_weight#q" (the rows that make
+    the queries), "#k", "#v". The queries come from ln1(h) only, the keys and values from [sink, ln1(h)]: a wrong
+    query third does not reach the sink.
+    own / later / chunk_blind: WRONG ideas used by the task builder (the layer's own weight and bias / every
+    parameter used after it in the forward pass are affected as well / a wrong query third reaches the sink)."""
+    if "#" in weight:
+        base, part = weight.split("#")
+        out = affected_by(base, own, later)
+        if part == "q" and not chunk_blind:
+            out = [n for n in out if n != base[:-len("attn.in_proj_weight")] + "sink"]
+        return out
     names = model_names()
     if own or later:
         out = affected_by(weight)
@@ -90,15 +106,33 @@ def overlaps(a, b):
     return a[0] == b[0] and a[1] < b[1] + b[2] and b[1] < a[1] + a[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(), fresh_view=()):
+def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(), fresh_view=(), same_size_only=False):
     """-> {step: {weight: {"label", "reads": [...]}}}, counters
     self_harmless=False: a WRONG idea used by the task builder (a later gather of the same weight into the memory
     the saved tensor uses counts as damage, as if it brought other values).
     stale_view: a WRONG idea used by the task builder (weights whose names end with one of these were read, by the
     backward pass, from the memory they had in the forward pass - as if every linear layer kept a view of it).
     fresh_view: a WRONG idea used by the task builder (weights whose names end with one of these are read, by the
-    backward pass, from their current values - as if the attention layer kept the parameter itself)."""
+    backward pass, from their current values - as if the attention layer kept the parameter itself).
+    same_size_only: a WRONG idea used by the task builder (a kept buffer only goes to a parameter of its own size:
+    gathers of parameters of another size are taken not to touch the memory)."""
+    sizes = param_numels() if same_size_only else {}
     saved_at = {r["tag"]: r["seq"] for r in records if r["type"] == "saved"}
+    # which third of an attention input projection a saved view is (q, k, v: three views in a row, in this order
+    # in memory)
+    chunk_of, groups = {}, collections.defaultdict(list)
+    for r in records:
+        if r["type"] == "saved" and r["param"].endswith("attn.in_proj_weight") and r.get("range"):
+            groups[(r.get("step"), r["param"])].append(r)
+    for g in groups.values():
+        g.sort(key=lambda r: r["seq"])
+        assert len(g) % 3 == 0, [(r["param"], r["step"]) for r in g]
+        for i in range(0, len(g), 3):
+            trip = sorted(g[i:i + 3], key=lambda r: (r["range"][0], r["range"][1]))
+            assert len({r["range"][0] for r in trip}) == 1 and \
+                trip[1]["range"][1] - trip[0]["range"][1] == trip[0]["range"][2] == trip[2]["range"][1] - trip[1]["range"][1], trip
+            for c, r in enumerate(trip):
+                chunk_of[r["tag"]] = "qkv"[c]
     pairs = find_pairs(records)
     unordered = collections.defaultdict(set)
     for a, b, f in pairs:
@@ -119,9 +153,10 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
         if u["param"].endswith("bias"):  # kept by some layers, never read by a backward step of this model
             stats["bias_not_read"] += 1
             continue
+        key = u["param"] + ("#" + chunk_of[u["tag"]] if u["tag"] in chunk_of else "")
         if fresh_view and u["param"].endswith(tuple(fresh_view)):
             # WRONG idea used by the task builder: read from the parameter's current (re-gathered) values
-            e = out[u["step"]].setdefault(u["param"], {"label": None, "reads": []})
+            e = out[u["step"]].setdefault(key, {"label": None, "reads": []})
             e["reads"].append({"unsaved_seq": u["seq"], "label": "correct", "writers": []})
             labs = {r["label"] for r in e["reads"]}
             e["label"] = "wrong" if "wrong" in labs else "unknown" if "unknown" in labs else "correct"
@@ -162,6 +197,8 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
         prev = None
         for w, x, kind in before:
             who = w.get("op_param", "?" + w["name"])
+            if same_size_only and sizes.get(who, sizes[u["param"]]) != sizes[u["param"]]:
+                continue
             if not self_harmless and who == u["param"] and w["seq"] > saved_at.get(u["tag"], 1 << 60):
                 who = "regather:" + who
             race = kind == "race"
@@ -193,7 +230,7 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
         else:
             label = "unknown"
         step = u["step"]
-        e = out[step].setdefault(p, {"label": None, "reads": []})
+        e = out[step].setdefault(key, {"label": None, "reads": []})
         e["reads"].append({"unsaved_seq": u["seq"], "read_seq": b["seq"], "label": label,
                            "writers": sorted({x for _, _, c in segs for x in (c or ())})})
         labs = {r["label"] for r in e["reads"]}
@@ -202,14 +239,15 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
     return dict(out), stats
 
 
-def grad_labels(reads, names=None, own=False, later=False):
-    """{weight: read label} of one rank and step -> {tensor: gradient label}"""
+def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False):
+    """{weight (or third of an attention input projection): read label} of one rank and step
+    -> {tensor: gradient label}"""
     names = names or model_names()
     lab = {n: "correct" for n in names}
     for w, r in reads.items():
         if r == "correct":
             continue
-        for n in affected_by(w, own, later):
+        for n in affected_by(w, own, later, chunk_blind):
             if r == "wrong" or lab[n] != "wrong":
                 lab[n] = r if lab[n] != "wrong" else "wrong"
     return lab
@@ -257,7 +295,7 @@ def main():
     ap.add_argument("--gap", type=float, default=DEFAULT_GAP_US)
     ap.add_argument("--out")
     ap.add_argument("--validate")
-    ap.add_argument("--tol", type=float, default=1e-3)
+    ap.add_argument("--tol", type=float, default=1e-5)  # rounding: <= 2e-6 seen; damage: >= 4.4e-4 seen (runs/z3j)
     args = ap.parse_args()
     per_rank = load_dir(args.trace_dir, args.gap)
     for rank, (rep, stats) in sorted(per_rank.items()):

@@ -1,0 +1,219 @@
+wrote 50 files to /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/fleetrain, 645 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/rename_map.json
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+undecided by unclear pool lookups: {'local_gradient': 2, 'applied': 1}
+local_gradient: decided 2654 {'wrong': 325, 'correct': 2329} undecided 2
+    idea attention_immune wrong on 325: gold {'wrong': 325}
+    idea chunk_blind      wrong on 28: gold {'correct': 28}
+    idea first_step_like_later wrong on 197: gold {'wrong': 197}
+    idea later_affected   wrong on 1979: gold {'correct': 1979}
+    idea linear_keeps_view wrong on 287: gold {'correct': 287}
+    idea nothing_wrong    wrong on 325: gold {'wrong': 325}
+    idea own_affected     wrong on 64: gold {'correct': 64}
+    idea same_size_only   wrong on 136: gold {'wrong': 136}
+    idea self_harmful     wrong on 365: gold {'correct': 365}
+applied: decided 663 {'wrong': 97, 'correct': 566} undecided 1
+    idea attention_immune wrong on 97: gold {'wrong': 97}
+    idea chunk_blind      wrong on 7: gold {'correct': 7}
+    idea first_step_like_later wrong on 65: gold {'wrong': 65}
+    idea later_affected   wrong on 481: gold {'correct': 481}
+    idea linear_keeps_view wrong on 69: gold {'correct': 69}
+    idea nothing_wrong    wrong on 97: gold {'wrong': 97}
+    idea own_affected     wrong on 16: gold {'correct': 16}
+    idea same_size_only   wrong on 40: gold {'wrong': 40}
+    idea self_harmful     wrong on 75: gold {'correct': 75}
+{
+ "task_dir": "tasks/sharded-divergence",
+ "library_py_files": 50,
+ "per_rank": {
+  "0": {
+   "records": 14702,
+   "dropped_internal_records": 1977
+  },
+  "1": {
+   "records": 14689,
+   "dropped_internal_records": 1977
+  },
+  "2": {
+   "records": 14626,
+   "dropped_internal_records": 1977
+  },
+  "3": {
+   "records": 14635,
+   "dropped_internal_records": 1977
+  }
+ },
+ "entries": {
+  "local_gradient": {
+   "wrong": 325,
+   "correct": 2329,
+   "not graded": 2
+  },
+  "applied": {
+   "wrong": 97,
+   "correct": 566,
+   "not graded": 1
+  }
+ },
+ "questions": {
+  "local_gradient": [
+   [
+    [
+     3,
+     0,
+     "blocks.1.ln1.bias"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "first_step_like_later",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     7,
+     "blocks.0.fc1.weight"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     1,
+     0,
+     "blocks.5.sink"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     1,
+     1,
+     "blocks.0.ln1.bias"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ],
+   [
+    [
+     1,
+     6,
+     "blocks.0.sink"
+    ],
+    "correct",
+    [
+     "chunk_blind",
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     0,
+     5,
+     "blocks.0.sink"
+    ],
+    "correct",
+    [
+     "chunk_blind",
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     2,
+     3,
+     "blocks.0.attn.in_proj_bias"
+    ],
+    "correct",
+    [
+     "linear_keeps_view",
+     "own_affected",
+     "self_harmful"
+    ]
+   ]
+  ],
+  "applied": [
+   [
+    [
+     0,
+     "blocks.5.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "later_affected",
+     "linear_keeps_view",
+     "own_affected",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     4,
+     "blocks.0.sink"
+    ],
+    "correct",
+    [
+     "chunk_blind",
+     "linear_keeps_view",
+     "self_harmful"
+    ]
+   ],
+   [
+    [
+     0,
+     "blocks.3.ln1.bias"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "first_step_like_later",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     "blocks.0.ln1.weight"
+    ],
+    "wrong",
+    [
+     "attention_immune",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ],
+   [
+    [
+     0,
+     "blocks.5.sink"
+    ],
+    "?",
+    null
+   ]
+  ]
+ },
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/param_slicing.py",
+  "functions": [
+   "free_param",
+   "_take_empty_buffer",
+   "all_gather_coalesced"
+  ],
+  "functions_not_accepted_examples": [
+   "fetch_sub_module",
+   "release_sub_module"
+  ]
+ }
+}

@@ -1,7 +1,7 @@
 """A small causal Transformer language model.
 
     tokens -> token embedding + position embedding
-           -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
+           -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]   (hidden width of fc1 differs per block)
            -> ln_f -> logits = h @ token_embedding^T + out_bias
 
 The output projection shares its weight with the token embedding. Every attention layer has one extra learned
@@ -15,14 +15,14 @@ import torch.nn.functional as F
 
 class Block(nn.Module):
 
-    def __init__(self, dim, heads):
+    def __init__(self, dim, heads, hidden):
         super().__init__()
         self.ln1 = nn.LayerNorm(dim)
         self.sink = nn.Parameter(torch.empty(1, 1, dim))
         self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
         self.ln2 = nn.LayerNorm(dim)
-        self.fc1 = nn.Linear(dim, 4 * dim)
-        self.fc2 = nn.Linear(4 * dim, dim)
+        self.fc1 = nn.Linear(dim, hidden)
+        self.fc2 = nn.Linear(hidden, dim)
 
     def forward(self, h, mask):
         x = self.ln1(h)
@@ -34,12 +34,12 @@ class Block(nn.Module):
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=4096, dim=256, heads=4, layers=6, context=32, init=True):
+    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(1024, 256, 1280, 384, 512, 768), context=32, init=True):
         super().__init__()
         self.vocab, self.context = vocab, context
         self.tok = nn.Embedding(vocab, dim)
         self.pos = nn.Parameter(torch.empty(context, dim))
-        self.blocks = nn.ModuleList([Block(dim, heads) for _ in range(layers)])
+        self.blocks = nn.ModuleList([Block(dim, heads, h) for h in hidden])
         self.ln_f = nn.LayerNorm(dim)
         self.out_bias = nn.Parameter(torch.empty(vocab))
         # True = may not attend; column 0 is the sink, the rest is causal

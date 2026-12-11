@@ -23,6 +23,8 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--chunk", type=int, default=600000, help="sync_chunk_numel (elements)")
+    ap.add_argument("--keep-small", type=int, default=30000,
+                    help="ondemand_param_persistence_threshold (elements): smaller parameters stay gathered")
     ap.add_argument("--out", required=True, help="output directory for this run")
     args = ap.parse_args()
 
@@ -48,6 +50,7 @@ def main():
             "sync_chunk_numel": args.chunk,
             "ondemand_prefetch_bucket_size": args.ahead,
             "ondemand_max_reuse_distance": args.keep,
+            "ondemand_param_persistence_threshold": args.keep_small,
         },
     }
     # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
@@ -84,7 +87,8 @@ def main():
 
         emit(f"config: world_size={world} model=TinyLM parameters={sum(p.ft_numel for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} shard_stage=3 prefetch_bucket_size={args.ahead} "
-             f"max_reuse_distance={args.keep} sync_chunk_numel={args.chunk}")
+             f"max_reuse_distance={args.keep} sync_chunk_numel={args.chunk} "
+             f"param_persistence_threshold={args.keep_small}")
 
 
     for step in range(args.steps):

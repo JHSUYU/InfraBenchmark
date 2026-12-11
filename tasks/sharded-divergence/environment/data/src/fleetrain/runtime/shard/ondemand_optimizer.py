@@ -149,9 +149,6 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
             self._set_shard_group_parallelism()
             shard_param_parallel_group = groups._get_shard_param_intra_parallel_group()
 
-
-        from fleetrain.runtime.shard import param_slicing
-        param_slicing.reuse_buffers = max_reuse_distance == 0
         self.param_offload_hooks = self.initialize_ft_offload(
             module=module,
             timers=timers,
@@ -361,6 +358,10 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
         self.debug_fp16_grads = [{} for _ in self.fp16_groups]
 
         self._link_all_hp_params()
+
+
+        from fleetrain.runtime.shard import param_slicing
+        param_slicing.reuse_buffers = max_reuse_distance == 0
 
         if dist.get_rank(group=self.dp_process_group) == 0:
             log_memory_snapshot(f"After initializing Shard optimizer", force=True)

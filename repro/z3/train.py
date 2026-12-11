@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=0.5)
     ap.add_argument("--bucket", type=int, default=600000, help="reduce_bucket_size (elements)")
+    ap.add_argument("--persist", type=int, default=30000,
+                    help="stage3_param_persistence_threshold (elements): smaller parameters stay gathered")
     ap.add_argument("--out", required=True, help="output directory for this run")
     # >>> recorder
     ap.add_argument("--trace", action="store_true", help="record a GPU trace (every rank) into OUT/trace")
@@ -71,6 +73,7 @@ def main():
             "reduce_bucket_size": args.bucket,
             "stage3_prefetch_bucket_size": args.prefetch,
             "stage3_max_reuse_distance": args.reuse,
+            "stage3_param_persistence_threshold": args.persist,
         },
     }
     # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
@@ -86,6 +89,29 @@ def main():
     # >>> recorder
     if recorder is not None:
         recorder.param_names = {id(p): name for name, p in model.named_parameters()}
+        # Internal only (fairness study): every look into the library's kept-buffer pool - each kept buffer looked
+        # at on the way (with the answer of its event.query()) and the buffer handed out.
+        from deepspeed.runtime.zero import partition_parameters as _pp
+        if hasattr(_pp, "_take_empty_buffer"):
+            _orig_take = _pp._take_empty_buffer
+
+            def _take(numel):
+                if recorder._prof is None:
+                    return _orig_take(numel)
+                looked = []
+                for buffer, event in reversed(_pp.empty_buffers):
+                    if buffer.numel() >= numel:
+                        done = event.query()
+                        looked.append({"range": recorder._access(buffer), "numel": buffer.numel(),
+                                       "event": recorder._events.get(event.cuda_event), "done": done})
+                        if done:
+                            break
+                out = _orig_take(numel)
+                recorder._add("pool_take", numel=numel, looked=looked,
+                              got=recorder._access(out) if out is not None else None)
+                return out
+
+            _pp._take_empty_buffer = _take
     vstore = None
     if args.validate:
         # Keep a private copy of every gradient this rank computes. The hook has
@@ -133,7 +159,8 @@ def main():
 
         emit(f"config: world_size={world} model=TinyLM parameters={sum(p.ds_numel for p in model.parameters())} "
              f"batch={args.batch} lr={args.lr} zero_stage=3 prefetch_bucket_size={args.prefetch} "
-             f"max_reuse_distance={args.reuse} reduce_bucket_size={args.bucket}")
+             f"max_reuse_distance={args.reuse} reduce_bucket_size={args.bucket} "
+             f"param_persistence_threshold={args.persist}")
 
     # >>> recorder
     if recorder is not None:

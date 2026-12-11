@@ -1519,3 +1519,23 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 下一步（第 5 版）：同样的思路——在 `backward()` 开头加一个"预取"：把最先出梯度的几个参数的主机累加和先拷到中转缓冲区。
   循环结束后循环变量 `staging` 还指着最后一个预取的缓冲区，所以它要到 `backward()` 返回才释放，而不是它的 bucket 结束时。
   答案存在 `build_dev/pilots/pilot27a`、`pilot27b`（不进 git）。
+
+### 第 2 题第 4 版：录制、核对、出题（2026-12-11）
+- 缓冲池改成一个列表："最近放回、至少这么大、事件已完成"的先给（`_take_empty_buffer`）。池在优化器设置的最后才打开：
+  否则 `create_reduce_and_remove_grad_hooks` 会在录制开始前把 83 个参数各取放一次，池里先有 83 个 agent 看不到的缓冲区（runs/z3i 看到的）。
+- 试过的录制：
+  - prefetch 0（runs/z3j）：哪个 rank、哪一步出错各不相同；但 10–30 次/rank 的"事件做完没有"从 trace 的时间上看不出来，影响 265 个 local 条目、187 个 applied 条目。不用。
+  - prefetch 300000（runs/z3k_pf300000，adriatic01 2× Quadro RTX 4000 + lynx04 2× GTX 1080 Ti）：用这个。
+    - 第 1–7 步、4 个 rank：第 0 层 in_proj 的缓冲区被一个 65536 元素的参数拿去，只盖了前 1/3（q 段）。所以第 0 层 ln1、tok、pos 的梯度错，第 0 层 sink 的梯度对。
+    - 第 0 步：rank 0、1 是第 5 层只错 q 段，另外还有别的覆盖。
+- 公平性检查（新脚本 `build_dev/z3_pool_sim.py`）：只用 agent 能看到的东西（时间线、模型大小）重建缓冲池。
+  - 每次查池放在它前后两条可见记录之间；事件完成时间离这两条记录不到 200 us 就算"看不清"。
+  - 用真实答案模拟出的 576 个 attention 读，和按地址的复现 0 处不同。
+  - 再把每个"看不清"的答案单独反过来模拟：只影响 2 个 local 条目、1 个 applied 条目，这些不计分。
+  - 训练脚本在录制时把每次查池记下来（内部记录 `pool_take`，不给 agent），用来核对"事件做完没有"的真实答案：和时间线全部一致。
+- 用真实数值核对（bug_validate 的梯度）：2656/2656 一致（377 错，2279 对）。
+  - 对的条目和参考值最多差 2.3e-6（舍入），错的至少差 7.6e-4。核对阈值从 1e-3 改成 1e-5：runs/z3j 里有一种只盖了 256 个元素的情况，差 4.4e-4，1e-3 会把它当成"对"。
+- 出题：10 道计分 + 2 道不计分。每道计分题至少挡一个错误想法：
+  - chunk_blind（以为 q 段错也传到 sink）3 道；same_size_only（以为只给同样大小的缓冲区）2 道；first_step_like_later 2 道；
+  - own_affected 1 道；linear_keeps_view/self_harmful 1 道；later_affected/own_affected 1 道。
+- 参考解答 10/10 接受；22 个改错的答案全部被拒。

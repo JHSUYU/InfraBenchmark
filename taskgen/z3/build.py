@@ -96,6 +96,11 @@ def idea_variants():
         # the attention layer hands its parameter to the replaced linear function as a whole (true only for
         # self-attention, where query, key and value are one tensor), so nothing reads old memory
         "attention_immune": ({"fresh_view": ("attn.in_proj_weight",)}, {}),
+        # a wrong query third of an attention input projection reaches the layer's sink as well (it does not: the
+        # sink is only part of the keys and values)
+        "chunk_blind": ({}, {"chunk_blind": True}),
+        # a kept buffer only goes to a parameter of the same size (as in an exact-size pool)
+        "same_size_only": ({"same_size_only": True}, {}),
     }
 
 
@@ -103,9 +108,9 @@ def idea_variants():
 # only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
 # are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
 PLAN = {
-    "local_gradient": [{"attention_immune"}, {"attention_immune"}, {"linear_keeps_view"},
-                       {"linear_keeps_view", "self_harmful"}, {"first_step_like_later"}, {"own_affected"}],
-    "applied": [{"attention_immune"}, {"first_step_like_later"}, {"linear_keeps_view"}, {"later_affected"}],
+    "local_gradient": [{"chunk_blind"}, {"same_size_only"}, {"own_affected"}, {"first_step_like_later"},
+                       {"linear_keeps_view", "self_harmful"}, {"chunk_blind"}],
+    "applied": [{"chunk_blind"}, {"same_size_only"}, {"first_step_like_later"}, {"later_affected", "own_affected"}],
 }
 
 
@@ -123,7 +128,8 @@ def neutral_train_script_z3(text):
     text = '"""Train a small Transformer language model on several GPUs (one process per GPU, torchrun)."""' + rest
     for a, b, n in (('"--prefetch"', '"--ahead"', 1), ("args.prefetch", "args.ahead", 2),
                     ('"--reuse"', '"--keep"', 1), ("args.reuse", "args.keep", 2),
-                    ('"--bucket"', '"--chunk"', 1), ("args.bucket", "args.chunk", 2)):
+                    ('"--bucket"', '"--chunk"', 1), ("args.bucket", "args.chunk", 2),
+                    ('"--persist"', '"--keep-small"', 1), ("args.persist", "args.keep_small", 2)):
         assert text.count(a) == n, (a, text.count(a))
         text = text.replace(a, b)
     return re.sub(r"\n{4,}", "\n\n\n", text)
@@ -148,7 +154,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3e"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3k_pf300000"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -284,6 +290,15 @@ def main():
         for key in replay[GAPS_US[0]][t]:
             vals = [replay[g][t][key] for g in GAPS_US]
             acc[t][key] = [vals[0]] if len(set(vals)) == 1 and vals[0] != "unknown" else list(STATES)
+    # entries that hang on a pool lookup whose answer the trace does not show clearly (build_dev/z3_pool_sim.py ->
+    # RUN/bug_traced/pool_undecided.json): undecided, like the races of the replay
+    und_file = os.path.join(args.run, "bug_traced", "pool_undecided.json")
+    assert os.path.exists(und_file), "run build_dev/z3_pool_sim.py RUN first"
+    und = json.load(open(und_file))
+    for t in TABLES:
+        for key in und[t]:
+            acc[t][tuple(key)] = list(STATES)
+    print("undecided by unclear pool lookups:", {t: len(und[t]) for t in TABLES})
     for t in TABLES:
         dec = {k: v[0] for k, v in acc[t].items() if len(v) == 1}
         print(f"{t}: decided {len(dec)} {dict(collections.Counter(dec.values()))} undecided {len(acc[t]) - len(dec)}")
