@@ -1386,3 +1386,16 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   - "两次运行结果不同"说明一定有地方读了旧显存。如果 agent 认为普通 linear 都不受影响，它可能用排除法想到 attention。
   - 环境里没有 PyTorch 源码，`_in_projection_packed` 的分路只能靠 agent 自己记得。
 - 仍然没有从 agent 的文件推出答案的参考解法。
+
+### 第 2 题第 3 版试做：两次被打断（2026-12-11）
+
+- 第一次（pilot24a/b）：上一个会话结束时被中断，没交答案，沙箱也被清掉。
+- 第二次（pilot25a/b）：会话又重启了一次。
+  - 25a 被中断。
+  - 25b 收到"scratchpad 不再可用"的提示后，按规则停下了，没有写答案。
+  - 25b 停下前的分析（11 分钟）：已经找对了函数（参数收集缓冲区池），也已经说出 `nn.MultiheadAttention` 把 `in_proj_weight` 拆成几块，被换过的线性函数存成视图。
+    它的依据之一是 trace 里每个 attention 层有几次单独的输入投影（`clone`+`mm`+`add_`），也就是说**拆分在 trace 里能看出来**。
+    还没算到具体哪些条目。
+- 判断：这个陷阱很可能骗不住 agent（拆分能从 trace 里每层投影的个数看出来）。第三次试做（pilot26a，1 次）已启动，等结果再定。
+- 用户 12-11 下午的新方向："以全局角度修改 DeepSpeed"、"阅读 MLSys 相关很多 tricky 的 bug，把它们组合到一起"。
+  已开 3 个调研 agent（框架 issue、PyTorch/CUDA/NCCL 行为、论文和训练日志），结果写在 `build_dev/research/`。
