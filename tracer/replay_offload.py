@@ -120,7 +120,19 @@ def replay_rank(records, scratch_region, gap_us=DEFAULT_GAP_US):
             if kind == "before":
                 put(w0, w1, (w["op_param"], w.get("micro")))
             elif kind == "race":
-                put(w0, w1, UNKNOWN)
+                # either this copy landed before the add read the memory, or not: keep both possibilities
+                new = []
+                for x0, x1, lab in segs:
+                    if x1 <= w0 or x0 >= w1:
+                        new.append([x0, x1, lab])
+                        continue
+                    if x0 < w0:
+                        new.append([x0, w0, lab])
+                    old = lab[1:] if isinstance(lab, list) and lab and lab[0] == UNKNOWN else [lab]
+                    new.append([max(x0, w0), min(x1, w1), [UNKNOWN] + old + [(w["op_param"], w.get("micro"))]])
+                    if x1 > w1:
+                        new.append([w1, x1, lab])
+                segs = new
         out[a.get("micro")][a["op_param"]] = {
             "seq": a["seq"],
             "bytes": [lo, lo + n],
@@ -129,13 +141,82 @@ def replay_rank(records, scratch_region, gap_us=DEFAULT_GAP_US):
     return dict(out), stats, [(r.get("micro"), r["op_param"], r["seq"]) for r in d2h]
 
 
+def candidates(lab):
+    """The possible (param, micro) sources of a segment."""
+    if isinstance(lab, list) and lab and lab[0] == UNKNOWN:
+        return [tuple(x) for x in lab[1:]]
+    return [tuple(lab)]
+
+
 def source_of_first(entry):
     lab = entry["segments"][0][2]
     if lab is None:
         return "none?"
-    if lab == UNKNOWN:
-        return "unknown"
-    return lab[0]
+    c = {x[0] for x in candidates(lab)}
+    return c.pop() if len(c) == 1 else "unknown"
+
+
+ZERO, OK, BAD, UNK = 0, 1, 2, 3
+
+
+def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, owned_only=True):
+    """Correct/wrong labels for one rank, from the replay alone (no numbers).
+
+    rep      replay_rank() output for the rank
+    numel    param -> number of elements
+    owned    param -> (start, end) of the part of the param this rank owns (params of the rank's partition only)
+    State of every element of a param's host-side accumulator: ZERO (never written: zeros, which is also the right
+    value before anything was accumulated), OK, BAD, UNK. An add for p reading, at element i, what the copy of q
+    put there gives the right value if q is p (and p's accumulator was right), or if both accumulators were still
+    zeros (the first micro-step of the first step). A segment whose source is undecided gets every possibility.
+    -> kept[(step, micro, p)] after non-last micro-steps, handed[(step, p)], each "correct"/"wrong"/"unknown",
+       judged on the owned part only.
+    The switches give what simpler (wrong) ideas of the fault would answer (taskgen/offload/build.py): adding
+    another parameter's zeros counts as harm; a wrong sum is not carried into the later micro-steps; the whole
+    tensor is judged instead of the rank's part."""
+    state = {p: np.full(numel[p], ZERO, dtype=np.int8) for p in owned}
+    kept, handed = {}, {}
+
+    def label(arr):
+        if (arr == BAD).any():
+            return "wrong"
+        if (arr == UNK).any():
+            return "unknown"
+        return "correct"
+
+    for m in range(n_micro):
+        step, micro = divmod(m, accum)
+        new = {}
+        for p in owned:
+            e = rep.get(m, {}).get(p)
+            if e is None:
+                new[p] = np.full(numel[p], OK, dtype=np.int8)  # nothing added: the gradient of this micro-step only
+                continue
+            out = np.empty(numel[p], dtype=np.int8)
+            for b0, b1, lab in e["segments"]:
+                i0, i1 = b0 // 4, b1 // 4
+                mine = state[p][i0:i1] if carry else np.where(state[p][i0:i1] == ZERO, ZERO, OK)
+                outs = []
+                for q, _ in candidates(lab):
+                    if q == p:
+                        o = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
+                    else:
+                        src = state[q][i0:i1] if q in state else np.full(i1 - i0, ZERO + 9, dtype=np.int8)
+                        o = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
+                    outs.append(o.astype(np.int8))
+                o = outs[0]
+                for x in outs[1:]:
+                    o = np.where(o == x, o, UNK).astype(np.int8)
+                out[i0:i1] = o
+            new[p] = out
+        if micro < accum - 1:
+            for p, (a, b) in owned.items():
+                state[p] = new[p]
+                kept[(step, micro, p)] = label(new[p][a:b] if owned_only else new[p])
+        else:
+            for p, (a, b) in owned.items():
+                handed[(step, p)] = label(new[p][a:b] if owned_only else new[p])
+    return kept, handed
 
 
 def load_dir(trace_dir, gap_us=DEFAULT_GAP_US):
@@ -152,7 +233,12 @@ def validate(per_rank, vdir, accum, tol=1e-5):
 
     For every rank, step and parameter of the partition: the gradient the optimizer received (this rank's slice)
     against the value the replay predicts (elements with an UNKNOWN source are skipped), and against the correct
-    value (sum over the step's micro-steps of the average over ranks)."""
+    value (sum over the step's micro-steps of the average over ranks).
+
+    After the reduction a rank's gradient of p is the average over the ranks on the part of p that the rank owns;
+    elsewhere (a parameter that crosses into another rank's part) it is the rank's own gradient divided by the
+    number of ranks (allreduce_and_copy_with_multiple_ranks copies the reduced values back only into the part of
+    the rank that owns them)."""
     data = {r: __import__("torch").load(os.path.join(vdir, f"rank{r}.pt")) for r in per_rank}
     world = len(data)
     names = list(data[0]["local"][0].keys())
@@ -161,6 +247,7 @@ def validate(per_rank, vdir, accum, tol=1e-5):
             for p in names} for m in range(n_micro)]
     report = collections.Counter()
     details = []
+    truth = {}
     for rank, (rep, stats, _) in per_rank.items():
         pos = data[rank]["position"]  # name -> [group, source_offset, dest_offset, num_elements]
         acc = {}  # param -> host accumulator values (full numel)
@@ -168,18 +255,20 @@ def validate(per_rank, vdir, accum, tol=1e-5):
             step, micro = divmod(m, accum)
             boundary = micro == accum - 1
             grad = {}
-            for p in pos:
-                g = avg[m][p].copy()
+            for p, (grp, src_off, dst_off, num) in pos.items():
+                # After the reduction a rank's gradient of p is the average over the ranks on the part of p that
+                # the rank owns; elsewhere (a parameter that crosses into another rank's part) it is the rank's own
+                # gradient divided by the number of ranks.
+                g = data[rank]["local"][m][p].double().numpy().reshape(-1) / world
+                g[src_off:src_off + num] = avg[m][p][src_off:src_off + num]
                 e = rep.get(m, {}).get(p)
                 if e is not None:
                     added = np.zeros_like(g)
                     unknown = np.zeros(g.shape, dtype=bool)
                     for b0, b1, lab in e["segments"]:
                         i0, i1 = b0 // 4, b1 // 4
-                        if lab is None:
-                            unknown[i0:i1] = True  # never written: not expected
-                        elif lab == UNKNOWN:
-                            unknown[i0:i1] = True
+                        if lab is None or (isinstance(lab, list) and lab and lab[0] == UNKNOWN):
+                            unknown[i0:i1] = True  # never written (not expected), or undecided
                         else:
                             src = acc.get(lab[0])
                             added[i0:i1] = src[i0:i1] if src is not None else 0.0
@@ -202,8 +291,18 @@ def validate(per_rank, vdir, accum, tol=1e-5):
                     is_correct = np.abs(actual - correct).max() <= tol * scale
                     report[("prediction_matches" if ok_pred else "prediction_MISMATCH")] += 1
                     report[("actually_correct" if is_correct else "actually_wrong")] += 1
+                    truth[(rank, step, p)] = "correct" if is_correct else "wrong"
                     if not ok_pred:
                         details.append([rank, step, p, float(np.abs(actual - pred)[~unk].max() / scale)])
+    # the labels from the replay alone, against the truth
+    for rank, (rep, stats, _) in per_rank.items():
+        pos = data[rank]["position"]
+        numel = {p: data[rank]["local"][0][p].numel() for p in pos}
+        owned = {p: (v[1], v[1] + v[3]) for p, v in pos.items()}
+        _, handed = gold(rep, numel, owned, accum, n_micro)
+        for (step, p), lab in handed.items():
+            t = truth[(rank, step, p)]
+            report["gold_" + lab + "_truth_" + t] += 1
     return dict(report), details[:40]
 
 

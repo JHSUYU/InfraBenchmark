@@ -1,0 +1,20 @@
+{
+ "kept": [
+  {"rank": 2, "step": 2, "micro_batch": 1, "tensor": "blocks.2.ln2.bias"},
+  {"rank": 3, "step": 0, "micro_batch": 0, "tensor": "blocks.4.fc2.weight"},
+  {"rank": 2, "step": 0, "micro_batch": 1, "tensor": "blocks.2.fc1.weight"},
+  {"rank": 1, "step": 3, "micro_batch": 1, "tensor": "blocks.2.attn.in_proj_weight"},
+  {"rank": 0, "step": 2, "micro_batch": 0, "tensor": "blocks.0.attn.in_proj_bias"}
+ ],
+ "handed_over": [
+  {"rank": 0, "step": 4, "tensor": "blocks.0.ln2.weight"},
+  {"rank": 3, "step": 4, "tensor": "blocks.5.fc1.bias"},
+  {"rank": 1, "step": 0, "tensor": "blocks.0.fc2.weight"},
+  {"rank": 0, "step": 5, "tensor": "blocks.0.ln1.bias"},
+  {"rank": 2, "step": 2, "tensor": "blocks.3.ln2.weight"}
+ ],
+ "applied": [
+  {"step": 0, "tensor": "blocks.5.attn.out_proj.weight"},
+  {"step": 1, "tensor": "blocks.4.attn.out_proj.bias"}
+ ]
+}

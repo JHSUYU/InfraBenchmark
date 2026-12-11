@@ -1,0 +1,140 @@
+{
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/flat_optimizer.py",
+  "functions": [
+   "accumulate_gradients",
+   "host_accumulate_grad_async"
+  ],
+  "functions_not_accepted_examples": [
+   "backward",
+   "sync_flat_grads"
+  ]
+ },
+ "produced_by": "taskgen/offload/build.py from tracer/replay_offload.py",
+ "gaps_us": [
+  0.0,
+  50.0,
+  500.0
+ ],
+ "kept": [
+  {
+   "rank": 2,
+   "step": 2,
+   "micro_batch": 1,
+   "tensor": "blocks.2.ln2.bias",
+   "accepted": [
+    "correct",
+    "wrong",
+    "unknown"
+   ],
+   "graded": false
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "micro_batch": 0,
+   "tensor": "blocks.4.fc2.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 0,
+   "micro_batch": 1,
+   "tensor": "blocks.2.fc1.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "micro_batch": 1,
+   "tensor": "blocks.2.attn.in_proj_weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 0,
+   "step": 2,
+   "micro_batch": 0,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  }
+ ],
+ "handed_over": [
+  {
+   "rank": 0,
+   "step": 4,
+   "tensor": "blocks.0.ln2.weight",
+   "accepted": [
+    "correct",
+    "wrong",
+    "unknown"
+   ],
+   "graded": false
+  },
+  {
+   "rank": 3,
+   "step": 4,
+   "tensor": "blocks.5.fc1.bias",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 1,
+   "step": 0,
+   "tensor": "blocks.0.fc2.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 0,
+   "step": 5,
+   "tensor": "blocks.0.ln1.bias",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.3.ln2.weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  }
+ ],
+ "applied": [
+  {
+   "step": 0,
+   "tensor": "blocks.5.attn.out_proj.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "step": 1,
+   "tensor": "blocks.4.attn.out_proj.bias",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  }
+ ]
+}
