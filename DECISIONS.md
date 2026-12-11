@@ -1236,3 +1236,6 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 第 2 版：train.py 在 `zero.Init()` 里建模型（初始化放到 GatheredParameters 里）；模型的注意力改成手写（q/k/v 一个融合的投影，
   `x @ in_proj_weight.t()`），其余线性层仍是 nn.Linear。PyTorch、DeepSpeed 的 bug 不变。
   预期：fc1/fc2/out_proj 不再中招，只有 in_proj 的读会错。照第 1 版的思路（"所有线性层都保存视图"）答，会多判很多"错"。
+- 想法 3（`build_dev/v3_design3.py`）：库里别处设置 PyTorch 的 `roundup_power2_divisions`（2/4/8），会改变 6 种参数的块大小，
+  但答案仍然 **0 项不同**。结论更明确了：第 3 题的答案只对"中转缓冲区的申请/释放先后"敏感（"先释放再申请"会变 87 项，
+  "首次适配"变 18 项），对起始布局、块大小取整都不敏感。第 3 题要加难，陷阱必须改变释放的时机。
