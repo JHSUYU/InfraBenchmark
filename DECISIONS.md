@@ -1315,3 +1315,29 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   另外几道防"什么都没错""加进去的是 0 也算错""错误不会带到后面"。
 - 参考解答 10/10 接受；23 个改错的答案全部被拒。
 - 已知弱点：per_param 答错的项，gold 都是 correct（它多算了覆盖）。
+
+## 第 2 题第 3 版的设计：PyTorch 按"是不是同一个对象"走不同的路（2026-12-11）
+
+- 第 2 版失败的原因：陷阱（zero.Init 换掉线性函数）正好在 agent 一定会问的问题上（"每层为反向保存了什么"）。
+- 新想法：模型改用 PyTorch 自带的 `nn.MultiheadAttention`，并在 key/value 前面加一个可学习的 "sink" 位置。
+  这在长序列模型里是常见做法；调用方式是 `self.attn(x, kv, kv)`，其中 `kv = cat([sink, x])`。
+- 利用的 PyTorch 2.2.2 原样行为：`F.multi_head_attention_forward` 里的 `_in_projection_packed` 按对象身份分路。
+  - query、key、value 是同一个张量时，把整个 `in_proj_weight`（Parameter 本身）交给 linear；
+  - query 不是 key 时，先 `w.split([E, 2E])`，交给 linear 的是**视图**。
+- zero.Init 换掉的线性函数保存它拿到的 weight：
+  - 拿到 Parameter 时，反向读当前数据，不受影响；
+  - 拿到视图时，反向读前向时那块显存。被别的参数的 gather 改写后，就读错。
+- 所以一个以为"MultiheadAttention 走的是换过的 linear，没问题"的 agent，会认为什么都没错。
+- CPU 检查（scratchpad mha_probe.py，PyTorch 2.2.2，无 DeepSpeed）：
+  在前向之后改写旧显存，再给参数换一份新拷贝。
+  - self-attention 时，输入梯度不变；
+  - query 不是 key 时，输入梯度变了，最大差 7.88。
+- MultiheadAttention 直接读 `out_proj.weight`，不经过 out_proj 的 forward。所以 train.py 用上游的
+  `deepspeed.utils.set_z3_leaf_modules(model, [nn.MultiheadAttention])`，让 ZeRO-3 一起取、一起放这一层的参数。
+  0.14.2 里 ZeROOrderedDict 的自动取回从不生效（`_in_forward` 没有地方设成 True），不这样做会出错。
+- GPU 试跑（job 7148655，affogato11 4× RTX 2080 Ti，8 步，无记录器）：
+  - 正常库两次逐位相同，最终 loss 8.356086731；
+  - 带 bug 的两次从第 2 步开始与正常运行不同，彼此也不同：8.361296 / 8.364562；
+  - 开预取（300000）时也一样：正常 8.356086731，带 bug 8.365151。
+- replay_z3.py：加了 sink 参数；in_proj 读错会影响 sink、ln1 和更前面的参数。
+  另外加了错误想法 fresh_view（"attention 读的是当前值"）。

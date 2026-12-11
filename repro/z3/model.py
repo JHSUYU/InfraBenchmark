@@ -4,33 +4,13 @@
            -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
            -> ln_f -> logits = h @ token_embedding^T + out_bias
 
-The output projection shares its weight with the token embedding. Attention computes queries, keys and values
-with one fused projection.
+The output projection shares its weight with the token embedding. Every attention layer has one extra learned
+key/value slot (a "sink") in front of the sequence that every position may attend to, so that a position is never
+forced to put all its weight on the tokens before it.
 """
-import math
-
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
-
-class Attention(nn.Module):
-    """Causal multi-head self-attention."""
-
-    def __init__(self, dim, heads):
-        super().__init__()
-        self.heads = heads
-        self.in_proj_weight = nn.Parameter(torch.empty(3 * dim, dim))  # queries, keys, values stacked
-        self.in_proj_bias = nn.Parameter(torch.empty(3 * dim))
-        self.out_proj = nn.Linear(dim, dim)
-
-    def forward(self, x, mask):
-        b, n, d = x.shape
-        qkv = x @ self.in_proj_weight.t() + self.in_proj_bias
-        q, k, v = qkv.view(b, n, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
-        att = (q @ k.transpose(-2, -1)) / math.sqrt(d // self.heads)
-        att = att.masked_fill(mask, float("-inf")).softmax(dim=-1)
-        return self.out_proj((att @ v).transpose(1, 2).reshape(b, n, d))
 
 
 class Block(nn.Module):
@@ -38,14 +18,17 @@ class Block(nn.Module):
     def __init__(self, dim, heads):
         super().__init__()
         self.ln1 = nn.LayerNorm(dim)
-        self.attn = Attention(dim, heads)
+        self.sink = nn.Parameter(torch.empty(1, 1, dim))
+        self.attn = nn.MultiheadAttention(dim, heads, batch_first=True)
         self.ln2 = nn.LayerNorm(dim)
         self.fc1 = nn.Linear(dim, 4 * dim)
         self.fc2 = nn.Linear(4 * dim, dim)
 
     def forward(self, h, mask):
         x = self.ln1(h)
-        h = h + self.attn(x, mask)
+        kv = torch.cat([self.sink.expand(x.shape[0], -1, -1), x], dim=1)
+        a, _ = self.attn(x, kv, kv, attn_mask=mask)
+        h = h + a
         return h + self.fc2(F.gelu(self.fc1(self.ln2(h))))
 
 
@@ -59,8 +42,10 @@ class TinyLM(nn.Module):
         self.blocks = nn.ModuleList([Block(dim, heads) for _ in range(layers)])
         self.ln_f = nn.LayerNorm(dim)
         self.out_bias = nn.Parameter(torch.empty(vocab))
-        self.register_buffer("mask", torch.triu(torch.ones(context, context, dtype=torch.bool), diagonal=1),
-                             persistent=False)
+        # True = may not attend; column 0 is the sink, the rest is causal
+        mask = torch.zeros(context, context + 1, dtype=torch.bool)
+        mask[:, 1:] = torch.triu(torch.ones(context, context, dtype=torch.bool), diagonal=1)
+        self.register_buffer("mask", mask, persistent=False)
         if init:  # (when the parameters are created already split across processes, the caller does it)
             self.reset_parameters()
 
@@ -80,6 +65,6 @@ class TinyLM(nn.Module):
         n = tokens.shape[1]
         h = self.tok(tokens) + self.pos[:n]
         for blk in self.blocks:
-            h = blk(h, self.mask[:n, :n])
+            h = blk(h, self.mask[:n, :n + 1])
         logits = F.linear(self.ln_f(h), self.tok.weight, self.out_bias)
         return F.cross_entropy(logits.reshape(-1, self.vocab), targets.reshape(-1))

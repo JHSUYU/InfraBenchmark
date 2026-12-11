@@ -42,7 +42,7 @@ def model_names():
     ps = ["tok.weight", "pos"]
     for k in range(LAYERS):
         b = f"blocks.{k}."
-        ps += [b + x for x in ("ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias",
+        ps += [b + x for x in ("sink", "ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias",
                                "attn.out_proj.weight", "attn.out_proj.bias", "ln2.weight", "ln2.bias", "fc1.weight",
                                "fc1.bias", "fc2.weight", "fc2.bias")]
     return ps + ["ln_f.weight", "ln_f.bias", "out_bias"]
@@ -73,13 +73,15 @@ def affected_by(weight, own=False, later=False):
         return names[:names.index(weight)]
     k = int(weight.split(".")[1])
     b = f"blocks.{k}."
+    # (the queries come from ln1(h), the keys and values from [sink, ln1(h)])
     within = {
-        "attn.in_proj_weight": ["ln1.weight", "ln1.bias"],
-        "attn.out_proj.weight": ["ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias"],
-        "fc1.weight": ["ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias", "attn.out_proj.weight",
-                       "attn.out_proj.bias", "ln2.weight", "ln2.bias"],
-        "fc2.weight": ["ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias", "attn.out_proj.weight",
-                       "attn.out_proj.bias", "ln2.weight", "ln2.bias", "fc1.weight", "fc1.bias"],
+        "attn.in_proj_weight": ["sink", "ln1.weight", "ln1.bias"],
+        "attn.out_proj.weight": ["sink", "ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias"],
+        "fc1.weight": ["sink", "ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias",
+                       "attn.out_proj.weight", "attn.out_proj.bias", "ln2.weight", "ln2.bias"],
+        "fc2.weight": ["sink", "ln1.weight", "ln1.bias", "attn.in_proj_weight", "attn.in_proj_bias",
+                       "attn.out_proj.weight", "attn.out_proj.bias", "ln2.weight", "ln2.bias", "fc1.weight",
+                       "fc1.bias"],
     }[weight[len(b):]]
     return before_block(k) + [b + x for x in within]
 
@@ -88,12 +90,14 @@ def overlaps(a, b):
     return a[0] == b[0] and a[1] < b[1] + b[2] and b[1] < a[1] + a[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=()):
+def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(), fresh_view=()):
     """-> {step: {weight: {"label", "reads": [...]}}}, counters
     self_harmless=False: a WRONG idea used by the task builder (a later gather of the same weight into the memory
     the saved tensor uses counts as damage, as if it brought other values).
     stale_view: a WRONG idea used by the task builder (weights whose names end with one of these were read, by the
-    backward pass, from the memory they had in the forward pass - as if every linear layer kept a view of it)."""
+    backward pass, from the memory they had in the forward pass - as if every linear layer kept a view of it).
+    fresh_view: a WRONG idea used by the task builder (weights whose names end with one of these are read, by the
+    backward pass, from their current values - as if the attention layer kept the parameter itself)."""
     saved_at = {r["tag"]: r["seq"] for r in records if r["type"] == "saved"}
     pairs = find_pairs(records)
     unordered = collections.defaultdict(set)
@@ -114,6 +118,13 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
             continue
         if u["param"].endswith("bias"):  # kept by some layers, never read by a backward step of this model
             stats["bias_not_read"] += 1
+            continue
+        if fresh_view and u["param"].endswith(tuple(fresh_view)):
+            # WRONG idea used by the task builder: read from the parameter's current (re-gathered) values
+            e = out[u["step"]].setdefault(u["param"], {"label": None, "reads": []})
+            e["reads"].append({"unsaved_seq": u["seq"], "label": "correct", "writers": []})
+            labs = {r["label"] for r in e["reads"]}
+            e["label"] = "wrong" if "wrong" in labs else "unknown" if "unknown" in labs else "correct"
             continue
         rng = u["range"]
         # the backward operation that reads it: the first op after the record that reads that memory

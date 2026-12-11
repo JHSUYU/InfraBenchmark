@@ -76,6 +76,9 @@ def main():
     # The parameters are split across the ranks as they are created (no rank ever holds the whole model).
     with deepspeed.zero.Init(config_dict_or_path=ds_config):
         model = TinyLM(init=False)
+    # nn.MultiheadAttention reads the weights of its out_proj directly, not through out_proj's forward: fetch and
+    # release all of an attention layer's parameters together
+    deepspeed.utils.set_z3_leaf_modules(model, [torch.nn.MultiheadAttention])
     # Same initial weights on every rank; different data on every rank.
     with deepspeed.zero.GatheredParameters(list(model.parameters()), modifier_rank=0):
         model.reset_parameters()

@@ -90,8 +90,12 @@ def idea_variants():
         "later_affected": ({}, {"later": True}),  # parameters used after the layer suffer as well
         # every linear layer keeps, for the backward pass, a view of the memory its weight had in the forward pass
         # (true for plain PyTorch; here the library has replaced the linear function by one that keeps the weight
-        # itself, so only the attention's hand-written projection does)
+        # it is given; only where that is a view - the attention's input projection, split by PyTorch because the
+        # queries are not the same tensor as the keys - is old memory read)
         "linear_keeps_view": ({"stale_view": ("fc1.weight", "fc2.weight", "out_proj.weight", "tok.weight")}, {}),
+        # the attention layer hands its parameter to the replaced linear function as a whole (true only for
+        # self-attention, where query, key and value are one tensor), so nothing reads old memory
+        "attention_immune": ({"fresh_view": ("attn.in_proj_weight",)}, {}),
     }
 
 
