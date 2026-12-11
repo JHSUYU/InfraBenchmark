@@ -1626,3 +1626,4 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 计分 10 道（local 6 + applied 4），其中 3 道只有想到"第 0 层 q 段错不影响梯度"才能答对：local r1 s7 blocks.0.ln1.weight、local r2 s5 tok.weight、applied s7 blocks.0.ln1.weight。
 - 参考答案 10/10 通过；22 个单处改动的答案全部不通过。
 - 模型注释改成中性写法（"no sink in a block whose window is a single position"），不提注意力只有一个可分。
+- 第 3 题第 5 版参考解答（`solution/solve.py`）：系统 Python 3.10 单线程 30 秒，内存 31 MB；两次结果一样。本机没有 docker / podman / apptainer，Harbor 整套流程（Dockerfile、test.sh）还没真正跑过。
