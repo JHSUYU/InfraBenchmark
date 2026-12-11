@@ -11,7 +11,7 @@
 set -u
 cd "$SLURM_SUBMIT_DIR"
 PY=$PWD/.venv/bin/python
-export CUBLAS_WORKSPACE_CONFIG=:4096:8 CUDA_HOME=$PWD/third_party/cuda_nvcc PYTHONUNBUFFERED=1 TRITON_CACHE_DIR=$PWD/.cache/triton
+export CUBLAS_WORKSPACE_CONFIG=:4096:8 CUDA_HOME=$PWD/third_party/cuda_nvcc PYTHONUNBUFFERED=1 TRITON_CACHE_DIR=$PWD/.cache/triton TORCH_EXTENSIONS_DIR=$PWD/.cache/torch_extensions
 export PYTHONPATH=$PWD/third_party/z3
 for pf in ${PFS:-0 300000 600000}; do
   echo "=== pool prefetch=$pf diag ==="

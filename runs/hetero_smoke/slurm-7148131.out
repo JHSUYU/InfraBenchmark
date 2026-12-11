@@ -1,0 +1,41 @@
+nodes: cheetah03,lynx07 master cheetah03
+cheetah03:1776394:1776411 [1] NCCL INFO Channel 00 : 1[1] -> 0[0] via SHM/direct/direct
+lynx07:901169:901183 [0] NCCL INFO Channel 00/0 : 0[0] -> 2[0] [receive] via NET/Socket/0
+lynx07:901169:901184 [0] NCCL INFO New proxy recv connection 3 from local rank 0, transport 2
+lynx07:901169:901183 [0] NCCL INFO Connected to proxy localRank 0 -> connection 0x14ad2c0050a8
+cheetah03:1776394:1776411 [1] NCCL INFO Channel 01 : 1[1] -> 0[0] via SHM/direct/direct
+lynx07:901169:901183 [0] NCCL INFO Channel 01/0 : 0[0] -> 2[0] [receive] via NET/Socket/0
+lynx07:901169:901184 [0] NCCL INFO New proxy send connection 4 from local rank 0, transport 2
+lynx07:901169:901183 [0] NCCL INFO Connected to proxy localRank 0 -> connection 0x14ad2c005120
+lynx07:901169:901183 [0] NCCL INFO Channel 00/0 : 2[0] -> 0[0] [send] via NET/Socket/0
+lynx07:901169:901184 [0] NCCL INFO New proxy send connection 5 from local rank 0, transport 2
+lynx07:901169:901183 [0] NCCL INFO Connected to proxy localRank 0 -> connection 0x14ad2c005198
+lynx07:901169:901183 [0] NCCL INFO Channel 01/0 : 2[0] -> 0[0] [send] via NET/Socket/0
+cheetah03:1776393:1776410 [0] NCCL INFO Connected all trees
+cheetah03:1776394:1776411 [1] NCCL INFO Connected all trees
+cheetah03:1776394:1776411 [1] NCCL INFO threadThresholds 8/8/64 | 32/8/64 | 512 | 512
+cheetah03:1776394:1776411 [1] NCCL INFO 2 coll channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+cheetah03:1776393:1776410 [0] NCCL INFO threadThresholds 8/8/64 | 32/8/64 | 512 | 512
+cheetah03:1776393:1776410 [0] NCCL INFO 2 coll channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+cheetah03:1776393:1776423 [0] NCCL INFO New proxy send connection 6 from local rank 0, transport 2
+cheetah03:1776393:1776410 [0] NCCL INFO Connected to proxy localRank 0 -> connection 0x14b9500052a0
+lynx07:901170:901182 [1] NCCL INFO Connected all trees
+lynx07:901169:901183 [0] NCCL INFO Connected all trees
+lynx07:901169:901183 [0] NCCL INFO threadThresholds 8/8/64 | 32/8/64 | 512 | 512
+lynx07:901170:901182 [1] NCCL INFO threadThresholds 8/8/64 | 32/8/64 | 512 | 512
+lynx07:901169:901183 [0] NCCL INFO 2 coll channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+lynx07:901170:901182 [1] NCCL INFO 2 coll channels, 0 nvls channels, 2 p2p channels, 2 p2p channels per peer
+cheetah03:1776394:1776422 [1] NCCL INFO New proxy send connection 2 from local rank 1, transport 2
+cheetah03:1776394:1776411 [1] NCCL INFO Connected to proxy localRank 1 -> connection 0x149044005030
+lynx07:901170:901185 [1] NCCL INFO New proxy send connection 2 from local rank 1, transport 2
+lynx07:901169:901184 [0] NCCL INFO New proxy send connection 6 from local rank 0, transport 2
+lynx07:901170:901182 [1] NCCL INFO Connected to proxy localRank 1 -> connection 0x14f9e4005030
+lynx07:901169:901183 [0] NCCL INFO Connected to proxy localRank 0 -> connection 0x14ad2c005210
+rank 0 host cheetah03 card NVIDIA GeForce RTX 2080 Ti  allreduce_1MiB_us 13753  matmul_2048_us 28192
+rank 1 host cheetah03 card NVIDIA GeForce RTX 2080 Ti  allreduce_1MiB_us 13781  matmul_2048_us 28264
+rank 2 host lynx07 card Tesla P100-PCIE-12GB  allreduce_1MiB_us 13727  matmul_2048_us 21635
+rank 3 host lynx07 card Tesla P100-PCIE-12GB  allreduce_1MiB_us 13701  matmul_2048_us 21805
+lynx07:901169:901184 [0] NCCL INFO [Service thread] Connection closed by localRank 0
+cheetah03:1776393:1776423 [0] NCCL INFO [Service thread] Connection closed by localRank 0
+cheetah03:1776394:1776422 [1] NCCL INFO [Service thread] Connection closed by localRank 1
+lynx07:901170:901185 [1] NCCL INFO [Service thread] Connection closed by localRank 1

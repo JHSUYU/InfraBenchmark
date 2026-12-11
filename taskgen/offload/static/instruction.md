@@ -1,7 +1,7 @@
 # Training on 4 GPUs gives different results every time
 
-A team trains a small Transformer language model on 4 GPUs with its
-distributed-training library DeepSpeed, one process (rank) per GPU. The
+A team trains a small Transformer language model on 4 GPUs in two machines
+with its distributed-training library DeepSpeed, one process (rank) per GPU. The
 optimizer runs on the CPU, and every training step accumulates the gradients
 of @ACCUM@ micro-batches before the weights are updated. The training script is
 `src/train.py`, the model is `src/model.py`.
@@ -10,7 +10,7 @@ of @ACCUM@ micro-batches before the weights are updated. The training script is
 
 All random seeds are fixed, every run sees exactly the same data, and
 `torch.use_deterministic_algorithms(True)` is set. Nevertheless two runs of
-the identical command on the same machine produce different loss curves and
+the identical command on the same machines produce different loss curves and
 different final weights. Nothing crashes. No error or warning is printed.
 
 ## What you have
@@ -21,8 +21,8 @@ Everything is under `/app`:
   identical command.
 - `trace/rank0.jsonl` … `trace/rank3.jsonl` — GPU activity trace of run B, one
   file per rank, from the start of the training loop to its end. Run B was
-  executed on real hardware (4× RTX 2080 Ti) with a recorder attached; run A
-  was executed without it. The format is described in `trace/README.md`.
+  executed on real hardware (@HARDWARE@) with a recorder attached;
+  run A was executed without it. The format is described in `trace/README.md`.
 - `src/deepspeed/` — the Python source of the library: the modules this run
   goes through, without comments. Modules of features the run does not use
   are not included. `src/train.py` and `src/model.py` are the scripts that

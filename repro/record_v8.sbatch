@@ -26,7 +26,7 @@ export CUBLAS_WORKSPACE_CONFIG=:4096:8
 export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
 # keep DeepSpeed caches inside this directory
-export TRITON_CACHE_DIR=$PWD/.cache/triton
+export TRITON_CACHE_DIR=$PWD/.cache/triton TORCH_EXTENSIONS_DIR=$PWD/.cache/torch_extensions
 OUT=${OUT:-runs/v8}
 STEPS=${STEPS:-8}
 LR=${LR:-0.5}

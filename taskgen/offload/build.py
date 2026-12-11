@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 3 (ZeRO stage 2, optimizer on the CPU, gradient accumulation) from a
 real recorded run.
 
-usage: build.py [--run runs/off1] [--out tasks/offload-divergence] [--no-disguise]
+usage: build.py [--run runs/off3] [--out tasks/offload-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/offload/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -22,8 +22,9 @@ operation touched and which parameter it was for):
                  for its part of the tensor after that micro-batch: "correct" | "wrong" | "unknown"
     handed_over  per rank, step, tensor: the gradient of the rank's part of the tensor that the optimizer used
     applied      per step, tensor: the whole gradient the optimizer used (all owning ranks)
-Its method was checked against the real numbers of a separate validation run (runs/off1/bug_validate, 480 of 480
-handed_over entries right; DECISIONS.md).
+Its method was checked against the real numbers of a separate validation run (RUN/bug_validate; DECISIONS.md).
+The reference solution's model of PyTorch's memory pool (which staging buffers share memory) was checked against
+the real addresses of the recording (build_dev/check_pool.py; DECISIONS.md).
 
 An entry is graded only if
   (1) the replay gives the same definite value when two unordered operations are called "simultaneous" within 0,
@@ -62,16 +63,18 @@ QUESTIONS = {"kept": 4, "handed_over": 4, "applied": 2}
 N_UNGRADED = {"kept": 1, "handed_over": 1}
 QUESTION_SEED = 3
 SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
-# The injected fault: accumulate_gradients() (a closure inside async_accumulate_grad_in_cpu_via_gpu) copies the
-# host-side gradient sum into the shared scratch buffer on a stream of its own without waiting for the add of the
-# previous parameter, which still reads that buffer. Either function is taken. NOT taken: backward (where the copy
-# stream waits for the compute stream once per micro-batch: not the missing wait) and average_tensor.
+# The injected fault: accumulate_gradients() (a closure inside async_accumulate_grad_in_cpu_via_gpu) allocates a
+# staging buffer per parameter on a stream of its own and keeps only the latest one alive; the memory of an earlier
+# one goes back to the pool while the add of that parameter on the reduction stream may not have read it yet, and a
+# later copy can overwrite it. Either function is taken. NOT taken: backward (where the copy stream waits for the
+# compute stream once per micro-batch: not the missing wait) and average_tensor.
 FUNCTIONS = ("accumulate_gradients", "async_accumulate_grad_in_cpu_via_gpu")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "offload", "deepspeed")
 # The instruction must describe the symptom only.
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"wait_stream", r"\bunordered\b", r"overlap",
                               r"\bstream", r"overwr", r"\bstale\b", r"in.place", r"bucket", r"scratch", r"pinned",
-                              r"temp_grad", r"zero(e?s)\b", r"prefix", r"micro_step_id")
+                              r"temp_grad", r"zero(e?s)\b", r"prefix", r"micro_step_id", r"staging", r"allocat",
+                              r"caching", r"record_stream", r"\bfree", r"releas")
 
 
 def idea_variants():
@@ -82,6 +85,49 @@ def idea_variants():
         "whole_tensor": dict(owned_only=False),  # judges the whole tensor instead of the rank's part of it
         "all_three": dict(zeros_harmless=False, carry=False, owned_only=False),
     }
+
+
+# Simpler (wrong) ideas of which staging buffers share memory: replacements for the reference solution's
+# staging_memory() (same interface); s is the loaded solve.py.
+def _sequence_with(s, sequence, pool, release_first=False):
+    size = dict(s.model_parameters())
+    out, prev = [], None
+    for p in sequence:
+        if release_first and prev is not None:
+            pool.free(prev)
+        where = pool.alloc(4 * size[p])
+        if not release_first and prev is not None:
+            pool.free(prev)
+        out.append((where[0], where[1], 4 * size[p]))
+        prev = where
+    return out, 0, len(pool.segs)
+
+
+def shared_scratch(s, sequence, seg_order=None):
+    """Every copy writes the first elements of one buffer (as with a single scratch buffer)."""
+    size = dict(s.model_parameters())
+    return [(0, 0, 4 * size[p]) for p in sequence], 0, 1
+
+
+def released_first(s, sequence, seg_order=None):
+    """The old staging buffer is released BEFORE the next one is allocated (so the next parameter can get it)."""
+    return _sequence_with(s, sequence, s.Pool(lambda si: si), release_first=True)
+
+
+def first_fit(s, sequence, seg_order=None):
+    """The pool hands out the free block with the lowest address that is large enough (not the smallest one)."""
+    class FirstFit(s.Pool):
+        def choose(self, size, pool):
+            for si, (pl, blocks) in enumerate(self.segs):
+                if pl == pool:
+                    for bi, (off, sz, used) in enumerate(blocks):
+                        if not used and sz >= size:
+                            return ((0,), si, bi)
+            return None
+    return _sequence_with(s, sequence, FirstFit(lambda si: si))
+
+
+MEMORY_IDEAS = {"shared_scratch": shared_scratch, "released_first": released_first, "first_fit": first_fit}
 
 
 def load_module(path, name):
@@ -127,7 +173,7 @@ PLAN = {
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off1"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "off3"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "offload-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -229,7 +275,18 @@ def main():
     names = [n for n, _ in TinyLM().named_parameters()]
     numel = {n: p.numel() for n, p in TinyLM().named_parameters()}
     n_listed = sum(QUESTIONS.values()) + sum(N_UNGRADED.values())
-    fill = {"@NTENSORS@": len(names), "@NQUESTIONS@": n_listed, "@ACCUM@": accum, "@LASTMICRO@": accum - 1}
+    cards = [json.load(open(os.path.join(args.run, "bug_traced", "trace", f"rank{r}.recorder.json")))["meta"]["gpu_name"]
+             for r in range(world)]
+    hardware = []
+    for r, c in enumerate(cards):
+        if hardware and hardware[-1][1] == c:
+            hardware[-1][0].append(r)
+        else:
+            hardware.append([[r], c])
+    hardware = "; ".join(("rank %d" % rs[0] if len(rs) == 1 else "ranks %d-%d" % (rs[0], rs[-1])) + ": " +
+                         c.replace("NVIDIA ", "") for rs, c in hardware)
+    fill = {"@NTENSORS@": len(names), "@NQUESTIONS@": n_listed, "@ACCUM@": accum, "@LASTMICRO@": accum - 1,
+            "@HARDWARE@": hardware}
     for src, dst in ((os.path.join(STATIC, "instruction.md"), os.path.join(out, "instruction.md")),
                      (os.path.join(STATIC, "trace_docs", "README.md"), os.path.join(data, "trace", "README.md")),
                      (os.path.join(STATIC, "solution", "solve.py"), os.path.join(out, "solution", "solve.py"))):
@@ -269,6 +326,13 @@ def main():
     ideas = {i: tables(GAPS_US[1], **sw) for i, sw in idea_variants().items()}
     # an idea of a lazy reader: nothing is wrong
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in replay[GAPS_US[1]]}
+    # wrong ideas of which staging buffers share memory, worked through by the reference solution
+    real_memory = solver.staging_memory
+    for name, fn in MEMORY_IDEAS.items():
+        solver.staging_memory = lambda seq, seg_order=None, fn=fn: fn(solver, seq, seg_order)
+        k, h, a = solver.solve(GAPS_US[1])
+        ideas[name] = {"kept": k, "handed_over": h, "applied": a}
+    solver.staging_memory = real_memory
 
     # the one order of a module's two parameters that the trace cannot rule out: entries that depend on it are
     # not graded

@@ -16,7 +16,7 @@ PY=$PWD/.venv/bin/python
 export CUBLAS_WORKSPACE_CONFIG=:4096:8
 export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
-export TRITON_CACHE_DIR=$PWD/.cache/triton
+export TRITON_CACHE_DIR=$PWD/.cache/triton TORCH_EXTENSIONS_DIR=$PWD/.cache/torch_extensions
 OUT=${OUT:-runs/z3probe}
 STEPS=${STEPS:-8}
 echo "host: $(hostname) $(nvidia-smi --query-gpu=name --format=csv,noheader | sort | uniq -c)"

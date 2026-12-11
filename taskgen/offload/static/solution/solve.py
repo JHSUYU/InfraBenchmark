@@ -49,19 +49,19 @@ import sys
 APP = os.environ.get("APP_DIR", "/app")
 GAP_US = 50.0
 # src/model.py
-VOCAB, DIM, LAYERS, CONTEXT = 4096, 256, 6, 32
+VOCAB, DIM, HIDDEN, CONTEXT = 4096, 256, (768, 1280, 512, 1536, 1024, 640), 32
 ZERO, OK, BAD, UNK = 0, 1, 2, 3
 
 
 def model_parameters():
     """(name, number of elements) in model.parameters() order."""
     ps = [("pos", CONTEXT * DIM), ("out_bias", VOCAB), ("tok.weight", VOCAB * DIM)]
-    for k in range(LAYERS):
+    for k, hid in enumerate(HIDDEN):
         b = f"blocks.{k}."
         ps += [(b + "ln1.weight", DIM), (b + "ln1.bias", DIM), (b + "attn.in_proj_weight", 3 * DIM * DIM),
                (b + "attn.in_proj_bias", 3 * DIM), (b + "attn.out_proj.weight", DIM * DIM),
                (b + "attn.out_proj.bias", DIM), (b + "ln2.weight", DIM), (b + "ln2.bias", DIM),
-               (b + "fc1.weight", 4 * DIM * DIM), (b + "fc1.bias", 4 * DIM), (b + "fc2.weight", DIM * 4 * DIM),
+               (b + "fc1.weight", hid * DIM), (b + "fc1.bias", hid), (b + "fc2.weight", DIM * hid),
                (b + "fc2.bias", DIM)]
     return ps + [("ln_f.weight", DIM), ("ln_f.bias", DIM)]
 
@@ -76,7 +76,7 @@ def backward_order(norm_weight_first=True):
         return [w, b] if norm_weight_first else [b, w]
 
     names = ["out_bias"] + ln("ln_f.weight", "ln_f.bias")
-    for k in reversed(range(LAYERS)):
+    for k in reversed(range(len(HIDDEN))):
         b = f"blocks.{k}."
         names += [b + "fc2.bias", b + "fc2.weight", b + "fc1.bias", b + "fc1.weight"] + \
             ln(b + "ln2.weight", b + "ln2.bias") + \
@@ -210,9 +210,8 @@ class Pool:
         self.seg_rank = seg_rank
         self.ties = 0
 
-    def alloc(self, nbytes):
-        size = K_MIN_BLOCK if nbytes < K_MIN_BLOCK else -(-nbytes // K_MIN_BLOCK) * K_MIN_BLOCK
-        pool = "small" if size <= K_SMALL_SIZE else "large"
+    def choose(self, size, pool):
+        """The free block to use: the smallest one that is large enough, then the lowest address."""
         best = None
         for si, (pl, blocks) in enumerate(self.segs):
             if pl != pool:
@@ -224,6 +223,12 @@ class Pool:
                         self.ties += 1  # equal sizes in two segments: decided by their unknown addresses
                     if best is None or key < best[0]:
                         best = (key, si, bi)
+        return best
+
+    def alloc(self, nbytes):
+        size = K_MIN_BLOCK if nbytes < K_MIN_BLOCK else -(-nbytes // K_MIN_BLOCK) * K_MIN_BLOCK
+        pool = "small" if size <= K_SMALL_SIZE else "large"
+        best = self.choose(size, pool)
         if best is None:
             seg = K_SMALL_BUFFER if pool == "small" else (K_LARGE_BUFFER if size < K_MIN_LARGE_ALLOC else
                                                           -(-size // K_ROUND_LARGE) * K_ROUND_LARGE)
