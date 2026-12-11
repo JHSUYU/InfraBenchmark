@@ -74,7 +74,7 @@ PATCHED_PKG = os.path.join(ROOT, "third_party", "offload", "deepspeed")
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"wait_stream", r"\bunordered\b", r"overlap",
                               r"\bstream", r"overwr", r"\bstale\b", r"in.place", r"bucket", r"scratch", r"pinned",
                               r"temp_grad", r"zero(e?s)\b", r"prefix", r"micro_step_id", r"staging", r"allocat",
-                              r"caching", r"record_stream", r"\bfree", r"releas")
+                              r"caching", r"record_stream", r"\bfree(d|s|ing)\b", r"releas")
 
 
 def idea_variants():
@@ -160,14 +160,13 @@ def choose(acc, ideas, keys, plan, n_ungraded, rng):
     return out, {k: score.get(k) for k in out}
 
 
-# Per table, the ideas each graded entry must defeat (taskgen/offload/build.py idea_variants(), plus
-# "nothing_wrong"): kept - the zeros of the first micro-batch (twice), a plain wrong one, a correct one in a later
-# step; handed_over - the carried sum (twice), a correct one in the first step despite overtaken copies there, a
-# correct one; applied - the carried sum, a correct one.
+# Per table, the ideas each graded entry must defeat (idea_variants(), MEMORY_IDEAS, "nothing_wrong"). The three
+# wrong ideas of which staging buffers share memory all see more overwrites than there were; "first_fit" is the
+# closest to the truth, and the entries it gets wrong need the pool's real rule (best fit, splitting, merging).
 PLAN = {
-    "kept": [{"zeros_harmful"}, {"zeros_harmful"}, {"nothing_wrong"}, set()],
-    "handed_over": [{"no_carry"}, {"no_carry"}, {"zeros_harmful"}, set()],
-    "applied": [{"no_carry"}, {"zeros_harmful"}],
+    "kept": [{"first_fit"}, {"first_fit"}, {"nothing_wrong"}, {"zeros_harmful"}],
+    "handed_over": [{"first_fit"}, {"no_carry"}, {"zeros_harmful"}, {"released_first", "shared_scratch"}],
+    "applied": [{"first_fit"}, {"no_carry"}],
 }
 
 
@@ -356,6 +355,17 @@ def main():
                     contra.append([t, g, key, a, b])
         assert set(ref[GAPS_US[0]][t]) == set(acc[t]), t
 
+    # ---- how the simpler ideas do (printed for the authors)
+    for t in ("kept", "handed_over", "applied"):
+        dec = {k: v[0] for k, v in acc[t].items() if len(v) == 1}
+        vals = collections.Counter(dec.values())
+        print(f"{t}: decided {len(dec)} {dict(vals)} undecided {len(acc[t]) - len(dec)} order-dependent {order_dependent[t]}")
+        for i in sorted(ideas):
+            bad = [k for k, v in dec.items() if ideas[i][t].get(k) != v]
+            print(f"    idea {i:16s} wrong on {len(bad)}: gold " +
+                  str(dict(collections.Counter(dec[k] for k in bad))) + " ; with first_fit also wrong: " +
+                  str(sum(ideas["first_fit"][t].get(k) != dec[k] for k in bad)))
+    print("replay vs reference:", dict(cmp), "contradictions:", contra[:3])
     # ---- questions
     rng = random.Random(QUESTION_SEED)
     q, notes = {}, {}

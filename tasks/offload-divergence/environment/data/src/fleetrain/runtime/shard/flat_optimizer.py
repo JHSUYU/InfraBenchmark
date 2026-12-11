@@ -439,6 +439,7 @@ class FleetrainShardOptimizer(ShardOptimizer):
 
 
             self.offload_copy_stream = get_accelerator().Stream() if self.async_grad_sync else None
+            self.offload_staging = None
             for i, params_group in enumerate(self.lowp_groups):
                 self.get_grad_position(i, self.owned_params[i], self.first_offset[i], self.partition_size[i])
 
@@ -1141,11 +1142,18 @@ class FleetrainShardOptimizer(ShardOptimizer):
             if not self.fp16_master_weights_and_gradients:
                 if self.offload_copy_stream is not None:
                     with get_accelerator().stream(self.offload_copy_stream):
-                        dest_buffer.copy_(self.host_grad_accum[param_id].view(-1), non_blocking=True)
+
+
+                        self.offload_staging = torch.empty(param.numel(),
+                                                           dtype=param.dtype,
+                                                           device=get_accelerator().current_device_name())
+                        self.offload_staging.copy_(self.host_grad_accum[param_id].view(-1),
+                                                   non_blocking=True)
                     get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
+                    grad_accum.data.view(-1).add_(self.offload_staging)
                 else:
                     dest_buffer.copy_(self.host_grad_accum[param_id].view(-1), non_blocking=True)
-                grad_accum.data.view(-1).add_(dest_buffer)
+                    grad_accum.data.view(-1).add_(dest_buffer)
             else:
                 dest_buffer.narrow(0, source_offset,
                                    num_elements).copy_(self.host_grad_accum[param_id].view(-1),
