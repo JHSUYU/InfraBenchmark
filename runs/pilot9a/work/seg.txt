@@ -1,0 +1,396 @@
+RANK 0
+  seq   47 s7copies_before= 10 cat=True s20copies=0
+  seq   93 s7copies_before=  8 cat=False s20copies=0
+  seq  119 s7copies_before=  6 cat=False s20copies=0
+  seq  167 s7copies_before= 10 cat=True s20copies=0
+  seq  213 s7copies_before=  8 cat=False s20copies=0
+  seq  239 s7copies_before=  6 cat=False s20copies=0
+  seq  288 s7copies_before= 10 cat=True s20copies=12
+  seq  312 s7copies_before=  0 cat=False s20copies=1
+  seq  320 SYNC_DEVICE s7copies_since=0
+  seq  374 ALLGATHER
+  seq  765 SYNC_DEVICE s7copies_since=1
+  seq  872 BACKWARD START
+  seq  923 s7copies_before= 12 cat=True s20copies=2
+  seq  952 s7copies_before=  6 cat=False s20copies=0
+  seq 1000 s7copies_before= 10 cat=True s20copies=0
+  seq 1046 s7copies_before=  8 cat=False s20copies=0
+  seq 1072 s7copies_before=  6 cat=False s20copies=0
+  seq 1120 s7copies_before= 10 cat=True s20copies=0
+  seq 1166 s7copies_before=  8 cat=False s20copies=0
+  seq 1192 s7copies_before=  6 cat=False s20copies=0
+  seq 1241 s7copies_before= 10 cat=True s20copies=12
+  seq 1265 s7copies_before=  0 cat=False s20copies=1
+  seq 1273 SYNC_DEVICE s7copies_since=0
+  seq 1327 ALLGATHER
+  seq 1331 SYNC_DEVICE s7copies_since=1
+  seq 1719 SYNC_DEVICE s7copies_since=1
+  seq 1826 BACKWARD START
+  seq 1877 s7copies_before= 12 cat=True s20copies=2
+  seq 1906 s7copies_before=  6 cat=False s20copies=0
+  seq 1954 s7copies_before= 10 cat=True s20copies=0
+  seq 2000 s7copies_before=  8 cat=False s20copies=0
+  seq 2026 s7copies_before=  6 cat=False s20copies=0
+  seq 2074 s7copies_before= 10 cat=True s20copies=0
+  seq 2120 s7copies_before=  8 cat=False s20copies=0
+  seq 2146 s7copies_before=  6 cat=False s20copies=0
+  seq 2195 s7copies_before= 10 cat=True s20copies=12
+  seq 2219 s7copies_before=  0 cat=False s20copies=1
+  seq 2227 SYNC_DEVICE s7copies_since=0
+  seq 2281 ALLGATHER
+  seq 2285 SYNC_DEVICE s7copies_since=1
+  seq 2673 SYNC_DEVICE s7copies_since=1
+  seq 2780 BACKWARD START
+  seq 2831 s7copies_before= 12 cat=True s20copies=2
+  seq 2860 s7copies_before=  6 cat=False s20copies=0
+  seq 2908 s7copies_before= 10 cat=True s20copies=0
+  seq 2954 s7copies_before=  8 cat=False s20copies=0
+  seq 2980 s7copies_before=  6 cat=False s20copies=0
+  seq 3028 s7copies_before= 10 cat=True s20copies=0
+  seq 3074 s7copies_before=  8 cat=False s20copies=0
+  seq 3100 s7copies_before=  6 cat=False s20copies=0
+  seq 3149 s7copies_before= 10 cat=True s20copies=12
+  seq 3173 s7copies_before=  0 cat=False s20copies=1
+  seq 3181 SYNC_DEVICE s7copies_since=0
+  seq 3235 ALLGATHER
+  seq 3239 SYNC_DEVICE s7copies_since=1
+  seq 3627 SYNC_DEVICE s7copies_since=1
+  seq 3734 BACKWARD START
+  seq 3785 s7copies_before= 12 cat=True s20copies=2
+  seq 3814 s7copies_before=  6 cat=False s20copies=0
+  seq 3862 s7copies_before= 10 cat=True s20copies=0
+  seq 3908 s7copies_before=  8 cat=False s20copies=0
+  seq 3934 s7copies_before=  6 cat=False s20copies=0
+  seq 3982 s7copies_before= 10 cat=True s20copies=0
+  seq 4028 s7copies_before=  8 cat=False s20copies=0
+  seq 4054 s7copies_before=  6 cat=False s20copies=0
+  seq 4103 s7copies_before= 10 cat=True s20copies=12
+  seq 4127 s7copies_before=  0 cat=False s20copies=1
+  seq 4135 SYNC_DEVICE s7copies_since=0
+  seq 4189 ALLGATHER
+  seq 4193 SYNC_DEVICE s7copies_since=1
+  seq 4581 SYNC_DEVICE s7copies_since=1
+  seq 4688 BACKWARD START
+  seq 4739 s7copies_before= 12 cat=True s20copies=2
+  seq 4768 s7copies_before=  6 cat=False s20copies=0
+  seq 4816 s7copies_before= 10 cat=True s20copies=0
+  seq 4862 s7copies_before=  8 cat=False s20copies=0
+  seq 4888 s7copies_before=  6 cat=False s20copies=0
+  seq 4936 s7copies_before= 10 cat=True s20copies=0
+  seq 4982 s7copies_before=  8 cat=False s20copies=0
+  seq 5008 s7copies_before=  6 cat=False s20copies=0
+  seq 5057 s7copies_before= 10 cat=True s20copies=12
+  seq 5081 s7copies_before=  0 cat=False s20copies=1
+  seq 5089 SYNC_DEVICE s7copies_since=0
+  seq 5143 ALLGATHER
+  seq 5147 SYNC_DEVICE s7copies_since=1
+  seq 5535 SYNC_DEVICE s7copies_since=1
+  seq 5642 BACKWARD START
+  seq 5693 s7copies_before= 12 cat=True s20copies=2
+  seq 5722 s7copies_before=  6 cat=False s20copies=0
+  seq 5770 s7copies_before= 10 cat=True s20copies=0
+  seq 5816 s7copies_before=  8 cat=False s20copies=0
+  seq 5842 s7copies_before=  6 cat=False s20copies=0
+  seq 5890 s7copies_before= 10 cat=True s20copies=0
+  seq 5936 s7copies_before=  8 cat=False s20copies=0
+  seq 5962 s7copies_before=  6 cat=False s20copies=0
+  seq 6011 s7copies_before= 10 cat=True s20copies=12
+  seq 6035 s7copies_before=  0 cat=False s20copies=1
+  seq 6043 SYNC_DEVICE s7copies_since=0
+  seq 6097 ALLGATHER
+  seq 6101 SYNC_DEVICE s7copies_since=1
+  seq 6489 SYNC_DEVICE s7copies_since=1
+RANK 1
+  seq   53 s7copies_before=  8 cat=False s20copies=8
+  seq   87 s7copies_before=  6 cat=False s20copies=6
+  seq  142 s7copies_before= 10 cat=True s20copies=2
+  seq  156 s7copies_before=  0 cat=False s20copies=0
+  seq  163 SYNC_DEVICE s7copies_since=0
+  seq  235 ALLGATHER
+  seq  239 SYNC_DEVICE s7copies_since=1
+  seq  346 BACKWARD START
+  seq  397 s7copies_before= 12 cat=True s20copies=0
+  seq  424 s7copies_before=  6 cat=False s20copies=0
+  seq  472 s7copies_before= 10 cat=True s20copies=0
+  seq  518 s7copies_before=  8 cat=False s20copies=0
+  seq  544 s7copies_before=  6 cat=False s20copies=0
+  seq  592 s7copies_before= 10 cat=True s20copies=8
+  seq  646 s7copies_before=  8 cat=False s20copies=8
+  seq  680 s7copies_before=  6 cat=False s20copies=6
+  seq  735 s7copies_before= 10 cat=True s20copies=2
+  seq  749 s7copies_before=  0 cat=False s20copies=0
+  seq  756 SYNC_DEVICE s7copies_since=0
+  seq  828 ALLGATHER
+  seq  832 SYNC_DEVICE s7copies_since=1
+  seq  833 SYNC_DEVICE s7copies_since=1
+  seq  940 BACKWARD START
+  seq  991 s7copies_before= 12 cat=True s20copies=0
+  seq 1018 s7copies_before=  6 cat=False s20copies=0
+  seq 1066 s7copies_before= 10 cat=True s20copies=0
+  seq 1112 s7copies_before=  8 cat=False s20copies=0
+  seq 1138 s7copies_before=  6 cat=False s20copies=0
+  seq 1186 s7copies_before= 10 cat=True s20copies=8
+  seq 1240 s7copies_before=  8 cat=False s20copies=8
+  seq 1274 s7copies_before=  6 cat=False s20copies=6
+  seq 1329 s7copies_before= 10 cat=True s20copies=2
+  seq 1343 s7copies_before=  0 cat=False s20copies=0
+  seq 1350 SYNC_DEVICE s7copies_since=0
+  seq 1422 ALLGATHER
+  seq 1426 SYNC_DEVICE s7copies_since=1
+  seq 1427 SYNC_DEVICE s7copies_since=1
+  seq 1534 BACKWARD START
+  seq 1585 s7copies_before= 12 cat=True s20copies=0
+  seq 1612 s7copies_before=  6 cat=False s20copies=0
+  seq 1660 s7copies_before= 10 cat=True s20copies=0
+  seq 1706 s7copies_before=  8 cat=False s20copies=0
+  seq 1732 s7copies_before=  6 cat=False s20copies=0
+  seq 1780 s7copies_before= 10 cat=True s20copies=8
+  seq 1834 s7copies_before=  8 cat=False s20copies=8
+  seq 1868 s7copies_before=  6 cat=False s20copies=6
+  seq 1923 s7copies_before= 10 cat=True s20copies=2
+  seq 1937 s7copies_before=  0 cat=False s20copies=0
+  seq 1944 SYNC_DEVICE s7copies_since=0
+  seq 2016 ALLGATHER
+  seq 2020 SYNC_DEVICE s7copies_since=1
+  seq 2021 SYNC_DEVICE s7copies_since=1
+  seq 2128 BACKWARD START
+  seq 2179 s7copies_before= 12 cat=True s20copies=0
+  seq 2206 s7copies_before=  6 cat=False s20copies=0
+  seq 2254 s7copies_before= 10 cat=True s20copies=0
+  seq 2300 s7copies_before=  8 cat=False s20copies=0
+  seq 2326 s7copies_before=  6 cat=False s20copies=0
+  seq 2374 s7copies_before= 10 cat=True s20copies=8
+  seq 2428 s7copies_before=  8 cat=False s20copies=8
+  seq 2462 s7copies_before=  6 cat=False s20copies=6
+  seq 2517 s7copies_before= 10 cat=True s20copies=2
+  seq 2531 s7copies_before=  0 cat=False s20copies=0
+  seq 2538 SYNC_DEVICE s7copies_since=0
+  seq 2610 ALLGATHER
+  seq 2614 SYNC_DEVICE s7copies_since=1
+  seq 2615 SYNC_DEVICE s7copies_since=1
+  seq 2722 BACKWARD START
+  seq 2773 s7copies_before= 12 cat=True s20copies=0
+  seq 2800 s7copies_before=  6 cat=False s20copies=0
+  seq 2848 s7copies_before= 10 cat=True s20copies=0
+  seq 2894 s7copies_before=  8 cat=False s20copies=0
+  seq 2920 s7copies_before=  6 cat=False s20copies=0
+  seq 2968 s7copies_before= 10 cat=True s20copies=8
+  seq 3022 s7copies_before=  8 cat=False s20copies=8
+  seq 3056 s7copies_before=  6 cat=False s20copies=6
+  seq 3111 s7copies_before= 10 cat=True s20copies=2
+  seq 3125 s7copies_before=  0 cat=False s20copies=0
+  seq 3132 SYNC_DEVICE s7copies_since=0
+  seq 3204 ALLGATHER
+  seq 3208 SYNC_DEVICE s7copies_since=1
+  seq 3209 SYNC_DEVICE s7copies_since=1
+  seq 3316 BACKWARD START
+  seq 3367 s7copies_before= 12 cat=True s20copies=0
+  seq 3394 s7copies_before=  6 cat=False s20copies=0
+  seq 3442 s7copies_before= 10 cat=True s20copies=0
+  seq 3488 s7copies_before=  8 cat=False s20copies=0
+  seq 3514 s7copies_before=  6 cat=False s20copies=0
+  seq 3562 s7copies_before= 10 cat=True s20copies=8
+  seq 3616 s7copies_before=  8 cat=False s20copies=8
+  seq 3650 s7copies_before=  6 cat=False s20copies=6
+  seq 3705 s7copies_before= 10 cat=True s20copies=2
+  seq 3719 s7copies_before=  0 cat=False s20copies=0
+  seq 3726 SYNC_DEVICE s7copies_since=0
+  seq 3798 ALLGATHER
+  seq 3802 SYNC_DEVICE s7copies_since=1
+  seq 3803 SYNC_DEVICE s7copies_since=1
+RANK 2
+  seq   33 s7copies_before=  6 cat=False s20copies=6
+  seq   87 s7copies_before= 10 cat=True s20copies=7
+  seq  140 s7copies_before=  8 cat=False s20copies=0
+  seq  166 s7copies_before=  6 cat=False s20copies=0
+  seq  215 s7copies_before= 10 cat=True s20copies=0
+  seq  227 s7copies_before=  0 cat=False s20copies=0
+  seq  234 SYNC_DEVICE s7copies_since=0
+  seq  310 ALLGATHER
+  seq  314 SYNC_DEVICE s7copies_since=1
+  seq  421 BACKWARD START
+  seq  472 s7copies_before= 12 cat=True s20copies=0
+  seq  499 s7copies_before=  6 cat=False s20copies=0
+  seq  547 s7copies_before= 10 cat=True s20copies=6
+  seq  599 s7copies_before=  8 cat=False s20copies=8
+  seq  633 s7copies_before=  6 cat=False s20copies=6
+  seq  687 s7copies_before= 10 cat=True s20copies=7
+  seq  740 s7copies_before=  8 cat=False s20copies=0
+  seq  766 s7copies_before=  6 cat=False s20copies=0
+  seq  815 s7copies_before= 10 cat=True s20copies=0
+  seq  827 s7copies_before=  0 cat=False s20copies=0
+  seq  834 SYNC_DEVICE s7copies_since=0
+  seq  910 ALLGATHER
+  seq  914 SYNC_DEVICE s7copies_since=1
+  seq  915 SYNC_DEVICE s7copies_since=1
+  seq 1022 BACKWARD START
+  seq 1073 s7copies_before= 12 cat=True s20copies=0
+  seq 1100 s7copies_before=  6 cat=False s20copies=0
+  seq 1148 s7copies_before= 10 cat=True s20copies=6
+  seq 1200 s7copies_before=  8 cat=False s20copies=8
+  seq 1234 s7copies_before=  6 cat=False s20copies=6
+  seq 1288 s7copies_before= 10 cat=True s20copies=7
+  seq 1341 s7copies_before=  8 cat=False s20copies=0
+  seq 1367 s7copies_before=  6 cat=False s20copies=0
+  seq 1416 s7copies_before= 10 cat=True s20copies=0
+  seq 1428 s7copies_before=  0 cat=False s20copies=0
+  seq 1435 SYNC_DEVICE s7copies_since=0
+  seq 1511 ALLGATHER
+  seq 1515 SYNC_DEVICE s7copies_since=1
+  seq 1516 SYNC_DEVICE s7copies_since=1
+  seq 1623 BACKWARD START
+  seq 1674 s7copies_before= 12 cat=True s20copies=0
+  seq 1701 s7copies_before=  6 cat=False s20copies=0
+  seq 1749 s7copies_before= 10 cat=True s20copies=6
+  seq 1801 s7copies_before=  8 cat=False s20copies=8
+  seq 1835 s7copies_before=  6 cat=False s20copies=6
+  seq 1889 s7copies_before= 10 cat=True s20copies=7
+  seq 1942 s7copies_before=  8 cat=False s20copies=0
+  seq 1968 s7copies_before=  6 cat=False s20copies=0
+  seq 2017 s7copies_before= 10 cat=True s20copies=0
+  seq 2029 s7copies_before=  0 cat=False s20copies=0
+  seq 2036 SYNC_DEVICE s7copies_since=0
+  seq 2112 ALLGATHER
+  seq 2116 SYNC_DEVICE s7copies_since=1
+  seq 2117 SYNC_DEVICE s7copies_since=1
+  seq 2224 BACKWARD START
+  seq 2275 s7copies_before= 12 cat=True s20copies=0
+  seq 2302 s7copies_before=  6 cat=False s20copies=0
+  seq 2350 s7copies_before= 10 cat=True s20copies=6
+  seq 2402 s7copies_before=  8 cat=False s20copies=8
+  seq 2436 s7copies_before=  6 cat=False s20copies=6
+  seq 2490 s7copies_before= 10 cat=True s20copies=7
+  seq 2543 s7copies_before=  8 cat=False s20copies=0
+  seq 2569 s7copies_before=  6 cat=False s20copies=0
+  seq 2618 s7copies_before= 10 cat=True s20copies=0
+  seq 2630 s7copies_before=  0 cat=False s20copies=0
+  seq 2637 SYNC_DEVICE s7copies_since=0
+  seq 2713 ALLGATHER
+  seq 2717 SYNC_DEVICE s7copies_since=1
+  seq 2718 SYNC_DEVICE s7copies_since=1
+  seq 2825 BACKWARD START
+  seq 2876 s7copies_before= 12 cat=True s20copies=0
+  seq 2903 s7copies_before=  6 cat=False s20copies=0
+  seq 2951 s7copies_before= 10 cat=True s20copies=6
+  seq 3003 s7copies_before=  8 cat=False s20copies=8
+  seq 3037 s7copies_before=  6 cat=False s20copies=6
+  seq 3091 s7copies_before= 10 cat=True s20copies=7
+  seq 3144 s7copies_before=  8 cat=False s20copies=0
+  seq 3170 s7copies_before=  6 cat=False s20copies=0
+  seq 3219 s7copies_before= 10 cat=True s20copies=0
+  seq 3231 s7copies_before=  0 cat=False s20copies=0
+  seq 3238 SYNC_DEVICE s7copies_since=0
+  seq 3314 ALLGATHER
+  seq 3318 SYNC_DEVICE s7copies_since=1
+  seq 3319 SYNC_DEVICE s7copies_since=1
+  seq 3426 BACKWARD START
+  seq 3477 s7copies_before= 12 cat=True s20copies=0
+  seq 3504 s7copies_before=  6 cat=False s20copies=0
+  seq 3552 s7copies_before= 10 cat=True s20copies=6
+  seq 3604 s7copies_before=  8 cat=False s20copies=8
+  seq 3638 s7copies_before=  6 cat=False s20copies=6
+  seq 3692 s7copies_before= 10 cat=True s20copies=7
+  seq 3745 s7copies_before=  8 cat=False s20copies=0
+  seq 3771 s7copies_before=  6 cat=False s20copies=0
+  seq 3820 s7copies_before= 10 cat=True s20copies=0
+  seq 3832 s7copies_before=  0 cat=False s20copies=0
+  seq 3839 SYNC_DEVICE s7copies_since=0
+  seq 3915 ALLGATHER
+  seq 3919 SYNC_DEVICE s7copies_since=1
+  seq 3920 SYNC_DEVICE s7copies_since=1
+RANK 3
+  seq   48 s7copies_before= 10 cat=True s20copies=0
+  seq   60 s7copies_before=  0 cat=False s20copies=0
+  seq   67 SYNC_DEVICE s7copies_since=0
+  seq  145 ALLGATHER
+  seq  149 SYNC_DEVICE s7copies_since=1
+  seq  256 BACKWARD START
+  seq  307 s7copies_before= 12 cat=True s20copies=12
+  seq  346 s7copies_before=  6 cat=False s20copies=6
+  seq  400 s7copies_before= 10 cat=True s20copies=9
+  seq  455 s7copies_before=  8 cat=False s20copies=0
+  seq  481 s7copies_before=  6 cat=False s20copies=0
+  seq  529 s7copies_before= 10 cat=True s20copies=0
+  seq  575 s7copies_before=  8 cat=False s20copies=0
+  seq  601 s7copies_before=  6 cat=False s20copies=0
+  seq  650 s7copies_before= 10 cat=True s20copies=0
+  seq  662 s7copies_before=  0 cat=False s20copies=0
+  seq  669 SYNC_DEVICE s7copies_since=0
+  seq  747 ALLGATHER
+  seq  751 SYNC_DEVICE s7copies_since=1
+  seq  752 SYNC_DEVICE s7copies_since=1
+  seq  859 BACKWARD START
+  seq  910 s7copies_before= 12 cat=True s20copies=12
+  seq  949 s7copies_before=  6 cat=False s20copies=6
+  seq 1003 s7copies_before= 10 cat=True s20copies=9
+  seq 1058 s7copies_before=  8 cat=False s20copies=0
+  seq 1084 s7copies_before=  6 cat=False s20copies=0
+  seq 1132 s7copies_before= 10 cat=True s20copies=0
+  seq 1178 s7copies_before=  8 cat=False s20copies=0
+  seq 1204 s7copies_before=  6 cat=False s20copies=0
+  seq 1253 s7copies_before= 10 cat=True s20copies=0
+  seq 1265 s7copies_before=  0 cat=False s20copies=0
+  seq 1272 SYNC_DEVICE s7copies_since=0
+  seq 1350 ALLGATHER
+  seq 1354 SYNC_DEVICE s7copies_since=1
+  seq 1355 SYNC_DEVICE s7copies_since=1
+  seq 1462 BACKWARD START
+  seq 1513 s7copies_before= 12 cat=True s20copies=12
+  seq 1552 s7copies_before=  6 cat=False s20copies=6
+  seq 1606 s7copies_before= 10 cat=True s20copies=9
+  seq 1661 s7copies_before=  8 cat=False s20copies=0
+  seq 1687 s7copies_before=  6 cat=False s20copies=0
+  seq 1735 s7copies_before= 10 cat=True s20copies=0
+  seq 1781 s7copies_before=  8 cat=False s20copies=0
+  seq 1807 s7copies_before=  6 cat=False s20copies=0
+  seq 1856 s7copies_before= 10 cat=True s20copies=0
+  seq 1868 s7copies_before=  0 cat=False s20copies=0
+  seq 1875 SYNC_DEVICE s7copies_since=0
+  seq 1953 ALLGATHER
+  seq 1957 SYNC_DEVICE s7copies_since=1
+  seq 1958 SYNC_DEVICE s7copies_since=1
+  seq 2065 BACKWARD START
+  seq 2116 s7copies_before= 12 cat=True s20copies=12
+  seq 2155 s7copies_before=  6 cat=False s20copies=6
+  seq 2209 s7copies_before= 10 cat=True s20copies=9
+  seq 2264 s7copies_before=  8 cat=False s20copies=0
+  seq 2290 s7copies_before=  6 cat=False s20copies=0
+  seq 2338 s7copies_before= 10 cat=True s20copies=0
+  seq 2384 s7copies_before=  8 cat=False s20copies=0
+  seq 2410 s7copies_before=  6 cat=False s20copies=0
+  seq 2459 s7copies_before= 10 cat=True s20copies=0
+  seq 2471 s7copies_before=  0 cat=False s20copies=0
+  seq 2478 SYNC_DEVICE s7copies_since=0
+  seq 2556 ALLGATHER
+  seq 2560 SYNC_DEVICE s7copies_since=1
+  seq 2561 SYNC_DEVICE s7copies_since=1
+  seq 2668 BACKWARD START
+  seq 2719 s7copies_before= 12 cat=True s20copies=12
+  seq 2758 s7copies_before=  6 cat=False s20copies=6
+  seq 2812 s7copies_before= 10 cat=True s20copies=9
+  seq 2867 s7copies_before=  8 cat=False s20copies=0
+  seq 2893 s7copies_before=  6 cat=False s20copies=0
+  seq 2941 s7copies_before= 10 cat=True s20copies=0
+  seq 2987 s7copies_before=  8 cat=False s20copies=0
+  seq 3013 s7copies_before=  6 cat=False s20copies=0
+  seq 3062 s7copies_before= 10 cat=True s20copies=0
+  seq 3074 s7copies_before=  0 cat=False s20copies=0
+  seq 3081 SYNC_DEVICE s7copies_since=0
+  seq 3159 ALLGATHER
+  seq 3163 SYNC_DEVICE s7copies_since=1
+  seq 3164 SYNC_DEVICE s7copies_since=1
+  seq 3271 BACKWARD START
+  seq 3322 s7copies_before= 12 cat=True s20copies=12
+  seq 3361 s7copies_before=  6 cat=False s20copies=6
+  seq 3415 s7copies_before= 10 cat=True s20copies=9
+  seq 3470 s7copies_before=  8 cat=False s20copies=0
+  seq 3496 s7copies_before=  6 cat=False s20copies=0
+  seq 3544 s7copies_before= 10 cat=True s20copies=0
+  seq 3590 s7copies_before=  8 cat=False s20copies=0
+  seq 3616 s7copies_before=  6 cat=False s20copies=0
+  seq 3665 s7copies_before= 10 cat=True s20copies=0
+  seq 3677 s7copies_before=  0 cat=False s20copies=0
+  seq 3684 SYNC_DEVICE s7copies_since=0
+  seq 3762 ALLGATHER
+  seq 3766 SYNC_DEVICE s7copies_since=1
+  seq 3767 SYNC_DEVICE s7copies_since=1

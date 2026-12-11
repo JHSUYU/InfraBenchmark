@@ -1,0 +1,76 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "flush_grad_queue",
+ "handed_over": [
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 5,
+   "tensor": "blocks.4.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 1,
+   "tensor": "blocks.1.ln2.weight",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 7,
+   "tensor": "blocks.3.fc1.weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 2,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "corrupted"
+  }
+ ],
+ "applied": [
+  {
+   "step": 3,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "wrong"
+  },
+  {
+   "step": 1,
+   "tensor": "blocks.3.attn.out_proj.weight",
+   "value": "not_recorded"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.4.attn.out_proj.weight",
+   "value": "correct"
+  },
+  {
+   "step": 5,
+   "tensor": "blocks.1.fc2.weight",
+   "value": "wrong"
+  },
+  {
+   "step": 4,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "wrong"
+  }
+ ],
+ "explanation": "With async_grad_sync + packed_grads, push_grad_to_queue copies each gradient into a bucket buffer allocated on the default stream; flush_grad_queue starts the reduction of that buffer on sync_stream (div_, cat, NCCL all_reduce, copy-back of the owner's spans, keep_owned_grad copies) and then drops the buffer after buf.record_stream(get_accelerator().current_stream()). current_stream() is the default stream the buffer was allocated on, so this marks nothing; it should be the sync stream. The caching allocator gives the freed memory straight to the next bucket's torch.empty, and the default stream (which only waited for the sync work of the bucket before) copies the next gradients into memory that the sync stream still divides/reads and later overwrites with the averaged values of the old bucket. Buckets whose all_reduce runs directly on the buffer (single owner) are kept alive by ProcessGroupNCCL's own recordStream; buckets with several owners (cat path: B1, B3, B6, B9) are not, so the buckets after them (B2, B4, B7) share their memory. Trace starts in step 1 on every rank, so step 1 is not_recorded; steps 2-7 are complete."
+}
