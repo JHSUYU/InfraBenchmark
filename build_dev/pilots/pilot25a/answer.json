@@ -1,0 +1,19 @@
+{
+  "source_file": "fleetrain/runtime/shard/param_slicing.py",
+  "function": "free_param",
+  "local_gradient": [
+    {"rank": 1, "step": 6, "tensor": "blocks.0.sink", "value": "wrong"},
+    {"rank": 0, "step": 0, "tensor": "blocks.0.ln1.weight", "value": "correct"},
+    {"rank": 0, "step": 0, "tensor": "blocks.2.attn.in_proj_bias", "value": "correct"},
+    {"rank": 2, "step": 2, "tensor": "tok.weight", "value": "wrong"},
+    {"rank": 3, "step": 4, "tensor": "blocks.0.attn.out_proj.bias", "value": "correct"},
+    {"rank": 2, "step": 3, "tensor": "blocks.0.attn.in_proj_bias", "value": "correct"}
+  ],
+  "applied": [
+    {"step": 4, "tensor": "blocks.3.ln2.bias", "value": "correct"},
+    {"step": 6, "tensor": "blocks.0.sink", "value": "wrong"},
+    {"step": 3, "tensor": "blocks.0.attn.out_proj.bias", "value": "correct"},
+    {"step": 0, "tensor": "blocks.0.ln1.weight", "value": "correct"}
+  ],
+  "explanation": "With max_reuse_distance=0 the library turns on buffer reuse (param_slicing.reuse_buffers). When a parameter is released, free_param puts its gathered buffer into the empty_buffers pool, guarded only by a CUDA event recorded at release time. _take_empty_buffer hands the buffer to the next all-gather of the same size once that event has completed. But the buffer can still be in use. nn.MultiheadAttention passes chunk views of in_proj_weight to the patched linear (LinearFunctionForShardOndemand), and that function saves those views for backward. So the backward grad-input matmuls read the forward-time buffer, which by then may hold another layer's weights. Whether it is overwritten depends on event.query() timing, so the result changes from run to run. In the recorded run every free event had completed at least 230 ms before the next query, so every buffer choice is fixed. Step 0 (record mode, no prefetch) reuses one buffer in LIFO order, and each backward fetch re-gathers the right weights into it before they are read, so all gradients are correct. From step 1 on, prefetching keeps in_proj_weight of blocks 1-5 alive until their backward. Only blocks.0.attn.in_proj_weight is released after its forward, and its buffer is then taken by the cat that gathers blocks.1.attn.in_proj_weight (at blocks.0.fc2's fetch), on every rank and in every step. So block 0's attention backward uses block 1's weights. That makes these local gradients wrong on every rank in steps 1-7: blocks.0.ln1.*, blocks.0.sink, tok.weight and pos. Everything else is correct."
+}
