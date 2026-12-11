@@ -1212,3 +1212,27 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 想法 2：中转缓冲区在进入拷贝 stream 的 with 之前分配（真实世界常见写法），于是落在 reduction stream 的池里，和 all-reduce
   的拼接临时块（NCCL 登记保护）共用。查了 off3：每个 micro-batch 在 reduction stream 上只有 4 个约 2.1-2.4 MB 的拼接块（大块池），
   小的中转缓冲区的规律和第 2 版完全一样，只会影响少数大参数。效果太小，暂不做。
+
+### 第 2 题试做 2 次（2026-12-11，tasks/sharded-divergence，Claude Opus 5.5，并行，沙箱只有题目文件）
+
+| | 结果 | 计分题 | 用时 | 工具调用 |
+|---|---|---|---|---|
+| a | **通过** | 10/10 | 24 分 | 61 |
+| b | **通过** | 10/10 | 26 分 | 54 |
+
+- 两次都答对位置（free_param / _take_empty_buffer），都自己写了一份完整的取参数模拟，和 trace 里的事件逐个对上（a：2825 个，b：每张卡 2529 个），
+  再用 trace 的时间判断 event.query() 的结果。算出的错误个数和标准答案一样（第 0 步 rank 2 错 58 个，以后每步每卡错 12 个）。
+- 它们依赖的关键假设："F.linear / addmm 保存权重的转置视图（旧内存）"；"LayerNorm 保存参数本身（读当时的内存）"。
+- 两次都没碰沙箱外；都提到工具自己把过长输出存到了沙箱外（它们没读）。
+- 结论：太容易。和第 3 题第 2 版一样，机制全在一处、能完整模拟的，Opus 都能做对。
+
+### 第 2 题第 2 版的设计：用上游 DeepSpeed 的一个"远处"行为（2026-12-11）
+
+- 上游 ZeRO-3 的 `zero.Init()`（真实项目里建模型的标准写法）在 `__enter__` 里把 `torch.nn.functional.linear` 换成自己的
+  `zero3_linear_wrap`，退出时**不还原**（上游自己的提示："This will persist unless manually reset"）。
+  换过之后，`nn.Linear` 和 `F.linear` 走 `LinearFunctionForZeroStage3`：它保存的是参数对象本身，反向时读参数**当时**的内存，
+  不再读前向时的转置视图。直接写 `x @ w.t()` 的地方还是保存旧内存的视图。
+- CPU 上验证了（`$S/linear_probe.py`，权重 .data 换掉后）：换过的路径用当前值，显式矩阵乘用前向时的值。
+- 第 2 版：train.py 在 `zero.Init()` 里建模型（初始化放到 GatheredParameters 里）；模型的注意力改成手写（q/k/v 一个融合的投影，
+  `x @ in_proj_weight.t()`），其余线性层仍是 nn.Linear。PyTorch、DeepSpeed 的 bug 不变。
+  预期：fc1/fc2/out_proj 不再中招，只有 in_proj 的读会错。照第 1 版的思路（"所有线性层都保存视图"）答，会多判很多"错"。
