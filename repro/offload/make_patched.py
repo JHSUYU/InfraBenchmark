@@ -10,15 +10,23 @@ This bug does NOT exist upstream. It was written for the benchmark. Changes (sta
      compute stream wait for the reduction stream), so that it does not mix into this task.
   1. With overlap_comm, the host-to-device copies of the gradients accumulated on the CPU get a stream of their
      own ("so that they do not queue behind the reduction").
-  2. accumulate_gradients(): the copy into the shared GPU scratch buffer runs on that stream; the reduction
-     stream then waits for it before the add (correct read-after-write).
+  2. accumulate_gradients(): instead of the first numel elements of the one shared scratch buffer, every
+     parameter gets a staging buffer of exactly its size, allocated on that stream (where it is written) and kept
+     in an attribute of the optimizer ("so that it stays alive while the add still reads it"). The copy runs on
+     the copy stream; the reduction stream then waits for it before the add (correct read-after-write).
   3. backward(): the copy stream waits for the compute stream ("the host-side accumulators were written by the
      previous micro-step").
-Why this is wrong: every parameter's accumulated gradient goes through the SAME scratch buffer
-(temp_grad_buffer_for_gpu_offload, its first numel elements). Nothing makes the copy for the next parameter
-wait until the add of the previous one has read the scratch buffer (write-after-read): the copy stream is idle
-and runs ahead, the add sits on the reduction stream behind the all-reduce. Whether a copy overtakes an add
-depends on the real timing (how long the all-reduce waits for the other ranks).
+Why this is wrong (version 2 of task 3): the attribute keeps a staging buffer only until the NEXT parameter's
+staging buffer is assigned to it. Then the old one is released - right away, to the copy stream's part of
+PyTorch's memory pool, because nothing tells the pool that the reduction stream still reads it (no
+record_stream). The add of that parameter sits on the reduction stream behind the all-reduce; the copy stream is
+idle and runs ahead. A LATER parameter's staging buffer can be given (part of) the released memory, and its copy
+can overwrite what the earlier add has not read yet (write-after-read). Which memory every staging buffer gets is
+decided by the pool's rules (best fit, splitting, merging of neighbouring free blocks); that the old buffer is
+released only after the new one has been allocated means the very next parameter never gets it. Whether a copy
+overtakes an add depends on the real timing (how long the all-reduce waits for the other ranks).
+(Version 1 used the shared scratch buffer directly - every copy wrote its first elements; it was too easy, see
+DECISIONS.md.)
 No sleeps, no artificial delays.
 """
 import argparse
@@ -48,6 +56,7 @@ EDITS = [
             # host-to-device copies of the accumulated gradients get a stream of their own, so that they do
             # not queue behind the reduction
             self.offload_copy_stream = get_accelerator().Stream() if self.overlap_comm else None
+            self.offload_staging = None
 '''),
     # 2. the copy on that stream, add after waiting for it
     ('''            if not self.fp16_master_weights_and_gradients:
@@ -56,11 +65,18 @@ EDITS = [
 ''', '''            if not self.fp16_master_weights_and_gradients:
                 if self.offload_copy_stream is not None:
                     with get_accelerator().stream(self.offload_copy_stream):
-                        dest_buffer.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
+                        # a staging buffer of exactly this size, allocated where it is written; kept on the
+                        # optimizer so that it stays alive while the add below still reads it
+                        self.offload_staging = torch.empty(param.numel(),
+                                                           dtype=param.dtype,
+                                                           device=get_accelerator().current_device_name())
+                        self.offload_staging.copy_(self.accumulated_grads_in_cpu[param_id].view(-1),
+                                                   non_blocking=True)
                     get_accelerator().current_stream().wait_stream(self.offload_copy_stream)
+                    grad_accum.data.view(-1).add_(self.offload_staging)
                 else:
                     dest_buffer.copy_(self.accumulated_grads_in_cpu[param_id].view(-1), non_blocking=True)
-                grad_accum.data.view(-1).add_(dest_buffer)
+                    grad_accum.data.view(-1).add_(dest_buffer)
 '''),
     # 3. the copy stream waits for the compute stream at the start of each micro-step
     ('''        self.micro_step_id += 1

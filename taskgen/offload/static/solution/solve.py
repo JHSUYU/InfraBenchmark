@@ -9,26 +9,29 @@ Part 1 (source), from src/deepspeed/runtime/zero/stage_1_and_2.py:
   * With the optimizer on the CPU and gradient accumulation, every parameter of this rank's partition keeps the
     sum of its (averaged) gradients of the earlier micro-batches of the step in host memory
     (self.accumulated_grads_in_cpu). async_accumulate_grad_in_cpu_via_gpu() adds it to the new gradient:
-    accumulate_gradients() copies the host sum into ONE scratch buffer on the GPU that all parameters share
-    (self.temp_grad_buffer_for_gpu_offload, first numel(p) elements) and adds that to the gradient;
+    accumulate_gradients() copies the host sum into a staging buffer on the GPU and adds that to the gradient;
     copy_gradients_to_cpu() copies the result back to the host sum (not at the last micro-batch).
-  * The copy into the scratch buffer runs on a stream of its own (self.offload_copy_stream); the add runs on the
-    reduction stream and waits for the copy (wait_stream). Nothing makes the NEXT parameter's copy wait for this
-    add. The add sits behind the gradient averaging (NCCL) on the reduction stream, while the copies are
-    issued right away on the copy stream: a later parameter's copy can overwrite the first elements of the
-    scratch buffer before the add of an earlier parameter has read them. backward() makes the copy stream wait
-    for the compute stream once per micro-batch only, which does not help.
+  * The staging buffer is allocated (torch.empty, exactly numel(p) elements) on a stream of its own
+    (self.offload_copy_stream), and the copy runs there; the add runs on the reduction stream and waits for the
+    copy (wait_stream). The buffer is kept in self.offload_staging - until the next parameter's buffer is
+    assigned to that attribute. Then the old buffer goes back to PyTorch's memory pool at once (nobody told the
+    pool that the reduction stream still uses it: no record_stream), and memory of the copy stream's pool can be
+    handed out again on the copy stream right away. The add of the earlier parameter sits behind the gradient
+    averaging (NCCL) on the reduction stream, while the later copies run immediately: a later parameter whose
+    staging buffer is given (part of) that memory overwrites what the earlier add has not read yet.
+  * Because the old buffer is released only after the new one has been allocated, the very next parameter never
+    gets its memory; which later one does follows from the pool's rules (staging_memory() below).
   * At the last micro-batch of a step every parameter's add is followed by update_overflow_tracker_for_param_grad(),
     which reads a GPU value on the host (a host wait on the reduction stream) before the next parameter is handled:
     no overtaking there. But what was added there is the host sum of the earlier micro-batches, which can already be
     wrong.
   * micro_step_id starts at 0 and backward() increments it before the gradients are produced, so in the very first
     micro-batch of the run accumulate_gradients() already runs (micro_step_id 1) - with host sums that are still the
-    zeros they were created with. Whatever another parameter's copy put into the scratch buffer is zeros as well:
-    no harm. step() sets micro_step_id to -1, so in later steps micro-batch 0 adds nothing.
-  * Only the first numel(q) elements of the scratch buffer are written by q's copy. What matters for a rank is the
-    part of a parameter it owns (the optimizer partition), which for a parameter that crosses a partition border
-    does not start at element 0.
+    zeros they were created with. Whatever another parameter's copy put there is zeros as well: no harm. step()
+    sets micro_step_id to -1, so in later steps micro-batch 0 adds nothing.
+  * An overwrite can cover any part of a parameter's staging buffer (the start, the end, the middle). What matters
+    for a rank is the part of a parameter it owns (the optimizer partition), which for a parameter that crosses a
+    partition border is not the whole parameter.
 
 Part 2: which trace op is which parameter. The gradients reach the reduction in buckets (as in
 reduce_independent_p_g_buckets_and_remove_grads); in each bucket reduce_ipg_grads handles the parameters in the
@@ -191,25 +194,122 @@ def accumulations(recs, order, cfg):
     return out, copy_stream
 
 
-class Cells:
-    """A piecewise-constant labelling of the elements [0, n) of a tensor over fixed break points."""
-
-    def __init__(self, points, n, value):
-        self.points = [x for x in points if x < n] + [n]
-        self.vals = [value] * (len(self.points) - 1)
-
-    def get(self, lo, hi):
-        return [v for (a, b), v in zip(zip(self.points, self.points[1:]), self.vals) if a < hi and b > lo]
+# ------------------------------------------------------------------ PyTorch's CUDA memory pool (2.2.2)
+# c10/cuda/CUDACachingAllocator.cpp, for ONE stream (the copy stream: nothing else allocates on it)
+K_MIN_BLOCK, K_SMALL_SIZE, K_SMALL_BUFFER, K_LARGE_BUFFER, K_MIN_LARGE_ALLOC, K_ROUND_LARGE = \
+    512, 1 << 20, 2 << 20, 20 << 20, 10 << 20, 2 << 20
 
 
-def sources(group, j, snap, gap_us, copy_stream):
-    """For the add of the j-th parameter of a micro-batch: [(lo, hi, {possible sources})] over [0, n_p)."""
+class Pool:
+    """Segments obtained from cudaMalloc; each a list of blocks [offset, size, allocated]. Free blocks are found
+    by best fit: smallest size, then lowest address. The relative addresses of different segments are not known
+    (seg_rank gives one assumed order)."""
+
+    def __init__(self, seg_rank):
+        self.segs = []  # [pool name, [[offset, size, allocated], ...]]
+        self.seg_rank = seg_rank
+        self.ties = 0
+
+    def alloc(self, nbytes):
+        size = K_MIN_BLOCK if nbytes < K_MIN_BLOCK else -(-nbytes // K_MIN_BLOCK) * K_MIN_BLOCK
+        pool = "small" if size <= K_SMALL_SIZE else "large"
+        best = None
+        for si, (pl, blocks) in enumerate(self.segs):
+            if pl != pool:
+                continue
+            for bi, (off, sz, used) in enumerate(blocks):
+                if not used and sz >= size:
+                    key = (sz, self.seg_rank(si), off)
+                    if best is not None and best[0][0] == sz and best[1] != si:
+                        self.ties += 1  # equal sizes in two segments: decided by their unknown addresses
+                    if best is None or key < best[0]:
+                        best = (key, si, bi)
+        if best is None:
+            seg = K_SMALL_BUFFER if pool == "small" else (K_LARGE_BUFFER if size < K_MIN_LARGE_ALLOC else
+                                                          -(-size // K_ROUND_LARGE) * K_ROUND_LARGE)
+            self.segs.append([pool, [[0, seg, False]]])
+            si, bi = len(self.segs) - 1, 0
+        else:
+            _, si, bi = best
+        blocks = self.segs[si][1]
+        off, sz, _ = blocks[bi]
+        rest = sz - size
+        if (rest >= K_MIN_BLOCK) if pool == "small" else (rest > K_SMALL_SIZE):
+            blocks[bi:bi + 1] = [[off, size, True], [off + size, rest, False]]
+        else:
+            blocks[bi][2] = True
+        return (si, off, blocks[bi][1])
+
+    def free(self, where):
+        si, off, _ = where
+        blocks = self.segs[si][1]
+        bi = next(i for i, b in enumerate(blocks) if b[0] == off)
+        blocks[bi][2] = False
+        if bi + 1 < len(blocks) and not blocks[bi + 1][2]:  # merge with the free neighbours
+            blocks[bi][1] += blocks[bi + 1][1]
+            del blocks[bi + 1]
+        if bi > 0 and not blocks[bi - 1][2]:
+            blocks[bi - 1][1] += blocks[bi][1]
+            del blocks[bi]
+
+
+def staging_memory(sequence, seg_order=None):
+    """sequence: the parameters, in the order their staging buffers are allocated (all micro-batches of the run).
+    A staging buffer is released when the next one has been allocated (the attribute is assigned the new one).
+    -> list of (segment, offset, bytes) per entry, number of ties decided by an assumed segment order."""
+    size = dict(model_parameters())
+    pool = Pool((lambda si: si) if seg_order is None else (lambda si: seg_order.index(si)))
+    out, prev = [], None
+    for p in sequence:
+        where = pool.alloc(4 * size[p])
+        if prev is not None:
+            pool.free(prev)
+        out.append((where[0], where[1], 4 * size[p]))
+        prev = where
+    return out, pool.ties, len(pool.segs)
+
+
+# ------------------------------------------------------------------ run-length labels of a tensor's elements
+def rl_slice(runs, lo, hi):
+    return [(max(a, lo) - lo, min(b, hi) - lo, v) for a, b, v in runs if a < hi and b > lo]
+
+
+def rl_combine(r1, r2, f):
+    """Two labellings of the same [0, L) -> elementwise f."""
+    pts = sorted({x for a, b, _ in r1 + r2 for x in (a, b)})
+    out = []
+    for a, b in zip(pts, pts[1:]):
+        v1 = next(v for x, y, v in r1 if x <= a < y)
+        v2 = next(v for x, y, v in r2 if x <= a < y)
+        v = f(v1, v2)
+        if out and out[-1][2] == v and out[-1][1] == a:
+            out[-1] = (out[-1][0], b, v)
+        else:
+            out.append((a, b, v))
+    return out
+
+
+def rl_put(runs, lo, part):
+    """runs with [lo, lo + len(part)) replaced by part (given from 0)."""
+    hi = lo + part[-1][1]
+    out = [(a, min(b, lo), v) for a, b, v in runs if a < lo] + [(a + lo, b + lo, v) for a, b, v in part] + \
+          [(max(a, hi), b, v) for a, b, v in runs if b > hi]
+    return sorted(out)
+
+
+def sources(group, j, mem, snap, gap_us, copy_stream):
+    """For the add of the j-th parameter of a micro-batch: [(first element, end element, {(param, shift)})] over its
+    elements: element i of what the add read was element i + shift of that parameter's copy."""
     size = dict(model_parameters())
     p, c, a = group[j]
-    n = size[p]
-    segs = [[0, n, {p}]]
+    seg, off, nb = mem[j]
+    segs = [[0, size[p], {(p, 0)}]]
     reduction = a["stream"]
-    for q, w, _ in group[j + 1:]:
+    for k in range(j + 1, len(group)):
+        q, w, _ = group[k]
+        qseg, qoff, qnb = mem[k]
+        if qseg != seg or qoff >= off + nb or qoff + qnb <= off:
+            continue
         if snap[a["seq"]].get(copy_stream, -1) >= w["seq"]:
             kind = "before"
         elif snap[w["seq"]].get(reduction, -1) >= a["seq"]:
@@ -222,68 +322,93 @@ def sources(group, j, snap, gap_us, copy_stream):
             kind = "race"
         if kind == "after":
             continue
-        hi = min(size[q], n)
+        lo, hi = (max(qoff, off) - off) // 4, (min(qoff + qnb, off + nb) - off) // 4
+        lab = (q, (off - qoff) // 4)
         new = []
-        for x0, x1, s in segs:
-            if x0 >= hi:
-                new.append([x0, x1, s])
+        for x0, x1, src in segs:
+            if x1 <= lo or x0 >= hi:
+                new.append([x0, x1, src])
                 continue
+            if x0 < lo:
+                new.append([x0, lo, src])
+            new.append([max(x0, lo), min(x1, hi), {lab} if kind == "before" else src | {lab}])
             if x1 > hi:
-                new.append([hi, x1, s])
-            new.append([x0, min(x1, hi), {q} if kind == "before" else s | {q}])
-        segs = sorted(new)
+                new.append([hi, x1, src])
+        segs = new
     return segs
 
 
-def solve(gap_us=GAP_US, norm_weight_first=True):
-    cfg = config()
+def solve_rank(rank, cfg, gap_us, norm_weight_first, seg_order=None):
     world, accum, steps = cfg["world"], cfg["accum"], cfg["steps"]
     size = dict(model_parameters())
     parts = partition_slices(world)
+    recs = load(rank)
+    order = handling_order(cfg["bucket"], rank, world, norm_weight_first)
+    acc, copy_stream = accumulations(recs, order, cfg)
+    mem_all, ties, n_segs = staging_memory([p for _, group in acc for p, _, _ in group], seg_order)
+    snap = happens_before(recs)
+    owned = {p: (a, a + k) for p, (a, k) in parts[rank].items()}
+    state = {p: [(0, size[p], ZERO)] for p in owned}
+    kept, handed = {}, {}
+    by_micro, mem_of = {}, {}
+    i = 0
+    for m, group in acc:
+        by_micro[m] = group
+        mem_of[m] = mem_all[i:i + len(group)]
+        i += len(group)
+    for m in range(steps * accum):
+        step, micro = divmod(m, accum)
+        new = {}
+        group = by_micro.get(m)
+        for p in owned:
+            if group is None:
+                new[p] = [(0, size[p], OK)]
+                continue
+            j = [g[0] for g in group].index(p)
+            runs = []
+            for lo, hi, srcs in sources(group, j, mem_of[m], snap, gap_us, copy_stream):
+                mine = rl_slice(state[p], lo, hi)
+                outs = None
+                for q, shift in srcs:
+                    if q == p and shift == 0:
+                        o = [(x, y, OK if v in (ZERO, OK) else v) for x, y, v in mine]
+                    else:
+                        other = rl_slice(state[q], lo + shift, hi + shift) if q in state else [(0, hi - lo, None)]
+                        o = rl_combine(mine, other, lambda u, w: OK if (u == ZERO and w == ZERO) else BAD)
+                    outs = o if outs is None else rl_combine(outs, o, lambda u, w: u if u == w else UNK)
+                runs = rl_put(runs, lo, outs) if runs else [(x + lo, y + lo, v) for x, y, v in outs]
+            new[p] = runs
+        lab = {}
+        for p, (a, b) in owned.items():
+            vs = {v for _, _, v in rl_slice(new[p], a, b)}
+            lab[p] = "wrong" if BAD in vs else "unknown" if UNK in vs else "correct"
+        if micro < accum - 1:
+            state = new
+            for p in owned:
+                kept[(rank, step, micro, p)] = lab[p]
+        else:
+            for p in owned:
+                handed[(rank, step, p)] = lab[p]
+    return kept, handed, ties, n_segs
+
+
+def solve(gap_us=GAP_US, norm_weight_first=True):
+    """Every rank; where the staging memory depends on the unknown order of segment addresses (a tie between
+    equal-sized free blocks in two segments), every order is tried and entries that differ become unknown."""
+    import itertools
+    cfg = config()
+    world, accum, steps = cfg["world"], cfg["accum"], cfg["steps"]
     names = [n for n, _ in model_parameters()]
     kept, handed = {}, {}
     for rank in range(world):
-        recs = load(rank)
-        order = handling_order(cfg["bucket"], rank, world, norm_weight_first)
-        acc, copy_stream = accumulations(recs, order, cfg)
-        snap = happens_before(recs)
-        owned = {p: (a, a + k) for p, (a, k) in parts[rank].items()}
-        points = sorted({0} | set(size.values()) | {x for ab in owned.values() for x in ab})
-        state = {p: Cells(points, size[p], ZERO) for p in owned}
-        by_micro = dict(acc)
-        for m in range(steps * accum):
-            step, micro = divmod(m, accum)
-            new = {}
-            group = by_micro.get(m)
-            for p in owned:
-                cells = Cells(points, size[p], OK)
-                if group is not None:
-                    j = [g[0] for g in group].index(p)
-                    for lo, hi, srcs in sources(group, j, snap, gap_us, copy_stream):
-                        for k, (a, b) in enumerate(zip(cells.points, cells.points[1:])):
-                            if a >= hi or b <= lo:
-                                continue
-                            mine = state[p].vals[k]
-                            outs = set()
-                            for q in srcs:
-                                if q == p:
-                                    outs.add(OK if mine in (ZERO, OK) else mine)
-                                else:
-                                    other = state[q].vals[state[q].points.index(a)] if q in state else None
-                                    outs.add(OK if (mine == ZERO and other == ZERO) else BAD)
-                            cells.vals[k] = outs.pop() if len(outs) == 1 else UNK
-                new[p] = cells
-            lab = {}
-            for p, (a, b) in owned.items():
-                vs = [v for (x0, x1), v in zip(zip(new[p].points, new[p].points[1:]), new[p].vals) if x0 < b and x1 > a]
-                lab[p] = "wrong" if BAD in vs else "unknown" if UNK in vs else "correct"
-            if micro < accum - 1:
-                state = new
-                for p in owned:
-                    kept[(rank, step, micro, p)] = lab[p]
-            else:
-                for p in owned:
-                    handed[(rank, step, p)] = lab[p]
+        k, h, ties, n_segs = solve_rank(rank, cfg, gap_us, norm_weight_first)
+        if ties:
+            for perm in itertools.permutations(range(n_segs)):
+                k2, h2, _, _ = solve_rank(rank, cfg, gap_us, norm_weight_first, list(perm))
+                k = {x: (v if k2[x] == v else "unknown") for x, v in k.items()}
+                h = {x: (v if h2[x] == v else "unknown") for x, v in h.items()}
+        kept.update(k)
+        handed.update(h)
     applied = {}
     for step in range(steps):
         for p in names:

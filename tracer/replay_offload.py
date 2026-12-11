@@ -51,44 +51,49 @@ def _fn(r):
 
 def load_rank(path):
     trace = json.load(open(path))
-    records = trace["records"]
-    scratch = [(rid, off) for rid, off, name in trace["named_ranges"] if name == "offload_scratch"]
-    assert len(scratch) == 1, scratch
-    return records, scratch[0][0], trace["meta"]
+    return trace["records"], trace["meta"]
 
 
-def replay_rank(records, scratch_region, gap_us=DEFAULT_GAP_US):
-    """-> {micro: {param: {"source": [(lo, hi, src_param, src_micro_of_h2d) or UNKNOWN label], ...}}} and the
-    list of micro-steps with an accumulation, plus the order of D2H copies."""
+def _overlap(x, y):
+    return x[0] == y[0] and x[1] < y[1] + y[2] and y[1] < x[1] + x[2]
+
+
+def replay_rank(records, gap_us=DEFAULT_GAP_US):
+    """-> ({micro: {param: {"seq", "bytes", "segments": [[first element, end element, label], ...]}}}, counters,
+    D2H copies). A label is (param q, micro-step of q's copy, shift): element i of what the add read was element
+    i + shift of q's copy; or [UNKNOWN, label, label, ...] when it is not decided which of those it was; or None
+    (never written in the trace)."""
     pairs = find_pairs(records)
     unordered = collections.defaultdict(set)
     for a, b, f in pairs:
         unordered[a["seq"]].add(b["seq"])
         unordered[b["seq"]].add(a["seq"])
-    by_seq = {r["seq"]: r for r in records}
     h2d, adds, d2h = [], [], []
     for r in records:
         if r["type"] != "op" or "op_param" not in r:
             continue
         fn = _fn(r)
-        if r["name"] == "aten::copy_" and fn == "accumulate_gradients" and any(
-                w[0] == scratch_region for w in r["writes"]):
+        if r["name"] == "aten::copy_" and fn == "accumulate_gradients":
             h2d.append(r)
         elif r["name"] == "aten::add_" and fn == "accumulate_gradients":
             adds.append(r)
         elif r["name"] == "aten::copy_" and fn == "copy_gradients_to_cpu":
             d2h.append(r)
     h2d.sort(key=lambda r: r["seq"])
+    by_region = collections.defaultdict(list)
+    for w in h2d:
+        assert len(w["writes"]) == 1, w
+        by_region[w["writes"][0][0]].append(w)
     out = collections.defaultdict(dict)
     stats = collections.Counter()
     for a in adds:
-        rd = [x for x in a["reads"] if x[0] == scratch_region]
+        # the add reads the gradient (which it also writes) and the staging memory
+        rd = [x for x in a["reads"] if not any(_overlap(x, w) for w in a["writes"])]
         assert len(rd) == 1, a
-        lo, n = rd[0][1], rd[0][2]
-        # segments over [lo, lo+n): list of [start, end, label]
-        segs = [[lo, lo + n, None]]
+        region, lo, n = rd[0]
+        segs = [[lo, lo + n, None]]  # byte ranges in region coordinates
 
-        def put(s, e, label):
+        def put(s, e, label, race):
             nonlocal segs
             new = []
             for x0, x1, lab in segs:
@@ -97,14 +102,18 @@ def replay_rank(records, scratch_region, gap_us=DEFAULT_GAP_US):
                     continue
                 if x0 < s:
                     new.append([x0, s, lab])
-                new.append([max(x0, s), min(x1, e), label])
+                if race:
+                    old = lab[1:] if isinstance(lab, list) and lab and lab[0] == UNKNOWN else [lab]
+                    new.append([max(x0, s), min(x1, e), [UNKNOWN] + old + [label]])
+                else:
+                    new.append([max(x0, s), min(x1, e), label])
                 if x1 > e:
                     new.append([e, x1, lab])
             segs = new
 
-        for w in h2d:
-            ws = [x for x in w["writes"] if x[0] == scratch_region]
-            w0, w1 = ws[0][1], ws[0][1] + ws[0][2]
+        for w in by_region[region]:
+            _, w0, wn = w["writes"][0]
+            w1 = w0 + wn
             if w1 <= lo or w0 >= lo + n:
                 continue
             if w["seq"] in unordered[a["seq"]]:
@@ -117,26 +126,12 @@ def replay_rank(records, scratch_region, gap_us=DEFAULT_GAP_US):
             else:
                 kind = "before" if w["seq"] < a["seq"] else "after"
             stats[kind] += 1
-            if kind == "before":
-                put(w0, w1, (w["op_param"], w.get("micro")))
-            elif kind == "race":
-                # either this copy landed before the add read the memory, or not: keep both possibilities
-                new = []
-                for x0, x1, lab in segs:
-                    if x1 <= w0 or x0 >= w1:
-                        new.append([x0, x1, lab])
-                        continue
-                    if x0 < w0:
-                        new.append([x0, w0, lab])
-                    old = lab[1:] if isinstance(lab, list) and lab and lab[0] == UNKNOWN else [lab]
-                    new.append([max(x0, w0), min(x1, w1), [UNKNOWN] + old + [(w["op_param"], w.get("micro"))]])
-                    if x1 > w1:
-                        new.append([w1, x1, lab])
-                segs = new
+            if kind != "after":
+                put(w0, w1, (w["op_param"], w.get("micro"), (lo - w0) // 4), kind == "race")
         out[a.get("micro")][a["op_param"]] = {
             "seq": a["seq"],
             "bytes": [lo, lo + n],
-            "segments": [[x0 - lo, x1 - lo, lab] for x0, x1, lab in segs],
+            "segments": [[(x0 - lo) // 4, (x1 - lo) // 4, lab] for x0, x1, lab in segs],
         }
     return dict(out), stats, [(r.get("micro"), r["op_param"], r["seq"]) for r in d2h]
 
@@ -193,15 +188,15 @@ def gold(rep, numel, owned, accum, n_micro, zeros_harmless=True, carry=True, own
                 new[p] = np.full(numel[p], OK, dtype=np.int8)  # nothing added: the gradient of this micro-step only
                 continue
             out = np.empty(numel[p], dtype=np.int8)
-            for b0, b1, lab in e["segments"]:
-                i0, i1 = b0 // 4, b1 // 4
+            for i0, i1, lab in e["segments"]:
                 mine = state[p][i0:i1] if carry else np.where(state[p][i0:i1] == ZERO, ZERO, OK)
                 outs = []
-                for q, _ in candidates(lab):
-                    if q == p:
+                for q, _, shift in candidates(lab):
+                    if q == p and shift == 0:
                         o = np.where(mine == BAD, BAD, np.where(mine == UNK, UNK, OK))
                     else:
-                        src = state[q][i0:i1] if q in state else np.full(i1 - i0, ZERO + 9, dtype=np.int8)
+                        src = state[q][i0 + shift:i1 + shift] if q in state else np.full(i1 - i0, ZERO + 9,
+                                                                                         dtype=np.int8)
                         o = np.where((mine == ZERO) & (src == ZERO) & zeros_harmless, OK, BAD)
                     outs.append(o.astype(np.int8))
                 o = outs[0]
@@ -223,8 +218,8 @@ def load_dir(trace_dir, gap_us=DEFAULT_GAP_US):
     per_rank = {}
     for path in sorted(glob.glob(os.path.join(trace_dir, "rank*.trace.json"))):
         rank = int(os.path.basename(path)[4:].split(".")[0])
-        records, region, meta = load_rank(path)
-        per_rank[rank] = replay_rank(records, region, gap_us)
+        records, meta = load_rank(path)
+        per_rank[rank] = replay_rank(records, gap_us)
     return per_rank
 
 
@@ -265,13 +260,13 @@ def validate(per_rank, vdir, accum, tol=1e-5):
                 if e is not None:
                     added = np.zeros_like(g)
                     unknown = np.zeros(g.shape, dtype=bool)
-                    for b0, b1, lab in e["segments"]:
-                        i0, i1 = b0 // 4, b1 // 4
+                    for i0, i1, lab in e["segments"]:
                         if lab is None or (isinstance(lab, list) and lab and lab[0] == UNKNOWN):
                             unknown[i0:i1] = True  # never written (not expected), or undecided
                         else:
-                            src = acc.get(lab[0])
-                            added[i0:i1] = src[i0:i1] if src is not None else 0.0
+                            q, _, shift = lab
+                            src = acc.get(q)
+                            added[i0:i1] = src[i0 + shift:i1 + shift] if src is not None else 0.0
                     g = g + added
                     grad[p] = (g, unknown)
                 else:
