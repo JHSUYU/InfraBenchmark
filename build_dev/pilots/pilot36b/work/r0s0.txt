@@ -1,0 +1,2409 @@
+     0 op  s18  aten::cat                            sub=0 [105,107] void at::native::
+     1 event_record  s18 ev=0 t=2660.6
+     2 event_wait    s14 ev=0 t=2678.8
+     3 op  s14  nccl::all_gather_into_tensor         sub=2727 [2746,2961] ncclDevKernel_AllGather_RING_LL
+     4 event_record  s14 ev=1 t=2787.6
+     5 event_record  s14 ev=2 t=2820.3
+     6 event_wait    s18 ev=1 t=4313.8
+     7 op  s18  aten::cat                            sub=8167 [8186,8187] void at::native::
+     8 op  s18  aten::cat                            sub=16109 [16129,16130] void at::native::
+     9 event_record  s18 ev=3 t=20215.6
+    10 event_record  s18 ev=4 t=20359.6
+    11 event_record  s18 ev=5 t=20399.3
+    12 event_wait    s7 ev=5 t=20413.0
+    13 event_record  s18 ev=0 t=26595.8
+    14 event_wait    s14 ev=0 t=26613.6
+    15 op  s14  nccl::all_gather_into_tensor         sub=26647 [26666,31571] ncclDevKernel_AllGather_RING_LL
+    16 event_record  s14 ev=6 t=26734.3
+    17 event_record  s14 ev=7 t=26768.3
+    18 event_wait    s18 ev=6 t=30250.6
+    19 event_record  s18 ev=8 t=30325.0
+    20 event_record  s18 ev=9 t=30367.6
+    21 event_wait    s7 ev=9 t=30379.0
+    22 op  s7   aten::embedding                      sub=73648 [133579,133582] void at::native::
+    23 op  s7   aten::add                            sub=141910 [141980,141982] void at::native::elementwise_kernel
+    24 event_record  s18 ev=10 t=142233.3
+    25 event_wait    s7 ev=10 t=142251.3
+    26 op  s18  aten::cat                            sub=149822 [149844,149845] void at::native::
+    27 event_record  s18 ev=0 t=152232.6
+    28 event_wait    s14 ev=0 t=152251.6
+    29 op  s14  nccl::all_gather_into_tensor         sub=152305 [152324,155105] ncclDevKernel_AllGather_RING_LL
+    30 event_record  s14 ev=11 t=152364.8
+    31 event_record  s14 ev=12 t=152399.0
+    32 event_wait    s18 ev=11 t=153690.6
+    33 op  s18  aten::cat                            sub=158087 [158105,158106] void at::native::
+    34 op  s18  aten::cat                            sub=166168 [166185,166186] void at::native::
+    35 event_record  s18 ev=13 t=170373.6
+    36 event_record  s18 ev=14 t=170521.8
+    37 event_record  s18 ev=15 t=170560.3
+    38 event_wait    s7 ev=15 t=170572.0
+    39 op  s7   aten::native_layer_norm              sub=227261 [228590,228593] void at::native::
+    40 op  s18  aten::cat                            sub=331181 [331201,331203] void at::native::
+    41 event_record  s18 ev=0 t=333732.0
+    42 event_wait    s14 ev=0 t=333749.3
+    43 op  s14  nccl::all_gather_into_tensor         sub=333790 [333809,383961] ncclDevKernel_AllGather_RING_LL
+    44 event_record  s14 ev=16 t=333848.6
+    45 event_record  s14 ev=17 t=333879.8
+    46 event_wait    s18 ev=16 t=335232.6
+    47 op  s18  aten::cat                            sub=339685 [383963,383964] void at::native::
+    48 op  s18  aten::cat                            sub=348404 [383966,383967] void at::native::
+    49 op  s18  aten::cat                            sub=356563 [383967,383970] void at::native::
+    50 op  s18  aten::cat                            sub=364751 [383972,383973] void at::native::
+    51 event_record  s18 ev=18 t=372074.3
+    52 event_record  s18 ev=19 t=372227.0
+    53 event_record  s18 ev=20 t=372295.6
+    54 sync_event    s- ev=18 t=372339.0
+    55 event_record  s18 ev=21 t=384152.6
+    56 event_record  s18 ev=22 t=384204.0
+    57 event_wait    s7 ev=22 t=384229.3
+    58 op  s7   aten::zeros_like                     sub=389500 [389543,389544] void at::native::vectorized_elementwise_
+    59 op  s7   aten::masked_fill_                   sub=390209 [390769,390770] void at::native::vectorized_elementwise_
+    60 op  s7   aten::clone                          sub=395384 [401900,401903] void at::native::elementwise_kernel
+    61 op  s7   aten::mm                             sub=431163 [431182,431260] Memset +1
+    62 op  s7   aten::add_                           sub=433262 [433289,433291] void at::native::elementwise_kernel
+    63 op  s7   aten::clone                          sub=487737 [487756,487758] void at::native::elementwise_kernel
+    64 op  s7   aten::mm                             sub=489169 [489185,489219] Memset +1
+    65 op  s7   aten::add_                           sub=490465 [490481,490483] void at::native::elementwise_kernel
+    66 op  s7   aten::clone                          sub=544678 [544694,544696] void at::native::elementwise_kernel
+    67 op  s7   aten::mm                             sub=546339 [546351,546384] Memset +1
+    68 op  s7   aten::add_                           sub=547679 [547695,547697] void at::native::elementwise_kernel
+    69 op  s7   aten::div                            sub=605546 [613552,613553] void at::native::vectorized_elementwise_
+    70 op  s7   aten::baddbmm                        sub=701330 [701355,701740] void at::native::elementwise_kernel +1
+    71 op  s7   aten::_softmax                       sub=702462 [714730,714732] void
+    72 op  s7   aten::bmm                            sub=845349 [845367,845375] volta_sgemm_64x64_nn
+    73 op  s7   aten::clone                          sub=846595 [846615,846617] void at::native::elementwise_kernel
+    74 op  s7   aten::addmm                          sub=848854 [848875,848919] Memset +1
+    75 op  s7   aten::mean                           sub=906729 [915667,915670] void at::native::reduce_kernel
+    76 op  s7   aten::add                            sub=938442 [938465,938468] void at::native::elementwise_kernel
+    77 op  s18  aten::cat                            sub=944154 [944182,944184] void at::native::
+    78 event_record  s18 ev=0 t=946409.0
+    79 event_wait    s14 ev=0 t=946426.8
+    80 op  s14  nccl::all_gather_into_tensor         sub=946485 [946506,1120735] ncclDevKernel_AllGather_RING_LL
+    81 event_record  s14 ev=23 t=946564.8
+    82 event_record  s14 ev=24 t=946596.0
+    83 event_wait    s18 ev=23 t=947897.3
+    84 op  s18  aten::cat                            sub=952297 [1120735,1120736] void at::native::
+    85 op  s18  aten::cat                            sub=960480 [1120737,1120738] void at::native::
+    86 event_record  s18 ev=25 t=964631.6
+    87 event_record  s18 ev=26 t=964756.0
+    88 event_record  s18 ev=27 t=964799.6
+    89 event_wait    s7 ev=27 t=964814.8
+    90 op  s7   aten::native_layer_norm              sub=1024255 [1120739,1120743] void at::native::
+    91 op  s18  aten::cat                            sub=1129907 [1129927,1129929] void at::native::
+    92 event_record  s18 ev=0 t=1132141.8
+    93 event_wait    s14 ev=0 t=1132158.8
+    94 op  s14  nccl::all_gather_into_tensor         sub=1132203 [1132223,1355900] ncclDevKernel_AllGather_RING_LL
+    95 event_record  s14 ev=28 t=1132260.3
+    96 event_record  s14 ev=29 t=1132290.8
+    97 event_wait    s18 ev=28 t=1133565.3
+    98 op  s18  aten::cat                            sub=1138479 [1355901,1355904] void at::native::
+    99 op  s18  aten::cat                            sub=1147184 [1355905,1355906] void at::native::
+   100 event_record  s18 ev=30 t=1151541.3
+   101 event_record  s18 ev=31 t=1151669.6
+   102 event_record  s18 ev=32 t=1151714.3
+   103 event_wait    s7 ev=32 t=1151727.3
+   104 op  s7   aten::mm                             sub=1155659 [1355906,1355937] volta_sgemm_128x64_tn
+   105 op  s7   aten::add_                           sub=1157109 [1355938,1355944] void at::native::elementwise_kernel
+   106 op  s7   aten::gelu                           sub=1277425 [1356048,1356050] void at::native::vectorized_elementwise_
+   107 op  s18  aten::cat                            sub=1362046 [1362070,1362073] void at::native::
+   108 event_record  s18 ev=0 t=1364424.8
+   109 event_wait    s14 ev=0 t=1364441.6
+   110 op  s14  nccl::all_gather_into_tensor         sub=1364482 [1364501,1547490] ncclDevKernel_AllGather_RING_LL
+   111 event_record  s14 ev=33 t=1364538.6
+   112 event_record  s14 ev=34 t=1364571.6
+   113 event_wait    s18 ev=33 t=1365891.0
+   114 op  s18  aten::cat                            sub=1370035 [1547490,1547493] void at::native::
+   115 op  s18  aten::cat                            sub=1379281 [1547495,1547496] void at::native::
+   116 event_record  s18 ev=35 t=1383415.0
+   117 event_record  s18 ev=36 t=1383539.3
+   118 event_record  s18 ev=37 t=1383579.3
+   119 event_wait    s7 ev=37 t=1383593.8
+   120 op  s7   aten::mm                             sub=1387307 [1547496,1547640] volta_sgemm_64x64_tn +1
+   121 op  s7   aten::add_                           sub=1549176 [1549196,1549199] void at::native::elementwise_kernel
+   122 op  s7   aten::add                            sub=1622340 [1622420,1622422] void at::native::vectorized_elementwise_
+   123 event_record  s18 ev=0 t=1627081.8
+   124 event_wait    s14 ev=0 t=1627099.0
+   125 op  s14  nccl::all_gather_into_tensor         sub=1627139 [1627157,1670503] ncclDevKernel_AllGather_RING_LL
+   126 event_record  s14 ev=38 t=1627226.3
+   127 event_record  s14 ev=39 t=1627265.0
+   128 event_wait    s18 ev=38 t=1630185.6
+   129 event_record  s18 ev=40 t=1630256.6
+   130 event_record  s18 ev=41 t=1630297.0
+   131 event_wait    s7 ev=41 t=1630309.3
+   132 op  s18  aten::cat                            sub=1637455 [1670503,1670504] void at::native::
+   133 event_record  s18 ev=0 t=1639717.0
+   134 event_wait    s14 ev=0 t=1639732.3
+   135 op  s14  nccl::all_gather_into_tensor         sub=1639763 [1670506,1686628] ncclDevKernel_AllGather_RING_LL
+   136 event_record  s14 ev=42 t=1639808.0
+   137 event_record  s14 ev=43 t=1639837.0
+   138 event_wait    s18 ev=42 t=1641034.8
+   139 op  s18  aten::cat                            sub=1645145 [1686628,1686629] void at::native::
+   140 op  s18  aten::cat                            sub=1653286 [1686630,1686631] void at::native::
+   141 event_record  s18 ev=44 t=1657471.3
+   142 event_record  s18 ev=45 t=1657592.8
+   143 event_record  s18 ev=46 t=1657629.6
+   144 event_wait    s7 ev=46 t=1657641.6
+   145 op  s7   aten::native_layer_norm              sub=1722235 [1722254,1722258] void at::native::
+   146 op  s7   aten::cat                            sub=1820010 [1820123,1820126] void at::native::
+   147 op  s18  aten::cat                            sub=1826348 [1826368,1826370] void at::native::
+   148 event_record  s18 ev=0 t=1828632.0
+   149 event_wait    s14 ev=0 t=1828651.3
+   150 op  s14  nccl::all_gather_into_tensor         sub=1828688 [1828704,1938644] ncclDevKernel_AllGather_RING_LL
+   151 event_record  s14 ev=47 t=1828830.3
+   152 event_record  s14 ev=48 t=1828864.6
+   153 event_wait    s18 ev=47 t=1830372.0
+   154 op  s18  aten::cat                            sub=1834708 [1938644,1938645] void at::native::
+   155 op  s18  aten::cat                            sub=1843380 [1938647,1938648] void at::native::
+   156 op  s18  aten::cat                            sub=1851965 [1938649,1938652] void at::native::
+   157 op  s18  aten::cat                            sub=1860107 [1938653,1938654] void at::native::
+   158 event_record  s18 ev=49 t=1864204.6
+   159 event_record  s18 ev=50 t=1864288.0
+   160 event_record  s18 ev=51 t=1864357.6
+   161 sync_event    s- ev=49 t=1864394.3
+   162 event_record  s18 ev=52 t=1938793.6
+   163 event_record  s18 ev=53 t=1938834.8
+   164 event_wait    s7 ev=53 t=1938848.3
+   165 op  s7   aten::zeros_like                     sub=1943688 [1943707,1943708] void at::native::vectorized_elementwise_
+   166 op  s7   aten::masked_fill_                   sub=1944319 [1944340,1944341] void at::native::vectorized_elementwise_
+   167 op  s7   aten::clone                          sub=1948471 [1948493,1948496] void at::native::elementwise_kernel
+   168 op  s7   aten::mm                             sub=1949846 [1949862,1949901] Memset +1
+   169 op  s7   aten::add_                           sub=1951137 [1951156,1951158] void at::native::elementwise_kernel
+   170 op  s7   aten::clone                          sub=2021461 [2021477,2021480] void at::native::elementwise_kernel
+   171 op  s7   aten::mm                             sub=2022864 [2022878,2022911] Memset +1
+   172 op  s7   aten::add_                           sub=2024272 [2024289,2024291] void at::native::elementwise_kernel
+   173 op  s7   aten::clone                          sub=2092932 [2092948,2092950] void at::native::elementwise_kernel
+   174 op  s7   aten::mm                             sub=2094280 [2094292,2094325] Memset +1
+   175 op  s7   aten::add_                           sub=2095591 [2095607,2095609] void at::native::elementwise_kernel
+   176 op  s7   aten::div                            sub=2167329 [2167352,2167353] void at::native::vectorized_elementwise_
+   177 op  s7   aten::baddbmm                        sub=2254741 [2254761,2254963] void at::native::elementwise_kernel +1
+   178 op  s7   aten::_softmax                       sub=2255614 [2255698,2255700] void
+   179 op  s7   aten::bmm                            sub=2385844 [2385864,2385873] volta_sgemm_64x64_nn
+   180 op  s7   aten::clone                          sub=2387262 [2387281,2387284] void at::native::elementwise_kernel
+   181 op  s7   aten::addmm                          sub=2389358 [2389372,2389415] Memset +1
+   182 op  s7   aten::mean                           sub=2461133 [2461155,2461159] void at::native::reduce_kernel
+   183 op  s7   aten::add                            sub=2483313 [2483331,2483334] void at::native::elementwise_kernel
+   184 op  s18  aten::cat                            sub=2488955 [2488975,2488976] void at::native::
+   185 event_record  s18 ev=0 t=2491136.0
+   186 event_wait    s14 ev=0 t=2491153.8
+   187 op  s14  nccl::all_gather_into_tensor         sub=2491199 [2491242,2671226] ncclDevKernel_AllGather_RING_LL
+   188 event_record  s14 ev=54 t=2491295.0
+   189 event_record  s14 ev=55 t=2491335.6
+   190 event_wait    s18 ev=54 t=2492792.3
+   191 op  s18  aten::cat                            sub=2497149 [2671227,2671228] void at::native::
+   192 op  s18  aten::cat                            sub=2505526 [2671229,2671230] void at::native::
+   193 event_record  s18 ev=56 t=2509963.6
+   194 event_record  s18 ev=57 t=2510091.3
+   195 event_record  s18 ev=58 t=2510128.8
+   196 event_wait    s7 ev=58 t=2510143.8
+   197 op  s7   aten::native_layer_norm              sub=2585194 [2671230,2671234] void at::native::
+   198 op  s18  aten::cat                            sub=2692896 [2692915,2692917] void at::native::
+   199 event_record  s18 ev=0 t=2695301.8
+   200 event_wait    s14 ev=0 t=2695320.8
+   201 op  s14  nccl::all_gather_into_tensor         sub=2695372 [2695396,2923709] ncclDevKernel_AllGather_RING_LL
+   202 event_record  s14 ev=59 t=2695439.6
+   203 event_record  s14 ev=60 t=2695476.6
+   204 event_wait    s18 ev=59 t=2696980.6
+   205 op  s18  aten::cat                            sub=2701116 [2923710,2923713] void at::native::
+   206 op  s18  aten::cat                            sub=2709677 [2923714,2923715] void at::native::
+   207 event_record  s18 ev=61 t=2713997.0
+   208 event_record  s18 ev=62 t=2714121.6
+   209 event_record  s18 ev=63 t=2714162.6
+   210 event_wait    s7 ev=63 t=2714174.0
+   211 op  s7   aten::mm                             sub=2717786 [2923718,2923830] volta_sgemm_128x64_tn
+   212 op  s7   aten::add_                           sub=2719104 [2923831,2923840] void at::native::elementwise_kernel
+   213 op  s7   aten::gelu                           sub=2852540 [2923841,2923846] void at::native::vectorized_elementwise_
+   214 op  s18  aten::cat                            sub=2858423 [2923716,2923718] void at::native::
+   215 event_record  s18 ev=0 t=2860729.3
+   216 event_wait    s14 ev=0 t=2860747.6
+   217 op  s14  nccl::all_gather_into_tensor         sub=2860789 [2923721,3132648] ncclDevKernel_AllGather_RING_LL
+   218 event_record  s14 ev=64 t=2860836.6
+   219 event_record  s14 ev=65 t=2860864.0
+   220 event_wait    s18 ev=64 t=2862085.0
+   221 op  s18  aten::cat                            sub=2866260 [3132650,3132654] void at::native::
+   222 op  s18  aten::cat                            sub=2874499 [3132655,3132656] void at::native::
+   223 event_record  s18 ev=66 t=2878668.0
+   224 sync_event    s- ev=61 t=2878721.3
+   225 event_record  s18 ev=67 t=2923874.8
+   226 event_record  s18 ev=68 t=2923926.6
+   227 event_wait    s7 ev=68 t=2923942.0
+   228 op  s7   aten::mm                             sub=2927804 [3132659,3132713] volta_sgemm_64x64_tn +1
+   229 op  s7   aten::add_                           sub=2929154 [3132716,3132720] void at::native::elementwise_kernel
+   230 op  s7   aten::add                            sub=3020626 [3132722,3132726] void at::native::vectorized_elementwise_
+   231 event_record  s18 ev=0 t=3030035.6
+   232 event_wait    s14 ev=0 t=3030050.8
+   233 op  s14  nccl::all_gather_into_tensor         sub=3030091 [3132658,3285306] ncclDevKernel_AllGather_RING_LL
+   234 event_record  s14 ev=69 t=3030138.8
+   235 event_record  s14 ev=70 t=3030165.6
+   236 event_wait    s18 ev=69 t=3033066.0
+   237 event_record  s18 ev=71 t=3033135.0
+   238 event_record  s18 ev=72 t=3033175.6
+   239 event_wait    s7 ev=72 t=3033187.0
+   240 op  s18  aten::cat                            sub=3040367 [3285309,3285311] void at::native::
+   241 event_record  s18 ev=0 t=3042602.8
+   242 event_wait    s14 ev=0 t=3042618.6
+   243 op  s14  nccl::all_gather_into_tensor         sub=3042647 [3285312,3301943] ncclDevKernel_AllGather_RING_LL
+   244 event_record  s14 ev=73 t=3042696.6
+   245 event_record  s14 ev=74 t=3042722.3
+   246 sync_event    s- ev=66 t=3043908.0
+   247 event_wait    s18 ev=73 t=3132737.3
+   248 op  s18  aten::cat                            sub=3137114 [3301945,3301946] void at::native::
+   249 op  s18  aten::cat                            sub=3145494 [3301947,3301948] void at::native::
+   250 event_record  s18 ev=75 t=3149651.6
+   251 event_record  s18 ev=76 t=3149793.3
+   252 event_record  s18 ev=77 t=3149835.0
+   253 event_wait    s7 ev=77 t=3149847.0
+   254 op  s7   aten::native_layer_norm              sub=3230056 [3301949,3301953] void at::native::
+   255 op  s7   aten::cat                            sub=3332072 [3332091,3332094] void at::native::
+   256 op  s18  aten::cat                            sub=3338253 [3338272,3338274] void at::native::
+   257 event_record  s18 ev=0 t=3340564.3
+   258 event_wait    s14 ev=0 t=3340583.0
+   259 op  s14  nccl::all_gather_into_tensor         sub=3340619 [3340639,3572417] ncclDevKernel_AllGather_RING_LL
+   260 event_record  s14 ev=78 t=3340675.6
+   261 event_record  s14 ev=79 t=3340711.0
+   262 event_wait    s18 ev=78 t=3342043.3
+   263 op  s18  aten::cat                            sub=3346292 [3572418,3572419] void at::native::
+   264 op  s18  aten::cat                            sub=3354679 [3572421,3572422] void at::native::
+   265 op  s18  aten::cat                            sub=3362852 [3572423,3572426] void at::native::
+   266 op  s18  aten::cat                            sub=3371001 [3572427,3572428] void at::native::
+   267 event_record  s18 ev=80 t=3375162.8
+   268 event_record  s18 ev=81 t=3375253.3
+   269 event_record  s18 ev=82 t=3375317.6
+   270 sync_event    s- ev=80 t=3375354.3
+   271 event_record  s18 ev=83 t=3572569.8
+   272 event_record  s18 ev=84 t=3572613.3
+   273 event_wait    s7 ev=84 t=3572626.8
+   274 op  s7   aten::zeros_like                     sub=3577565 [3577585,3577586] void at::native::vectorized_elementwise_
+   275 op  s7   aten::masked_fill_                   sub=3578204 [3578221,3578222] void at::native::vectorized_elementwise_
+   276 op  s7   aten::clone                          sub=3582782 [3582799,3582802] void at::native::elementwise_kernel
+   277 op  s7   aten::mm                             sub=3584441 [3584458,3584493] Memset +1
+   278 op  s7   aten::add_                           sub=3585744 [3585761,3585763] void at::native::elementwise_kernel
+   279 op  s7   aten::clone                          sub=3669564 [3669583,3669587] void at::native::elementwise_kernel
+   280 op  s7   aten::mm                             sub=3670954 [3670969,3671004] Memset +1
+   281 op  s7   aten::add_                           sub=3672509 [3672527,3672529] void at::native::elementwise_kernel
+   282 op  s7   aten::clone                          sub=3755675 [3755694,3755696] void at::native::elementwise_kernel
+   283 op  s7   aten::mm                             sub=3757079 [3757092,3757125] Memset +1
+   284 op  s7   aten::add_                           sub=3758361 [3758378,3758380] void at::native::elementwise_kernel
+   285 op  s7   aten::div                            sub=3845636 [3845656,3845657] void at::native::vectorized_elementwise_
+   286 op  s7   aten::baddbmm                        sub=3932554 [3932572,3932736] void at::native::elementwise_kernel +1
+   287 op  s7   aten::_softmax                       sub=3933322 [3933339,3933341] void
+   288 op  s7   aten::bmm                            sub=4065610 [4065636,4065645] volta_sgemm_64x64_nn
+   289 op  s7   aten::clone                          sub=4066861 [4066878,4066880] void at::native::elementwise_kernel
+   290 op  s7   aten::addmm                          sub=4069351 [4069364,4069404] Memset +1
+   291 op  s7   aten::mean                           sub=4155287 [4155306,4155310] void at::native::reduce_kernel
+   292 op  s7   aten::add                            sub=4178156 [4178172,4178175] void at::native::elementwise_kernel
+   293 op  s18  aten::cat                            sub=4184070 [4184091,4184092] void at::native::
+   294 event_record  s18 ev=0 t=4186428.8
+   295 event_wait    s14 ev=0 t=4186446.3
+   296 op  s14  nccl::all_gather_into_tensor         sub=4186503 [4186520,4378447] ncclDevKernel_AllGather_RING_LL
+   297 event_record  s14 ev=85 t=4186574.6
+   298 event_record  s14 ev=86 t=4186605.0
+   299 event_wait    s18 ev=85 t=4188079.6
+   300 op  s18  aten::cat                            sub=4192297 [4378449,4378450] void at::native::
+   301 op  s18  aten::cat                            sub=4201271 [4378451,4378452] void at::native::
+   302 event_record  s18 ev=87 t=4205508.3
+   303 event_record  s18 ev=88 t=4205636.6
+   304 event_record  s18 ev=89 t=4205680.8
+   305 event_wait    s7 ev=89 t=4205695.3
+   306 op  s7   aten::native_layer_norm              sub=4291619 [4378452,4378456] void at::native::
+   307 op  s18  aten::cat                            sub=4396972 [4396995,4396997] void at::native::
+   308 event_record  s18 ev=0 t=4399109.6
+   309 event_wait    s14 ev=0 t=4399127.3
+   310 op  s14  nccl::all_gather_into_tensor         sub=4399168 [4399184,4651655] ncclDevKernel_AllGather_RING_LL
+   311 event_record  s14 ev=90 t=4399244.6
+   312 event_record  s14 ev=91 t=4399275.6
+   313 event_wait    s18 ev=90 t=4400520.3
+   314 op  s18  aten::cat                            sub=4405201 [4651656,4651659] void at::native::
+   315 op  s18  aten::cat                            sub=4413820 [4651660,4651661] void at::native::
+   316 event_record  s18 ev=92 t=4417931.6
+   317 event_record  s18 ev=93 t=4418058.6
+   318 event_record  s18 ev=94 t=4418096.0
+   319 event_wait    s7 ev=94 t=4418108.8
+   320 op  s7   aten::mm                             sub=4421717 [4651664,4651776] volta_sgemm_128x64_tn
+   321 op  s7   aten::add_                           sub=4423084 [4651777,4651786] void at::native::elementwise_kernel
+   322 op  s7   aten::gelu                           sub=4572287 [4651787,4651792] void at::native::vectorized_elementwise_
+   323 op  s18  aten::cat                            sub=4578115 [4651662,4651664] void at::native::
+   324 event_record  s18 ev=0 t=4580406.3
+   325 event_wait    s14 ev=0 t=4580423.0
+   326 op  s14  nccl::all_gather_into_tensor         sub=4580472 [4651666,4875016] ncclDevKernel_AllGather_RING_LL
+   327 event_record  s14 ev=95 t=4580525.8
+   328 event_record  s14 ev=96 t=4580555.3
+   329 event_wait    s18 ev=95 t=4581796.0
+   330 op  s18  aten::cat                            sub=4585880 [4875018,4875022] void at::native::
+   331 op  s18  aten::cat                            sub=4594032 [4875023,4875024] void at::native::
+   332 event_record  s18 ev=97 t=4598117.3
+   333 sync_event    s- ev=92 t=4598172.3
+   334 event_record  s18 ev=98 t=4651811.6
+   335 event_record  s18 ev=99 t=4651867.6
+   336 event_wait    s7 ev=99 t=4651883.8
+   337 op  s7   aten::mm                             sub=4655696 [4875028,4875083] volta_sgemm_64x64_tn +1
+   338 op  s7   aten::add_                           sub=4657038 [4875085,4875089] void at::native::elementwise_kernel
+   339 op  s7   aten::add                            sub=4763178 [4875090,4875094] void at::native::vectorized_elementwise_
+   340 event_record  s18 ev=0 t=4772543.3
+   341 event_wait    s14 ev=0 t=4772560.3
+   342 op  s14  nccl::all_gather_into_tensor         sub=4772607 [4875026,5042999] ncclDevKernel_AllGather_RING_LL
+   343 event_record  s14 ev=100 t=4772665.0
+   344 event_record  s14 ev=101 t=4772695.3
+   345 event_wait    s18 ev=100 t=4775648.6
+   346 event_record  s18 ev=102 t=4775721.0
+   347 event_record  s18 ev=103 t=4775760.6
+   348 event_wait    s7 ev=103 t=4775772.6
+   349 op  s18  aten::cat                            sub=4782930 [5043001,5043003] void at::native::
+   350 event_record  s18 ev=0 t=4785177.3
+   351 event_wait    s14 ev=0 t=4785193.3
+   352 op  s14  nccl::all_gather_into_tensor         sub=4785229 [5043005,5059674] ncclDevKernel_AllGather_RING_LL
+   353 event_record  s14 ev=104 t=4785274.0
+   354 event_record  s14 ev=105 t=4785300.6
+   355 sync_event    s- ev=97 t=4786486.8
+   356 event_wait    s18 ev=104 t=4875100.8
+   357 op  s18  aten::cat                            sub=4879486 [5059675,5059676] void at::native::
+   358 op  s18  aten::cat                            sub=4888008 [5059677,5059678] void at::native::
+   359 event_record  s18 ev=106 t=4892133.8
+   360 event_record  s18 ev=107 t=4892272.0
+   361 event_record  s18 ev=108 t=4892310.3
+   362 event_wait    s7 ev=108 t=4892322.3
+   363 op  s7   aten::native_layer_norm              sub=4988496 [5059678,5059682] void at::native::
+   364 op  s7   aten::cat                            sub=5088976 [5088997,5089000] void at::native::
+   365 op  s18  aten::cat                            sub=5095451 [5095470,5095473] void at::native::
+   366 event_record  s18 ev=0 t=5097786.0
+   367 event_wait    s14 ev=0 t=5097805.3
+   368 op  s14  nccl::all_gather_into_tensor         sub=5097852 [5097869,5345796] ncclDevKernel_AllGather_RING_LL
+   369 event_record  s14 ev=109 t=5097912.3
+   370 event_record  s14 ev=110 t=5097943.3
+   371 event_wait    s18 ev=109 t=5099327.3
+   372 op  s18  aten::cat                            sub=5103830 [5345797,5345798] void at::native::
+   373 op  s18  aten::cat                            sub=5112543 [5345800,5345801] void at::native::
+   374 op  s18  aten::cat                            sub=5120924 [5345802,5345805] void at::native::
+   375 op  s18  aten::cat                            sub=5129092 [5345806,5345807] void at::native::
+   376 event_record  s18 ev=111 t=5133250.0
+   377 event_record  s18 ev=112 t=5133334.6
+   378 event_record  s18 ev=113 t=5133405.6
+   379 sync_event    s- ev=111 t=5133443.8
+   380 event_record  s18 ev=114 t=5345963.3
+   381 event_record  s18 ev=115 t=5346011.0
+   382 event_wait    s7 ev=115 t=5346025.3
+   383 op  s7   aten::zeros_like                     sub=5351005 [5351024,5351025] void at::native::vectorized_elementwise_
+   384 op  s7   aten::masked_fill_                   sub=5351671 [5351689,5351690] void at::native::vectorized_elementwise_
+   385 op  s7   aten::clone                          sub=5355824 [5355842,5355845] void at::native::elementwise_kernel
+   386 op  s7   aten::mm                             sub=5357234 [5357253,5357287] Memset +1
+   387 op  s7   aten::add_                           sub=5358515 [5358531,5358533] void at::native::elementwise_kernel
+   388 op  s7   aten::clone                          sub=5457195 [5457212,5457215] void at::native::elementwise_kernel
+   389 op  s7   aten::mm                             sub=5458557 [5458575,5458609] Memset +1
+   390 op  s7   aten::add_                           sub=5459881 [5459898,5459900] void at::native::elementwise_kernel
+   391 op  s7   aten::clone                          sub=5557151 [5557167,5557169] void at::native::elementwise_kernel
+   392 op  s7   aten::mm                             sub=5558493 [5558506,5558539] Memset +1
+   393 op  s7   aten::add_                           sub=5559808 [5559824,5559826] void at::native::elementwise_kernel
+   394 op  s7   aten::div                            sub=5659903 [5659923,5659924] void at::native::vectorized_elementwise_
+   395 op  s7   aten::baddbmm                        sub=5746574 [5746593,5746766] void at::native::elementwise_kernel +1
+   396 op  s7   aten::_softmax                       sub=5747418 [5747436,5747438] void
+   397 op  s7   aten::bmm                            sub=5878423 [5878440,5878449] volta_sgemm_64x64_nn
+   398 op  s7   aten::clone                          sub=5879932 [5879948,5879951] void at::native::elementwise_kernel
+   399 op  s7   aten::addmm                          sub=5882006 [5882022,5882065] Memset +1
+   400 op  s7   aten::mean                           sub=5982034 [5982054,5982058] void at::native::reduce_kernel
+   401 op  s7   aten::add                            sub=6005023 [6005040,6005043] void at::native::elementwise_kernel
+   402 op  s18  aten::cat                            sub=6010684 [6010703,6010704] void at::native::
+   403 event_record  s18 ev=0 t=6012919.0
+   404 event_wait    s14 ev=0 t=6012936.3
+   405 op  s14  nccl::all_gather_into_tensor         sub=6012984 [6013001,6222302] ncclDevKernel_AllGather_RING_LL
+   406 event_record  s14 ev=116 t=6013056.6
+   407 event_record  s14 ev=117 t=6013087.8
+   408 event_wait    s18 ev=116 t=6014358.6
+   409 op  s18  aten::cat                            sub=6018737 [6222302,6222303] void at::native::
+   410 op  s18  aten::cat                            sub=6027097 [6222304,6222305] void at::native::
+   411 event_record  s18 ev=118 t=6031214.3
+   412 event_record  s18 ev=119 t=6031339.6
+   413 event_record  s18 ev=120 t=6031376.0
+   414 event_wait    s7 ev=120 t=6031388.6
+   415 op  s7   aten::native_layer_norm              sub=6133790 [6222306,6222310] void at::native::
+   416 op  s18  aten::cat                            sub=6238822 [6238850,6238852] void at::native::
+   417 event_record  s18 ev=0 t=6241083.6
+   418 event_wait    s14 ev=0 t=6241171.3
+   419 op  s14  nccl::all_gather_into_tensor         sub=6241216 [6241234,6510839] ncclDevKernel_AllGather_RING_LL
+   420 event_record  s14 ev=121 t=6241286.3
+   421 event_record  s14 ev=122 t=6241317.8
+   422 event_wait    s18 ev=121 t=6242579.0
+   423 op  s18  aten::cat                            sub=6246676 [6510840,6510843] void at::native::
+   424 op  s18  aten::cat                            sub=6255627 [6510844,6510845] void at::native::
+   425 event_record  s18 ev=123 t=6260028.6
+   426 event_record  s18 ev=124 t=6260173.6
+   427 event_record  s18 ev=125 t=6260217.8
+   428 event_wait    s7 ev=125 t=6260232.3
+   429 op  s7   aten::mm                             sub=6265069 [6510847,6510959] volta_sgemm_128x64_tn
+   430 op  s7   aten::add_                           sub=6266404 [6510961,6510970] void at::native::elementwise_kernel
+   431 op  s7   aten::gelu                           sub=6430092 [6510971,6510977] void at::native::vectorized_elementwise_
+   432 op  s18  aten::cat                            sub=6435902 [6510846,6510848] void at::native::
+   433 event_record  s18 ev=0 t=6438158.3
+   434 event_wait    s14 ev=0 t=6438175.0
+   435 op  s14  nccl::all_gather_into_tensor         sub=6438219 [6510851,6755595] ncclDevKernel_AllGather_RING_LL
+   436 event_record  s14 ev=126 t=6438266.8
+   437 event_record  s14 ev=127 t=6438302.0
+   438 event_wait    s18 ev=126 t=6439548.8
+   439 op  s18  aten::cat                            sub=6443643 [6755597,6755601] void at::native::
+   440 op  s18  aten::cat                            sub=6452720 [6755602,6755603] void at::native::
+   441 event_record  s18 ev=128 t=6456844.3
+   442 sync_event    s- ev=123 t=6456896.0
+   443 event_record  s18 ev=129 t=6510980.0
+   444 event_record  s18 ev=130 t=6511027.0
+   445 event_wait    s7 ev=130 t=6511041.8
+   446 op  s7   aten::mm                             sub=6515013 [6755605,6755658] volta_sgemm_64x64_tn +1
+   447 op  s7   aten::add_                           sub=6516349 [6755659,6755663] void at::native::elementwise_kernel
+   448 op  s7   aten::add                            sub=6638459 [6755666,6755670] void at::native::vectorized_elementwise_
+   449 event_record  s18 ev=0 t=6648178.6
+   450 event_wait    s14 ev=0 t=6648194.3
+   451 op  s14  nccl::all_gather_into_tensor         sub=6648232 [6755630,6943343] ncclDevKernel_AllGather_RING_LL
+   452 event_record  s14 ev=131 t=6648283.3
+   453 event_record  s14 ev=132 t=6648310.8
+   454 event_wait    s18 ev=131 t=6651185.6
+   455 event_record  s18 ev=133 t=6651285.3
+   456 event_record  s18 ev=134 t=6651331.0
+   457 event_wait    s7 ev=134 t=6651347.0
+   458 op  s18  aten::cat                            sub=6658677 [6943345,6943347] void at::native::
+   459 event_record  s18 ev=0 t=6660894.8
+   460 event_wait    s14 ev=0 t=6660912.6
+   461 op  s14  nccl::all_gather_into_tensor         sub=6660945 [6943349,6959758] ncclDevKernel_AllGather_RING_LL
+   462 event_record  s14 ev=135 t=6660991.3
+   463 event_record  s14 ev=136 t=6661017.6
+   464 sync_event    s- ev=128 t=6662176.8
+   465 event_wait    s18 ev=135 t=6755669.0
+   466 op  s18  aten::cat                            sub=6760066 [6959759,6959760] void at::native::
+   467 op  s18  aten::cat                            sub=6768409 [6959761,6959762] void at::native::
+   468 event_record  s18 ev=137 t=6772556.6
+   469 event_record  s18 ev=138 t=6772694.8
+   470 event_record  s18 ev=139 t=6772735.3
+   471 event_wait    s7 ev=139 t=6772748.0
+   472 op  s7   aten::native_layer_norm              sub=6880046 [6959763,6959767] void at::native::
+   473 op  s7   aten::cat                            sub=6981231 [6981250,6981253] void at::native::
+   474 op  s18  aten::cat                            sub=6987373 [6987391,6987394] void at::native::
+   475 event_record  s18 ev=0 t=6989560.3
+   476 event_wait    s14 ev=0 t=6989576.6
+   477 op  s14  nccl::all_gather_into_tensor         sub=6989633 [6989652,7263573] ncclDevKernel_AllGather_RING_LL
+   478 event_record  s14 ev=140 t=6989689.0
+   479 event_record  s14 ev=141 t=6989740.3
+   480 event_wait    s18 ev=140 t=6991252.6
+   481 op  s18  aten::cat                            sub=6996158 [7263573,7263574] void at::native::
+   482 op  s18  aten::cat                            sub=7004346 [7263576,7263577] void at::native::
+   483 op  s18  aten::cat                            sub=7012716 [7263578,7263581] void at::native::
+   484 op  s18  aten::cat                            sub=7021395 [7263582,7263583] void at::native::
+   485 event_record  s18 ev=142 t=7025525.6
+   486 event_record  s18 ev=143 t=7025607.3
+   487 event_record  s18 ev=144 t=7025669.8
+   488 sync_event    s- ev=142 t=7025707.8
+   489 event_record  s18 ev=145 t=7263724.0
+   490 event_record  s18 ev=146 t=7263766.0
+   491 event_wait    s7 ev=146 t=7263780.6
+   492 op  s7   aten::zeros_like                     sub=7268986 [7269004,7269005] void at::native::vectorized_elementwise_
+   493 op  s7   aten::masked_fill_                   sub=7269579 [7269596,7269597] void at::native::vectorized_elementwise_
+   494 op  s7   aten::clone                          sub=7273868 [7273885,7273888] void at::native::elementwise_kernel
+   495 op  s7   aten::mm                             sub=7275247 [7275263,7275298] Memset +1
+   496 op  s7   aten::add_                           sub=7276595 [7276612,7276614] void at::native::elementwise_kernel
+   497 op  s7   aten::clone                          sub=7388225 [7388242,7388245] void at::native::elementwise_kernel
+   498 op  s7   aten::mm                             sub=7389610 [7389624,7389658] Memset +1
+   499 op  s7   aten::add_                           sub=7390892 [7390908,7390910] void at::native::elementwise_kernel
+   500 op  s7   aten::clone                          sub=7502434 [7502450,7502452] void at::native::elementwise_kernel
+   501 op  s7   aten::mm                             sub=7503827 [7503840,7503874] Memset +1
+   502 op  s7   aten::add_                           sub=7505134 [7505150,7505152] void at::native::elementwise_kernel
+   503 op  s7   aten::div                            sub=7620034 [7620060,7620061] void at::native::vectorized_elementwise_
+   504 op  s7   aten::baddbmm                        sub=7706506 [7706524,7706698] void at::native::elementwise_kernel +1
+   505 op  s7   aten::_softmax                       sub=7707324 [7707341,7707343] void
+   506 op  s7   aten::bmm                            sub=7837035 [7837058,7837067] volta_sgemm_64x64_nn
+   507 op  s7   aten::clone                          sub=7838200 [7838218,7838220] void at::native::elementwise_kernel
+   508 op  s7   aten::addmm                          sub=7840574 [7840590,7840632] Memset +1
+   509 op  s7   aten::mean                           sub=7954983 [7955033,7955037] void at::native::reduce_kernel
+   510 op  s7   aten::add                            sub=7977359 [7977382,7977385] void at::native::elementwise_kernel
+   511 op  s18  aten::cat                            sub=7982927 [7982959,7982960] void at::native::
+   512 event_record  s18 ev=0 t=7985206.3
+   513 event_wait    s14 ev=0 t=7985227.0
+   514 op  s14  nccl::all_gather_into_tensor         sub=7985287 [7985311,8220424] ncclDevKernel_AllGather_RING_LL
+   515 event_record  s14 ev=147 t=7985368.3
+   516 event_record  s14 ev=148 t=7985399.0
+   517 event_wait    s18 ev=147 t=7986789.3
+   518 op  s18  aten::cat                            sub=7991152 [8220426,8220427] void at::native::
+   519 op  s18  aten::cat                            sub=7999325 [8220428,8220429] void at::native::
+   520 event_record  s18 ev=149 t=8003430.3
+   521 event_record  s18 ev=150 t=8003558.3
+   522 event_record  s18 ev=151 t=8003596.6
+   523 event_wait    s7 ev=151 t=8003613.0
+   524 op  s7   aten::native_layer_norm              sub=8120298 [8220429,8220433] void at::native::
+   525 op  s18  aten::cat                            sub=8227116 [8227137,8227139] void at::native::
+   526 event_record  s18 ev=0 t=8229346.8
+   527 event_wait    s14 ev=0 t=8229362.8
+   528 op  s14  nccl::all_gather_into_tensor         sub=8229402 [8229421,8527176] ncclDevKernel_AllGather_RING_LL
+   529 event_record  s14 ev=152 t=8229473.0
+   530 event_record  s14 ev=153 t=8229503.6
+   531 event_wait    s18 ev=152 t=8230749.6
+   532 op  s18  aten::cat                            sub=8235288 [8527177,8527180] void at::native::
+   533 op  s18  aten::cat                            sub=8243634 [8527181,8527182] void at::native::
+   534 event_record  s18 ev=154 t=8247736.0
+   535 event_record  s18 ev=155 t=8247862.6
+   536 event_record  s18 ev=156 t=8247907.0
+   537 event_wait    s7 ev=156 t=8247918.6
+   538 op  s7   aten::mm                             sub=8251511 [8527185,8527298] volta_sgemm_128x64_tn
+   539 op  s7   aten::add_                           sub=8252832 [8527299,8527308] void at::native::elementwise_kernel
+   540 op  s7   aten::gelu                           sub=8431748 [8527309,8527314] void at::native::vectorized_elementwise_
+   541 op  s18  aten::cat                            sub=8437519 [8527183,8527185] void at::native::
+   542 event_record  s18 ev=0 t=8439763.6
+   543 event_wait    s14 ev=0 t=8439783.3
+   544 op  s14  nccl::all_gather_into_tensor         sub=8439823 [8527187,8789666] ncclDevKernel_AllGather_RING_LL
+   545 event_record  s14 ev=157 t=8439870.6
+   546 event_record  s14 ev=158 t=8439899.0
+   547 event_wait    s18 ev=157 t=8441111.3
+   548 op  s18  aten::cat                            sub=8445212 [8789667,8789671] void at::native::
+   549 op  s18  aten::cat                            sub=8453421 [8789672,8789673] void at::native::
+   550 event_record  s18 ev=159 t=8457503.0
+   551 sync_event    s- ev=154 t=8457554.3
+   552 event_record  s18 ev=160 t=8527320.8
+   553 event_record  s18 ev=161 t=8527367.6
+   554 event_wait    s7 ev=161 t=8527382.3
+   555 op  s7   aten::mm                             sub=8531639 [8789677,8789732] volta_sgemm_64x64_tn +1
+   556 op  s7   aten::add_                           sub=8533225 [8789733,8789737] void at::native::elementwise_kernel
+   557 op  s7   aten::add                            sub=8672127 [8789739,8789743] void at::native::vectorized_elementwise_
+   558 event_record  s18 ev=0 t=8681699.3
+   559 event_wait    s14 ev=0 t=8681714.8
+   560 op  s14  nccl::all_gather_into_tensor         sub=8681751 [8789675,8996580] ncclDevKernel_AllGather_RING_LL
+   561 event_record  s14 ev=162 t=8681800.3
+   562 event_record  s14 ev=163 t=8681829.6
+   563 event_wait    s18 ev=162 t=8684756.3
+   564 event_record  s18 ev=164 t=8684822.6
+   565 event_record  s18 ev=165 t=8684861.8
+   566 event_wait    s7 ev=165 t=8684872.8
+   567 op  s18  aten::cat                            sub=8692068 [8996582,8996584] void at::native::
+   568 event_record  s18 ev=0 t=8694304.3
+   569 event_wait    s14 ev=0 t=8694319.6
+   570 op  s14  nccl::all_gather_into_tensor         sub=8694352 [8996585,9013011] ncclDevKernel_AllGather_RING_LL
+   571 event_record  s14 ev=166 t=8694400.0
+   572 event_record  s14 ev=167 t=8694425.8
+   573 sync_event    s- ev=159 t=8695625.6
+   574 event_wait    s18 ev=166 t=8789742.6
+   575 op  s18  aten::cat                            sub=8794102 [9013013,9013014] void at::native::
+   576 op  s18  aten::cat                            sub=8802623 [9013015,9013016] void at::native::
+   577 event_record  s18 ev=168 t=8806968.0
+   578 event_record  s18 ev=169 t=8807104.0
+   579 event_record  s18 ev=170 t=8807141.3
+   580 event_wait    s7 ev=170 t=8807153.6
+   581 op  s7   aten::native_layer_norm              sub=8928370 [9013017,9013021] void at::native::
+   582 op  s7   aten::cat                            sub=9032188 [9032218,9032221] void at::native::
+   583 op  s18  aten::cat                            sub=9038353 [9038375,9038377] void at::native::
+   584 event_record  s18 ev=0 t=9040621.8
+   585 event_wait    s14 ev=0 t=9040639.8
+   586 op  s14  nccl::all_gather_into_tensor         sub=9040687 [9040704,9337254] ncclDevKernel_AllGather_RING_LL
+   587 event_record  s14 ev=171 t=9040757.6
+   588 event_record  s14 ev=172 t=9040789.0
+   589 event_wait    s18 ev=171 t=9042295.0
+   590 op  s18  aten::cat                            sub=9047142 [9337255,9337256] void at::native::
+   591 op  s18  aten::cat                            sub=9055516 [9337258,9337259] void at::native::
+   592 op  s18  aten::cat                            sub=9063835 [9337260,9337263] void at::native::
+   593 op  s18  aten::cat                            sub=9072053 [9337264,9337265] void at::native::
+   594 event_record  s18 ev=173 t=9076173.6
+   595 event_record  s18 ev=174 t=9076258.3
+   596 event_record  s18 ev=175 t=9076321.0
+   597 sync_event    s- ev=173 t=9076360.6
+   598 event_record  s18 ev=176 t=9337461.3
+   599 event_record  s18 ev=177 t=9337508.3
+   600 event_wait    s7 ev=177 t=9337522.0
+   601 op  s7   aten::zeros_like                     sub=9342502 [9342528,9342529] void at::native::vectorized_elementwise_
+   602 op  s7   aten::masked_fill_                   sub=9343114 [9343133,9343134] void at::native::vectorized_elementwise_
+   603 op  s7   aten::clone                          sub=9347267 [9347290,9347293] void at::native::elementwise_kernel
+   604 op  s7   aten::mm                             sub=9348724 [9348741,9348775] Memset +1
+   605 op  s7   aten::add_                           sub=9350004 [9350020,9350022] void at::native::elementwise_kernel
+   606 op  s7   aten::clone                          sub=9477246 [9477263,9477266] void at::native::elementwise_kernel
+   607 op  s7   aten::mm                             sub=9478592 [9478606,9478640] Memset +1
+   608 op  s7   aten::add_                           sub=9479914 [9479931,9479933] void at::native::elementwise_kernel
+   609 op  s7   aten::clone                          sub=9606354 [9606371,9606373] void at::native::elementwise_kernel
+   610 op  s7   aten::mm                             sub=9607753 [9607767,9607804] Memset +1
+   611 op  s7   aten::add_                           sub=9609062 [9609079,9609081] void at::native::elementwise_kernel
+   612 op  s7   aten::div                            sub=9737954 [9737976,9737977] void at::native::vectorized_elementwise_
+   613 op  s7   aten::baddbmm                        sub=9824693 [9824709,9824871] void at::native::elementwise_kernel +1
+   614 op  s7   aten::_softmax                       sub=9825471 [9825491,9825493] void
+   615 op  s7   aten::bmm                            sub=9954165 [9954186,9954195] volta_sgemm_64x64_nn
+   616 op  s7   aten::clone                          sub=9955665 [9955682,9955685] void at::native::elementwise_kernel
+   617 op  s7   aten::addmm                          sub=9957793 [9957810,9957852] Memset +1
+   618 op  s7   aten::mean                           sub=10088363 [10088387,10088391] void at::native::reduce_kernel
+   619 op  s7   aten::add                            sub=10111448 [10111466,10111469] void at::native::elementwise_kernel
+   620 op  s18  aten::cat                            sub=10117239 [10117257,10117258] void at::native::
+   621 event_record  s18 ev=0 t=10119462.0
+   622 event_wait    s14 ev=0 t=10119483.0
+   623 op  s14  nccl::all_gather_into_tensor         sub=10119536 [10119555,10365674] ncclDevKernel_AllGather_RING_LL
+   624 event_record  s14 ev=178 t=10119599.3
+   625 event_record  s14 ev=179 t=10119635.6
+   626 event_wait    s18 ev=178 t=10121117.8
+   627 op  s18  aten::cat                            sub=10125505 [10365675,10365676] void at::native::
+   628 op  s18  aten::cat                            sub=10134024 [10365677,10365678] void at::native::
+   629 event_record  s18 ev=180 t=10138479.6
+   630 event_record  s18 ev=181 t=10138601.6
+   631 event_record  s18 ev=182 t=10138639.0
+   632 event_wait    s7 ev=182 t=10138651.6
+   633 op  s7   aten::native_layer_norm              sub=10266679 [10365679,10365683] void at::native::
+   634 op  s18  aten::cat                            sub=10375423 [10375457,10375459] void at::native::
+   635 event_record  s18 ev=0 t=10377810.0
+   636 event_wait    s14 ev=0 t=10377828.0
+   637 op  s14  nccl::all_gather_into_tensor         sub=10377872 [10377890,10690577] ncclDevKernel_AllGather_RING_LL
+   638 event_record  s14 ev=183 t=10377946.0
+   639 event_record  s14 ev=184 t=10377978.0
+   640 event_wait    s18 ev=183 t=10379258.8
+   641 op  s18  aten::cat                            sub=10384115 [10690578,10690581] void at::native::
+   642 op  s18  aten::cat                            sub=10392562 [10690581,10690582] void at::native::
+   643 event_record  s18 ev=185 t=10396718.0
+   644 event_record  s18 ev=186 t=10396844.0
+   645 event_record  s18 ev=187 t=10396881.8
+   646 event_wait    s7 ev=187 t=10396894.0
+   647 op  s7   aten::mm                             sub=10400986 [10690585,10690697] volta_sgemm_128x64_tn
+   648 op  s7   aten::add_                           sub=10402589 [10690699,10690708] void at::native::elementwise_kernel
+   649 op  s7   aten::gelu                           sub=10598649 [10690708,10690714] void at::native::vectorized_elementwise_
+   650 op  s18  aten::cat                            sub=10604699 [10690583,10690585] void at::native::
+   651 event_record  s18 ev=0 t=10606964.3
+   652 event_wait    s14 ev=0 t=10606981.6
+   653 op  s14  nccl::all_gather_into_tensor         sub=10607024 [10690589,10972974] ncclDevKernel_AllGather_RING_LL
+   654 event_record  s14 ev=188 t=10607073.8
+   655 event_record  s14 ev=189 t=10607106.6
+   656 event_wait    s18 ev=188 t=10608340.0
+   657 op  s18  aten::cat                            sub=10612443 [10972976,10972980] void at::native::
+   658 op  s18  aten::cat                            sub=10620527 [10972981,10972982] void at::native::
+   659 event_record  s18 ev=190 t=10624646.3
+   660 sync_event    s- ev=185 t=10624698.6
+   661 event_record  s18 ev=191 t=10690701.3
+   662 event_record  s18 ev=192 t=10690746.8
+   663 event_wait    s7 ev=192 t=10690767.3
+   664 op  s7   aten::mm                             sub=10694863 [10972984,10973036] volta_sgemm_64x64_tn +1
+   665 op  s7   aten::add_                           sub=10696209 [10973036,10973040] void at::native::elementwise_kernel
+   666 op  s7   aten::add                            sub=10850231 [10973042,10973046] void at::native::vectorized_elementwise_
+   667 op  s18  aten::cat                            sub=10862048 [10972983,10972984] void at::native::
+   668 event_record  s18 ev=0 t=10864261.6
+   669 event_wait    s14 ev=0 t=10864279.8
+   670 op  s14  nccl::all_gather_into_tensor         sub=10864322 [10973009,11204554] ncclDevKernel_AllGather_RING_LL
+   671 event_record  s14 ev=193 t=10864370.6
+   672 event_record  s14 ev=194 t=10864400.0
+   673 event_wait    s18 ev=193 t=10865615.3
+   674 op  s18  aten::cat                            sub=10869666 [11204556,11204558] void at::native::
+   675 op  s18  aten::cat                            sub=10877684 [11204558,11204559] void at::native::
+   676 event_record  s18 ev=195 t=10881742.6
+   677 sync_event    s- ev=190 t=10881793.3
+   678 event_record  s18 ev=196 t=10973256.3
+   679 event_record  s18 ev=197 t=10973321.0
+   680 event_wait    s7 ev=197 t=10973335.0
+   681 op  s7   aten::native_layer_norm              sub=11106886 [11204560,11204564] void at::native::
+   682 op  s7   aten::copy_                          sub=11207994 [11208049,11208051] Memcpy DtoD
+   683 event_record  s7 ev=0 t=11211838.6
+   684 event_wait    s14 ev=0 t=11211859.3
+   685 op  s14  nccl::all_gather_into_tensor         sub=11211906 [11211928,11521705] ncclDevKernel_AllGather_RING_LL
+   686 event_record  s14 ev=198 t=11211971.6
+   687 event_record  s14 ev=199 t=11212002.3
+   688 event_wait    s7 ev=198 t=11212062.0
+   689 op  s7   aten::copy_                          sub=11217090 [11521707,11521708] Memcpy DtoD
+   690 op  s7   aten::copy_                          sub=11220045 [11521709,11521710] Memcpy DtoD
+   691 op  s7   aten::copy_                          sub=11222864 [11521712,11521713] Memcpy DtoD
+   692 op  s7   aten::copy_                          sub=11225978 [11521714,11521715] Memcpy DtoD
+   693 op  s7   aten::mm                             sub=11229194 [11521717,11521748] volta_sgemm_128x64_tn
+   694 op  s7   aten::add_                           sub=11230735 [11521750,11521757] void at::native::elementwise_kernel
+   695 op  s7   aten::_log_softmax                   sub=11280852 [11521760,11521763] void
+   696 op  s7   aten::nll_loss_forward               sub=11408689 [11521947,11521952] void at::native::
+   697 op  s7   aten::mean                           sub=11578564 [11578805,11578807] void at::native::reduce_kernel
+   698 op  s7   aten::mul                            sub=11581933 [11588854,11588855] void at::native::vectorized_elementwise_
+   699 op  s7   aten::ones_like                      sub=11589936 [11589958,11589958] void at::native::vectorized_elementwise_
+   700 op  s7   aten::mul                            sub=11591065 [11591092,11591093] void at::native::vectorized_elementwise_
+   701 op  s18  aten::cat                            sub=11595020 [11595046,11595049] void at::native::
+   702 event_record  s18 ev=0 t=11596824.6
+   703 event_wait    s14 ev=0 t=11596842.6
+   704 op  s14  nccl::all_gather_into_tensor         sub=11596899 [11596916,11862741] ncclDevKernel_AllGather_RING_LL
+   705 event_record  s14 ev=200 t=11596958.6
+   706 event_record  s14 ev=201 t=11596990.3
+   707 event_wait    s18 ev=200 t=11597901.3
+   708 op  s18  aten::cat                            sub=11600240 [11862742,11862745] void at::native::
+   709 op  s18  aten::cat                            sub=11604757 [11862746,11862747] void at::native::
+   710 op  s18  aten::cat                            sub=11609155 [11862748,11862749] void at::native::
+   711 event_record  s18 ev=202 t=11611384.0
+   712 event_record  s18 ev=203 t=11611472.0
+   713 event_record  s18 ev=204 t=11611582.8
+   714 event_record  s18 ev=205 t=11611620.3
+   715 event_wait    s7 ev=205 t=11611631.6
+   716 op  s7   aten::nll_loss_backward              sub=11612426 [11862750,11862760] void at::native::vectorized_elementwise_ +1
+   717 op  s7   aten::_log_softmax_backward_data     sub=11613318 [11862766,11862772] void
+   718 op  s7   aten::mm                             sub=11615707 [11862773,11862809] volta_sgemm_128x64_nn +1
+   719 op  s7   aten::mm                             sub=11617228 [11862815,11862852] Memset +1
+   720 op  s7   aten::sum                            sub=11617950 [11863259,11863265] void at::native::reduce_kernel
+   721 event_record  s7 ev=206 t=11864075.8
+   722 event_wait    s22 ev=206 t=11864094.0
+   723 op  s22  aten::copy_                          sub=11865274 [11865311,11865312] Memcpy DtoD
+   724 op  s18  aten::cat                            sub=11869420 [11869440,11869441] void at::native::
+   725 event_record  s18 ev=0 t=11871025.0
+   726 event_wait    s14 ev=0 t=11871040.6
+   727 op  s14  nccl::all_gather_into_tensor         sub=11871076 [11871098,11908354] ncclDevKernel_AllGather_RING_LL
+   728 event_record  s14 ev=207 t=11871133.8
+   729 event_record  s14 ev=208 t=11871168.3
+   730 event_wait    s18 ev=207 t=11872281.8
+   731 op  s18  aten::cat                            sub=11874720 [11908355,11908356] void at::native::
+   732 op  s18  aten::cat                            sub=11879344 [11908357,11908358] void at::native::
+   733 event_record  s18 ev=209 t=11881658.6
+   734 event_record  s18 ev=210 t=11881782.8
+   735 event_record  s18 ev=211 t=11881821.6
+   736 event_wait    s7 ev=211 t=11881833.3
+   737 op  s7   aten::native_layer_norm_backward     sub=11882946 [11908366,11908379] void at::native:: +1
+   738 event_record  s7 ev=212 t=11883621.0
+   739 event_wait    s22 ev=212 t=11883634.8
+   740 op  s22  aten::copy_                          sub=11884748 [11908381,11908383] Memcpy DtoD
+   741 event_record  s7 ev=213 t=11885595.8
+   742 event_wait    s22 ev=213 t=11885610.3
+   743 op  s22  aten::copy_                          sub=11886719 [11908384,11908386] Memcpy DtoD
+   744 event_record  s18 ev=0 t=11897220.8
+   745 event_wait    s14 ev=0 t=11897239.0
+   746 op  s14  nccl::all_gather_into_tensor         sub=11897282 [11908378,11980913] ncclDevKernel_AllGather_RING_LL
+   747 event_record  s14 ev=214 t=11897337.8
+   748 event_record  s14 ev=215 t=11897369.0
+   749 event_wait    s18 ev=214 t=11899535.3
+   750 event_record  s18 ev=216 t=11899621.6
+   751 event_record  s18 ev=217 t=11899671.0
+   752 event_wait    s7 ev=217 t=11899684.0
+   753 op  s18  aten::cat                            sub=11903697 [11980914,11980916] void at::native::
+   754 event_record  s18 ev=0 t=11905353.0
+   755 event_wait    s14 ev=0 t=11905367.8
+   756 op  s14  nccl::all_gather_into_tensor         sub=11905399 [11980919,12010876] ncclDevKernel_AllGather_RING_LL
+   757 event_record  s14 ev=218 t=11905448.8
+   758 event_record  s14 ev=219 t=11905478.6
+   759 sync_event    s- ev=209 t=11906313.8
+   760 event_wait    s18 ev=218 t=11908422.6
+   761 op  s18  aten::cat                            sub=11911033 [12010877,12010880] void at::native::
+   762 op  s18  aten::cat                            sub=11915930 [12010881,12010882] void at::native::
+   763 event_record  s18 ev=220 t=11918271.8
+   764 event_record  s18 ev=221 t=11918405.0
+   765 event_record  s18 ev=222 t=11918446.6
+   766 event_wait    s7 ev=222 t=11918457.8
+   767 op  s7   aten::mm                             sub=11919745 [12010883,12010910] volta_sgemm_128x64_nn
+   768 op  s7   aten::mm                             sub=11921033 [12010912,12010941] Memset +1
+   769 op  s7   aten::sum                            sub=11921618 [12010943,12010951] void at::native::reduce_kernel
+   770 op  s7   aten::copy_                          sub=11922187 [12010952,12010964] void at::native::elementwise_kernel
+   771 op  s22  aten::cat                            sub=11931482 [11931502,11931505] void at::native::
+   772 op  s22  aten::div_                           sub=11932244 [11932262,11932265] void at::native::vectorized_elementwise_
+   773 event_record  s22 ev=223 t=12193055.0
+   774 event_wait    s26 ev=223 t=12193075.0
+   775 op  s26  nccl::reduce_scatter_tensor          sub=12193131 [12193171,12219540] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   776 event_record  s26 ev=224 t=12193231.8
+   777 event_record  s26 ev=225 t=12193268.3
+   778 event_wait    s22 ev=224 t=12193372.6
+   779 op  s22  aten::copy_                          sub=12197722 [12219542,12219543] Memcpy DtoD
+   780 op  s22  aten::copy_                          sub=12199130 [12219546,12219547] Memcpy DtoD
+   781 op  s22  aten::copy_                          sub=12200698 [12219548,12219548] Memcpy DtoD
+   782 event_record  s22 ev=226 t=12201629.3
+   783 event_record  s7 ev=227 t=12202312.8
+   784 event_wait    s22 ev=227 t=12202326.6
+   785 op  s22  aten::copy_                          sub=12203531 [12219550,12219552] Memcpy DtoD
+   786 op  s22  aten::div_                           sub=12207822 [12219555,12219557] void at::native::vectorized_elementwise_
+   787 event_record  s22 ev=223 t=12209983.0
+   788 event_wait    s26 ev=223 t=12210002.0
+   789 op  s26  nccl::reduce_scatter_tensor          sub=12210046 [12219561,12259503] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   790 event_record  s26 ev=228 t=12210094.8
+   791 event_record  s26 ev=229 t=12210124.3
+   792 event_wait    s22 ev=228 t=12210186.0
+   793 op  s22  aten::copy_                          sub=12212483 [12259506,12259507] Memcpy DtoD
+   794 event_record  s22 ev=230 t=12213389.6
+   795 event_record  s7 ev=231 t=12214373.8
+   796 event_wait    s22 ev=231 t=12214389.8
+   797 op  s22  aten::copy_                          sub=12215748 [12259510,12259511] Memcpy DtoD
+   798 op  s7   aten::gelu_backward                  sub=12223631 [12259517,12259525] void at::native::vectorized_elementwise_
+   799 op  s18  aten::cat                            sub=12227682 [12259522,12259528] void at::native::
+   800 event_record  s18 ev=0 t=12229478.3
+   801 event_wait    s14 ev=0 t=12229498.6
+   802 op  s14  nccl::all_gather_into_tensor         sub=12229543 [12259531,12295302] ncclDevKernel_AllGather_RING_LL
+   803 event_record  s14 ev=232 t=12229617.0
+   804 event_record  s14 ev=233 t=12229657.8
+   805 event_wait    s18 ev=232 t=12231103.3
+   806 op  s18  aten::cat                            sub=12235151 [12295304,12295307] void at::native::
+   807 op  s18  aten::cat                            sub=12242927 [12295307,12295308] void at::native::
+   808 event_record  s18 ev=234 t=12246899.8
+   809 event_record  s18 ev=235 t=12247069.0
+   810 event_record  s18 ev=236 t=12247124.6
+   811 event_wait    s7 ev=236 t=12247142.0
+   812 op  s7   aten::mm                             sub=12249193 [12295312,12295360] volta_sgemm_64x64_nn +1
+   813 op  s7   aten::mm                             sub=12251169 [12295370,12295401] volta_sgemm_128x64_nt
+   814 op  s7   aten::sum                            sub=12252091 [12295403,12295413] void at::native::reduce_kernel
+   815 op  s7   aten::copy_                          sub=12252957 [12295415,12295428] void at::native::elementwise_kernel
+   816 op  s22  aten::div_                           sub=12260221 [12295373,12295374] void at::native::vectorized_elementwise_
+   817 event_record  s22 ev=223 t=12264189.8
+   818 event_wait    s26 ev=223 t=12264214.3
+   819 op  s26  nccl::reduce_scatter_tensor          sub=12264262 [12295376,12317126] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   820 event_record  s26 ev=237 t=12264344.3
+   821 event_record  s26 ev=238 t=12264386.3
+   822 event_wait    s22 ev=237 t=12264458.3
+   823 op  s22  aten::copy_                          sub=12268493 [12317127,12317130] Memcpy DtoD
+   824 event_record  s22 ev=239 t=12269899.6
+   825 event_record  s7 ev=240 t=12270659.3
+   826 event_wait    s22 ev=240 t=12270676.3
+   827 op  s22  aten::copy_                          sub=12272682 [12317132,12317136] Memcpy DtoD
+   828 op  s22  aten::div_                           sub=12279467 [12317137,12317141] void at::native::vectorized_elementwise_
+   829 event_record  s22 ev=223 t=12282892.6
+   830 event_wait    s26 ev=223 t=12282912.3
+   831 op  s26  nccl::reduce_scatter_tensor          sub=12282955 [12317144,12339245] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   832 event_record  s26 ev=241 t=12283024.3
+   833 event_record  s26 ev=242 t=12283060.8
+   834 event_wait    s22 ev=241 t=12283119.8
+   835 op  s22  aten::copy_                          sub=12286684 [12339247,12339250] Memcpy DtoD
+   836 event_record  s22 ev=243 t=12288280.0
+   837 event_record  s7 ev=244 t=12289768.3
+   838 event_wait    s22 ev=244 t=12289789.0
+   839 op  s22  aten::copy_                          sub=12291936 [12339252,12339255] Memcpy DtoD
+   840 op  s18  aten::cat                            sub=12309693 [12309718,12309722] void at::native::
+   841 event_record  s18 ev=0 t=12312466.8
+   842 event_wait    s14 ev=0 t=12312490.0
+   843 op  s14  nccl::all_gather_into_tensor         sub=12312532 [12312551,12360602] ncclDevKernel_AllGather_RING_LL
+   844 event_record  s14 ev=245 t=12312599.0
+   845 event_record  s14 ev=246 t=12312655.6
+   846 event_wait    s18 ev=245 t=12314343.6
+   847 op  s18  aten::cat                            sub=12318694 [12360606,12360607] void at::native::
+   848 op  s18  aten::cat                            sub=12327013 [12360610,12360611] void at::native::
+   849 event_record  s18 ev=247 t=12331044.6
+   850 event_record  s18 ev=248 t=12331235.3
+   851 event_record  s18 ev=249 t=12331303.8
+   852 event_wait    s7 ev=249 t=12331323.3
+   853 op  s7   aten::native_layer_norm_backward     sub=12333071 [12360614,12360627] void at::native:: +1
+   854 event_record  s7 ev=250 t=12333940.8
+   855 event_wait    s22 ev=250 t=12333962.0
+   856 op  s22  aten::copy_                          sub=12336075 [12360629,12360638] Memcpy DtoD
+   857 event_record  s7 ev=251 t=12337762.8
+   858 event_wait    s22 ev=251 t=12337784.8
+   859 op  s22  aten::copy_                          sub=12339958 [12360639,12360664] Memcpy DtoD
+   860 op  s7   aten::add                            sub=12350867 [12360631,12360661] void at::native::vectorized_elementwise_
+   861 op  s18  aten::cat                            sub=12357169 [12360612,12360615] void at::native::
+   862 event_record  s18 ev=0 t=12359777.6
+   863 event_wait    s14 ev=0 t=12359796.8
+   864 op  s14  nccl::all_gather_into_tensor         sub=12359842 [12360618,12414271] ncclDevKernel_AllGather_RING_LL
+   865 event_record  s14 ev=252 t=12359902.0
+   866 event_record  s14 ev=253 t=12359938.0
+   867 event_wait    s18 ev=252 t=12361548.3
+   868 op  s18  aten::cat                            sub=12365825 [12414272,12414274] void at::native::
+   869 op  s18  aten::cat                            sub=12373288 [12414275,12414276] void at::native::
+   870 op  s18  aten::cat                            sub=12380702 [12414277,12414280] void at::native::
+   871 op  s18  aten::cat                            sub=12386826 [12414281,12414282] void at::native::
+   872 event_record  s18 ev=254 t=12389600.8
+   873 event_record  s18 ev=255 t=12389697.3
+   874 event_record  s18 ev=256 t=12389780.8
+   875 sync_event    s- ev=254 t=12389828.6
+   876 event_record  s18 ev=257 t=12414386.6
+   877 event_record  s18 ev=258 t=12414429.0
+   878 event_wait    s7 ev=258 t=12414441.6
+   879 op  s7   aten::clone                          sub=12414960 [12414978,12414981] void at::native::elementwise_kernel
+   880 op  s7   aten::mm                             sub=12416310 [12416327,12416345] volta_sgemm_64x32_sliced1x4_nn
+   881 op  s7   aten::mm                             sub=12417104 [12417120,12417134] volta_sgemm_64x32_sliced1x4_nt
+   882 op  s7   aten::sum                            sub=12417669 [12417697,12417705] void at::native::reduce_kernel
+   883 op  s7   aten::copy_                          sub=12418217 [12418233,12418238] void at::native::elementwise_kernel
+   884 op  s7   aten::bmm                            sub=12419991 [12420005,12420013] volta_sgemm_64x64_nt
+   885 op  s7   aten::bmm                            sub=12420607 [12420622,12420631] volta_sgemm_64x64_tn
+   886 op  s7   aten::_softmax_backward_data         sub=12421214 [12421260,12421320] void at::native::vectorized_elementwise_ +1
+   887 op  s7   aten::bmm                            sub=12422153 [12422169,12422178] volta_sgemm_64x64_nn
+   888 op  s7   aten::bmm                            sub=12422680 [12422695,12422703] volta_sgemm_64x64_nt
+   889 op  s7   aten::div                            sub=12423184 [12423200,12423201] void at::native::vectorized_elementwise_
+   890 op  s7   aten::clone                          sub=12423738 [12423754,12423757] void at::native::elementwise_kernel
+   891 op  s7   aten::clone                          sub=12424781 [12424797,12424799] void at::native::elementwise_kernel
+   892 op  s7   aten::mm                             sub=12426140 [12426156,12426174] volta_sgemm_64x32_sliced1x4_nn
+   893 op  s7   aten::clone                          sub=12426684 [12426700,12426703] void at::native::elementwise_kernel
+   894 op  s7   aten::mm                             sub=12427772 [12427790,12427806] volta_sgemm_64x32_sliced1x4_nt
+   895 op  s7   aten::sum                            sub=12428480 [12428496,12428504] void at::native::reduce_kernel
+   896 op  s7   aten::clone                          sub=12429455 [12429471,12429474] void at::native::elementwise_kernel
+   897 op  s7   aten::mm                             sub=12430014 [12430028,12430046] volta_sgemm_64x32_sliced1x4_nn
+   898 op  s7   aten::clone                          sub=12430507 [12430522,12430524] void at::native::elementwise_kernel
+   899 op  s7   aten::clone                          sub=12431151 [12431166,12431169] void at::native::elementwise_kernel
+   900 op  s7   aten::mm                             sub=12431833 [12431849,12431865] volta_sgemm_64x32_sliced1x4_nt
+   901 op  s7   aten::sum                            sub=12432431 [12432577,12432580] void at::native::reduce_kernel
+   902 op  s7   aten::mm                             sub=12433796 [12433811,12433829] volta_sgemm_64x32_sliced1x4_nn
+   903 op  s7   aten::clone                          sub=12434274 [12434289,12434292] void at::native::elementwise_kernel
+   904 op  s7   aten::mm                             sub=12435214 [12435246,12435260] volta_sgemm_64x32_sliced1x4_nt
+   905 op  s7   aten::sum                            sub=12435807 [12435824,12435831] void at::native::reduce_kernel
+   906 op  s7   aten::cat                            sub=12436214 [12436231,12436232] void at::native::
+   907 op  s7   aten::cat                            sub=12436840 [12436945,12436959] void at::native::
+   908 op  s7   aten::add                            sub=12438098 [12438114,12438117] void at::native::vectorized_elementwise_
+   909 op  s22  aten::cat                            sub=12446850 [12446868,12446869] void at::native::
+   910 op  s22  aten::div_                           sub=12447473 [12447490,12447491] void at::native::vectorized_elementwise_
+   911 event_record  s22 ev=223 t=12449625.8
+   912 event_wait    s26 ev=223 t=12449642.0
+   913 op  s26  nccl::reduce_scatter_tensor          sub=12449675 [12449692,12493517] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   914 event_record  s26 ev=259 t=12449731.6
+   915 event_record  s26 ev=260 t=12449765.3
+   916 event_wait    s22 ev=259 t=12449819.8
+   917 op  s22  aten::copy_                          sub=12453050 [12493518,12493521] Memcpy DtoD
+   918 op  s22  aten::copy_                          sub=12454367 [12493523,12493526] Memcpy DtoD
+   919 op  s22  aten::copy_                          sub=12455777 [12493527,12493530] Memcpy DtoD
+   920 event_record  s22 ev=261 t=12456784.8
+   921 event_record  s7 ev=262 t=12457287.6
+   922 event_wait    s22 ev=262 t=12457301.3
+   923 op  s22  aten::div_                           sub=12461262 [12493532,12493536] void at::native::vectorized_elementwise_
+   924 event_record  s22 ev=223 t=12463341.6
+   925 event_wait    s26 ev=223 t=12463355.8
+   926 op  s26  nccl::reduce_scatter_tensor          sub=12463384 [12493538,12521660] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   927 event_record  s26 ev=263 t=12463425.8
+   928 event_record  s26 ev=264 t=12463450.0
+   929 event_wait    s22 ev=263 t=12463502.0
+   930 op  s22  aten::copy_                          sub=12465534 [12521663,12521667] Memcpy DtoD
+   931 event_record  s22 ev=265 t=12466086.6
+   932 event_record  s7 ev=266 t=12466168.8
+   933 event_wait    s22 ev=266 t=12466179.8
+   934 op  s22  aten::copy_                          sub=12467281 [12521669,12521671] Memcpy DtoD
+   935 event_record  s7 ev=267 t=12467793.0
+   936 event_wait    s22 ev=267 t=12467804.8
+   937 op  s22  aten::copy_                          sub=12468887 [12521674,12521678] Memcpy DtoD
+   938 event_record  s7 ev=268 t=12469388.8
+   939 event_wait    s22 ev=268 t=12469400.8
+   940 op  s22  aten::copy_                          sub=12470489 [12521680,12521682] Memcpy DtoD
+   941 op  s7   aten::add                            sub=12483305 [12483322,12483326] void at::native::vectorized_elementwise_
+   942 op  s7   aten::sum                            sub=12483590 [12483606,12483612] void at::native::reduce_kernel
+   943 event_record  s7 ev=269 t=12484096.3
+   944 event_wait    s22 ev=269 t=12484108.0
+   945 op  s22  aten::copy_                          sub=12485206 [12521684,12521687] Memcpy DtoD
+   946 op  s18  aten::cat                            sub=12489481 [12489501,12489504] void at::native::
+   947 event_record  s18 ev=0 t=12491072.6
+   948 event_wait    s14 ev=0 t=12491087.3
+   949 op  s14  nccl::all_gather_into_tensor         sub=12491117 [12491133,12562793] ncclDevKernel_AllGather_RING_LL
+   950 event_record  s14 ev=270 t=12491171.0
+   951 event_record  s14 ev=271 t=12491235.0
+   952 event_wait    s18 ev=270 t=12492308.6
+   953 op  s18  aten::cat                            sub=12495130 [12562796,12562797] void at::native::
+   954 op  s18  aten::cat                            sub=12500748 [12562799,12562800] void at::native::
+   955 event_record  s18 ev=272 t=12503386.6
+   956 event_record  s18 ev=273 t=12503512.8
+   957 event_record  s18 ev=274 t=12503555.0
+   958 event_wait    s7 ev=274 t=12503567.0
+   959 op  s7   aten::native_layer_norm_backward     sub=12504666 [12562801,12562816] void at::native::elementwise_kernel +2
+   960 event_record  s7 ev=275 t=12505248.6
+   961 event_wait    s22 ev=275 t=12505264.3
+   962 op  s22  aten::copy_                          sub=12506354 [12562819,12562825] Memcpy DtoD
+   963 event_record  s7 ev=276 t=12507171.0
+   964 event_wait    s22 ev=276 t=12507183.3
+   965 op  s22  aten::copy_                          sub=12508264 [12562826,12562828] Memcpy DtoD
+   966 op  s7   aten::add                            sub=12515334 [12562818,12562822] void at::native::vectorized_elementwise_
+   967 event_record  s18 ev=0 t=12521779.3
+   968 event_wait    s14 ev=0 t=12521796.3
+   969 op  s14  nccl::all_gather_into_tensor         sub=12521837 [12562803,12608520] ncclDevKernel_AllGather_RING_LL
+   970 event_record  s14 ev=277 t=12521890.0
+   971 event_record  s14 ev=278 t=12521924.8
+   972 event_wait    s18 ev=277 t=12524162.0
+   973 event_record  s18 ev=279 t=12524259.3
+   974 event_record  s18 ev=280 t=12524309.3
+   975 event_wait    s7 ev=280 t=12524322.8
+   976 op  s18  aten::cat                            sub=12528071 [12608524,12608529] void at::native::
+   977 event_record  s18 ev=0 t=12529590.3
+   978 event_wait    s14 ev=0 t=12529604.3
+   979 op  s14  nccl::all_gather_into_tensor         sub=12529633 [12608531,12626242] ncclDevKernel_AllGather_RING_LL
+   980 event_record  s14 ev=281 t=12529675.8
+   981 event_record  s14 ev=282 t=12529703.8
+   982 sync_event    s- ev=272 t=12530539.6
+   983 event_wait    s18 ev=281 t=12562852.3
+   984 op  s18  aten::cat                            sub=12565485 [12626244,12626251] void at::native::
+   985 op  s18  aten::cat                            sub=12570367 [12626252,12626255] void at::native::
+   986 event_record  s18 ev=283 t=12572739.6
+   987 event_record  s18 ev=284 t=12572875.8
+   988 event_record  s18 ev=285 t=12572914.8
+   989 event_wait    s7 ev=285 t=12572927.0
+   990 op  s7   aten::mm                             sub=12574166 [12626257,12626290] volta_sgemm_128x64_nn
+   991 op  s7   aten::mm                             sub=12575563 [12626292,12626333] Memset +1
+   992 op  s7   aten::sum                            sub=12576163 [12626335,12626346] void at::native::reduce_kernel
+   993 op  s7   aten::copy_                          sub=12576721 [12626348,12626366] void at::native::elementwise_kernel
+   994 op  s22  aten::cat                            sub=12593072 [12593089,12593093] void at::native::
+   995 op  s22  aten::div_                           sub=12593630 [12593645,12593648] void at::native::vectorized_elementwise_
+   996 event_record  s22 ev=223 t=12595718.0
+   997 event_wait    s26 ev=223 t=12595736.0
+   998 op  s26  nccl::reduce_scatter_tensor          sub=12595770 [12595788,12678006] ncclDevKernel_ReduceScatter_Sum_f32_RING
+   999 event_record  s26 ev=286 t=12595836.6
+  1000 event_record  s26 ev=287 t=12595876.6
+  1001 event_wait    s22 ev=286 t=12595938.3
+  1002 op  s22  aten::copy_                          sub=12600976 [12678009,12678013] Memcpy DtoD
+  1003 op  s22  aten::copy_                          sub=12602313 [12678015,12678018] Memcpy DtoD
+  1004 op  s22  aten::copy_                          sub=12603643 [12678020,12678024] Memcpy DtoD
+  1005 op  s22  aten::copy_                          sub=12604941 [12678026,12678029] Memcpy DtoD
+  1006 op  s22  aten::copy_                          sub=12606353 [12678031,12678035] Memcpy DtoD
+  1007 op  s22  aten::copy_                          sub=12607671 [12678037,12678040] Memcpy DtoD
+  1008 event_record  s22 ev=288 t=12608599.3
+  1009 event_record  s7 ev=289 t=12609212.8
+  1010 event_wait    s22 ev=289 t=12609227.6
+  1011 op  s22  aten::copy_                          sub=12610551 [12678042,12678050] Memcpy DtoD
+  1012 op  s22  aten::div_                           sub=12615313 [12678053,12678058] void at::native::vectorized_elementwise_
+  1013 event_record  s22 ev=223 t=12617300.3
+  1014 event_wait    s26 ev=223 t=12617315.8
+  1015 op  s26  nccl::reduce_scatter_tensor          sub=12617346 [12678062,12714190] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1016 event_record  s26 ev=290 t=12617394.8
+  1017 event_record  s26 ev=291 t=12617420.8
+  1018 event_wait    s22 ev=290 t=12617470.6
+  1019 op  s22  aten::copy_                          sub=12619623 [12714192,12714198] Memcpy DtoD
+  1020 event_record  s22 ev=292 t=12620664.3
+  1021 event_record  s7 ev=293 t=12621606.3
+  1022 event_wait    s22 ev=293 t=12621621.3
+  1023 op  s22  aten::copy_                          sub=12622928 [12714200,12714204] Memcpy DtoD
+  1024 op  s7   aten::gelu_backward                  sub=12630331 [12630349,12630361] void at::native::vectorized_elementwise_
+  1025 op  s18  aten::cat                            sub=12634064 [12634082,12634089] void at::native::
+  1026 event_record  s18 ev=0 t=12635627.3
+  1027 event_wait    s14 ev=0 t=12635643.3
+  1028 op  s14  nccl::all_gather_into_tensor         sub=12635676 [12635709,12761471] ncclDevKernel_AllGather_RING_LL
+  1029 event_record  s14 ev=294 t=12635751.0
+  1030 event_record  s14 ev=295 t=12635785.3
+  1031 event_wait    s18 ev=294 t=12636867.3
+  1032 op  s18  aten::cat                            sub=12639722 [12761473,12761480] void at::native::
+  1033 op  s18  aten::cat                            sub=12645053 [12761483,12761487] void at::native::
+  1034 event_record  s18 ev=296 t=12647437.0
+  1035 event_record  s18 ev=297 t=12647562.0
+  1036 event_record  s18 ev=298 t=12647600.3
+  1037 event_wait    s7 ev=298 t=12647613.0
+  1038 op  s7   aten::mm                             sub=12648851 [12761490,12761545] volta_sgemm_64x64_nn +1
+  1039 op  s7   aten::mm                             sub=12650083 [12761547,12761591] volta_sgemm_128x64_nt
+  1040 op  s7   aten::sum                            sub=12650578 [12761593,12761603] void at::native::reduce_kernel
+  1041 op  s7   aten::copy_                          sub=12651110 [12761605,12761620] void at::native::elementwise_kernel
+  1042 op  s22  aten::div_                           sub=12654994 [12714206,12714210] void at::native::vectorized_elementwise_
+  1043 event_record  s22 ev=223 t=12657018.0
+  1044 event_wait    s26 ev=223 t=12657033.8
+  1045 op  s26  nccl::reduce_scatter_tensor          sub=12657063 [12714212,12795814] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1046 event_record  s26 ev=299 t=12657109.0
+  1047 event_record  s26 ev=300 t=12657133.6
+  1048 event_wait    s22 ev=299 t=12657182.6
+  1049 op  s22  aten::copy_                          sub=12659242 [12795816,12795819] Memcpy DtoD
+  1050 event_record  s22 ev=301 t=12660168.6
+  1051 event_record  s7 ev=302 t=12660674.6
+  1052 event_wait    s22 ev=302 t=12660686.3
+  1053 op  s22  aten::copy_                          sub=12661787 [12795821,12795826] Memcpy DtoD
+  1054 sync_event    s- ev=288 t=12662258.3
+  1055 op  s22  aten::div_                           sub=12682353 [12795830,12795834] void at::native::vectorized_elementwise_
+  1056 event_record  s22 ev=223 t=12684545.3
+  1057 event_wait    s26 ev=223 t=12684560.3
+  1058 op  s26  nccl::reduce_scatter_tensor          sub=12684590 [12795837,12830502] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1059 event_record  s26 ev=303 t=12684633.0
+  1060 event_record  s26 ev=304 t=12684667.3
+  1061 event_wait    s22 ev=303 t=12684718.8
+  1062 op  s22  aten::copy_                          sub=12686760 [12830504,12830507] Memcpy DtoD
+  1063 event_record  s22 ev=305 t=12687778.8
+  1064 event_record  s7 ev=306 t=12688793.6
+  1065 event_wait    s22 ev=306 t=12688805.6
+  1066 op  s22  aten::copy_                          sub=12689902 [12830509,12830512] Memcpy DtoD
+  1067 op  s18  aten::cat                            sub=12700731 [12761488,12761491] void at::native::
+  1068 event_record  s18 ev=0 t=12702550.6
+  1069 event_wait    s14 ev=0 t=12702567.6
+  1070 op  s14  nccl::all_gather_into_tensor         sub=12702603 [12761514,12881281] ncclDevKernel_AllGather_RING_LL
+  1071 event_record  s14 ev=307 t=12702667.8
+  1072 event_record  s14 ev=308 t=12702700.0
+  1073 event_wait    s18 ev=307 t=12703779.6
+  1074 op  s18  aten::cat                            sub=12706353 [12881286,12881288] void at::native::
+  1075 op  s18  aten::cat                            sub=12711743 [12881289,12881290] void at::native::
+  1076 event_record  s18 ev=309 t=12714674.3
+  1077 sync_event    s- ev=296 t=12714735.6
+  1078 event_record  s18 ev=310 t=12761625.6
+  1079 event_record  s18 ev=311 t=12761674.3
+  1080 event_wait    s7 ev=311 t=12761688.8
+  1081 op  s7   aten::native_layer_norm_backward     sub=12762984 [12881292,12881307] void at::native:: +1
+  1082 event_record  s7 ev=312 t=12763626.6
+  1083 event_wait    s22 ev=312 t=12763642.0
+  1084 op  s22  aten::copy_                          sub=12764871 [12881309,12881312] Memcpy DtoD
+  1085 event_record  s7 ev=313 t=12765695.6
+  1086 event_wait    s22 ev=313 t=12765707.8
+  1087 op  s22  aten::copy_                          sub=12766822 [12881313,12881313] Memcpy DtoD
+  1088 op  s7   aten::add                            sub=12773947 [12881310,12881312] void at::native::vectorized_elementwise_
+  1089 op  s18  aten::cat                            sub=12778297 [12881293,12881298] void at::native::
+  1090 event_record  s18 ev=0 t=12780004.0
+  1091 event_wait    s14 ev=0 t=12780021.0
+  1092 op  s14  nccl::all_gather_into_tensor         sub=12780058 [12881302,12968068] ncclDevKernel_AllGather_RING_LL
+  1093 event_record  s14 ev=314 t=12780116.3
+  1094 event_record  s14 ev=315 t=12780149.8
+  1095 event_wait    s18 ev=314 t=12781095.0
+  1096 op  s18  aten::cat                            sub=12783612 [12968070,12968072] void at::native::
+  1097 op  s18  aten::cat                            sub=12788541 [12968072,12968073] void at::native::
+  1098 op  s18  aten::cat                            sub=12793493 [12968074,12968077] void at::native::
+  1099 op  s18  aten::cat                            sub=12799049 [12968078,12968079] void at::native::
+  1100 event_record  s18 ev=316 t=12801811.3
+  1101 sync_event    s- ev=309 t=12801862.0
+  1102 event_record  s18 ev=317 t=12881786.3
+  1103 event_record  s18 ev=318 t=12881959.0
+  1104 sync_event    s- ev=316 t=12882009.0
+  1105 event_record  s18 ev=319 t=12968242.0
+  1106 event_record  s18 ev=320 t=12968291.6
+  1107 event_wait    s7 ev=320 t=12968310.3
+  1108 op  s7   aten::clone                          sub=12969293 [12969315,12969318] void at::native::elementwise_kernel
+  1109 op  s7   aten::mm                             sub=12970632 [12970650,12970668] volta_sgemm_64x32_sliced1x4_nn
+  1110 op  s7   aten::mm                             sub=12971268 [12971282,12971296] volta_sgemm_64x32_sliced1x4_nt
+  1111 op  s7   aten::sum                            sub=12971865 [12971883,12971891] void at::native::reduce_kernel
+  1112 op  s7   aten::copy_                          sub=12972504 [12972531,12972536] void at::native::elementwise_kernel
+  1113 op  s7   aten::bmm                            sub=12973929 [12973944,12973952] volta_sgemm_64x64_nt
+  1114 op  s7   aten::bmm                            sub=12974449 [12974465,12974475] volta_sgemm_64x64_tn
+  1115 op  s7   aten::_softmax_backward_data         sub=12974940 [12974956,12974981] void at::native::vectorized_elementwise_ +1
+  1116 op  s7   aten::bmm                            sub=12975953 [12975970,12975980] volta_sgemm_64x64_nn
+  1117 op  s7   aten::bmm                            sub=12976525 [12976540,12976548] volta_sgemm_64x64_nt
+  1118 op  s7   aten::div                            sub=12977010 [12977027,12977028] void at::native::vectorized_elementwise_
+  1119 op  s7   aten::clone                          sub=12977449 [12977464,12977467] void at::native::elementwise_kernel
+  1120 op  s7   aten::clone                          sub=12978376 [12978391,12978393] void at::native::elementwise_kernel
+  1121 op  s7   aten::mm                             sub=12979794 [12979811,12979829] volta_sgemm_64x32_sliced1x4_nn
+  1122 op  s7   aten::clone                          sub=12980366 [12980382,12980385] void at::native::elementwise_kernel
+  1123 op  s7   aten::mm                             sub=12981289 [12981303,12981319] volta_sgemm_64x32_sliced1x4_nt
+  1124 op  s7   aten::sum                            sub=12981757 [12981772,12981779] void at::native::reduce_kernel
+  1125 op  s7   aten::clone                          sub=12982619 [12982634,12982637] void at::native::elementwise_kernel
+  1126 op  s7   aten::mm                             sub=12983150 [12983164,12983182] volta_sgemm_64x32_sliced1x4_nn
+  1127 op  s7   aten::clone                          sub=12983651 [12983667,12983669] void at::native::elementwise_kernel
+  1128 op  s7   aten::clone                          sub=12984288 [12984303,12984306] void at::native::elementwise_kernel
+  1129 op  s7   aten::mm                             sub=12984832 [12984846,12984862] volta_sgemm_64x32_sliced1x4_nt
+  1130 op  s7   aten::sum                            sub=12985302 [12985318,12985322] void at::native::reduce_kernel
+  1131 op  s7   aten::mm                             sub=12986487 [12986501,12986519] volta_sgemm_64x32_sliced1x4_nn
+  1132 op  s7   aten::clone                          sub=12986946 [12986961,12986964] void at::native::elementwise_kernel
+  1133 op  s7   aten::mm                             sub=12988038 [12988054,12988068] volta_sgemm_64x32_sliced1x4_nt
+  1134 op  s7   aten::sum                            sub=12988629 [12988647,12988653] void at::native::reduce_kernel
+  1135 op  s7   aten::cat                            sub=12988988 [12989003,12989004] void at::native::
+  1136 op  s7   aten::cat                            sub=12989561 [12989577,12989591] void at::native::
+  1137 op  s7   aten::add                            sub=12990681 [12990697,12990700] void at::native::vectorized_elementwise_
+  1138 op  s22  aten::cat                            sub=12999155 [12999172,12999173] void at::native::
+  1139 op  s22  aten::div_                           sub=12999850 [12999867,12999868] void at::native::vectorized_elementwise_
+  1140 event_record  s22 ev=223 t=13002159.0
+  1141 event_wait    s26 ev=223 t=13002175.3
+  1142 op  s26  nccl::reduce_scatter_tensor          sub=13002222 [13002238,13051719] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1143 event_record  s26 ev=321 t=13002303.6
+  1144 event_record  s26 ev=322 t=13002341.3
+  1145 event_wait    s22 ev=321 t=13002423.6
+  1146 op  s22  aten::copy_                          sub=13005824 [13051721,13051724] Memcpy DtoD
+  1147 op  s22  aten::copy_                          sub=13007157 [13051725,13051728] Memcpy DtoD
+  1148 op  s22  aten::copy_                          sub=13008662 [13051730,13051732] Memcpy DtoD
+  1149 event_record  s22 ev=323 t=13009554.0
+  1150 event_record  s7 ev=324 t=13010074.0
+  1151 event_wait    s22 ev=324 t=13010086.3
+  1152 op  s22  aten::div_                           sub=13013862 [13051735,13051740] void at::native::vectorized_elementwise_
+  1153 event_record  s22 ev=223 t=13015956.3
+  1154 event_wait    s26 ev=223 t=13015973.3
+  1155 op  s26  nccl::reduce_scatter_tensor          sub=13016009 [13051743,13077824] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1156 event_record  s26 ev=325 t=13016058.3
+  1157 event_record  s26 ev=326 t=13016087.0
+  1158 event_wait    s22 ev=325 t=13016142.0
+  1159 op  s22  aten::copy_                          sub=13018242 [13077826,13077830] Memcpy DtoD
+  1160 event_record  s22 ev=327 t=13018800.0
+  1161 event_record  s7 ev=328 t=13018884.3
+  1162 event_wait    s22 ev=328 t=13018899.3
+  1163 op  s22  aten::copy_                          sub=13020168 [13077832,13077834] Memcpy DtoD
+  1164 event_record  s7 ev=329 t=13020713.6
+  1165 event_wait    s22 ev=329 t=13020725.6
+  1166 op  s22  aten::copy_                          sub=13021811 [13077836,13077841] Memcpy DtoD
+  1167 event_record  s7 ev=330 t=13022309.8
+  1168 event_wait    s22 ev=330 t=13022324.3
+  1169 op  s22  aten::copy_                          sub=13023474 [13077843,13077846] Memcpy DtoD
+  1170 op  s7   aten::add                            sub=13038126 [13038144,13038148] void at::native::vectorized_elementwise_
+  1171 op  s7   aten::sum                            sub=13038456 [13038475,13038481] void at::native::reduce_kernel
+  1172 event_record  s7 ev=331 t=13039008.8
+  1173 event_wait    s22 ev=331 t=13039023.3
+  1174 op  s22  aten::copy_                          sub=13040314 [13077848,13077850] Memcpy DtoD
+  1175 op  s18  aten::cat                            sub=13045126 [13045145,13045148] void at::native::
+  1176 event_record  s18 ev=0 t=13047024.8
+  1177 event_wait    s14 ev=0 t=13047041.8
+  1178 op  s14  nccl::all_gather_into_tensor         sub=13047076 [13047093,13108432] ncclDevKernel_AllGather_RING_LL
+  1179 event_record  s14 ev=332 t=13047141.6
+  1180 event_record  s14 ev=333 t=13047174.0
+  1181 event_wait    s18 ev=332 t=13048259.6
+  1182 op  s18  aten::cat                            sub=13051042 [13108435,13108436] void at::native::
+  1183 op  s18  aten::cat                            sub=13057398 [13108438,13108439] void at::native::
+  1184 event_record  s18 ev=334 t=13060039.8
+  1185 event_record  s18 ev=335 t=13060181.3
+  1186 event_record  s18 ev=336 t=13060227.6
+  1187 event_wait    s7 ev=336 t=13060241.6
+  1188 op  s7   aten::native_layer_norm_backward     sub=13061384 [13108440,13108456] void at::native::elementwise_kernel +2
+  1189 event_record  s7 ev=337 t=13061959.6
+  1190 event_wait    s22 ev=337 t=13061971.6
+  1191 op  s22  aten::copy_                          sub=13063077 [13108459,13108462] Memcpy DtoD
+  1192 event_record  s7 ev=338 t=13064045.6
+  1193 event_wait    s22 ev=338 t=13064060.3
+  1194 op  s22  aten::copy_                          sub=13065220 [13108463,13108467] Memcpy DtoD
+  1195 op  s7   aten::add                            sub=13073801 [13108458,13108465] void at::native::vectorized_elementwise_
+  1196 event_record  s18 ev=0 t=13080436.3
+  1197 event_wait    s14 ev=0 t=13080453.6
+  1198 op  s14  nccl::all_gather_into_tensor         sub=13080490 [13108442,13147022] ncclDevKernel_AllGather_RING_LL
+  1199 event_record  s14 ev=339 t=13080542.6
+  1200 event_record  s14 ev=340 t=13080584.0
+  1201 event_wait    s18 ev=339 t=13082870.8
+  1202 event_record  s18 ev=341 t=13082953.6
+  1203 event_record  s18 ev=342 t=13083000.0
+  1204 event_wait    s7 ev=342 t=13083013.6
+  1205 op  s18  aten::cat                            sub=13086963 [13147026,13147031] void at::native::
+  1206 event_record  s18 ev=0 t=13088738.6
+  1207 event_wait    s14 ev=0 t=13088756.3
+  1208 op  s14  nccl::all_gather_into_tensor         sub=13088788 [13147033,13165093] ncclDevKernel_AllGather_RING_LL
+  1209 event_record  s14 ev=343 t=13088841.0
+  1210 event_record  s14 ev=344 t=13088866.3
+  1211 sync_event    s- ev=334 t=13089701.3
+  1212 event_wait    s18 ev=343 t=13108514.8
+  1213 op  s18  aten::cat                            sub=13111095 [13165095,13165101] void at::native::
+  1214 op  s18  aten::cat                            sub=13116134 [13165101,13165104] void at::native::
+  1215 event_record  s18 ev=345 t=13118510.0
+  1216 event_record  s18 ev=346 t=13118643.3
+  1217 event_record  s18 ev=347 t=13118689.6
+  1218 event_wait    s7 ev=347 t=13118700.8
+  1219 op  s7   aten::mm                             sub=13120124 [13165106,13165137] volta_sgemm_128x64_nn
+  1220 op  s7   aten::mm                             sub=13121351 [13165140,13165179] Memset +1
+  1221 op  s7   aten::sum                            sub=13121875 [13165181,13165192] void at::native::reduce_kernel
+  1222 op  s7   aten::copy_                          sub=13122402 [13165194,13165211] void at::native::elementwise_kernel
+  1223 op  s22  aten::cat                            sub=13139123 [13139140,13139145] void at::native::
+  1224 op  s22  aten::div_                           sub=13139801 [13139818,13139821] void at::native::vectorized_elementwise_
+  1225 event_record  s22 ev=223 t=13141886.8
+  1226 event_wait    s26 ev=223 t=13141902.3
+  1227 op  s26  nccl::reduce_scatter_tensor          sub=13141935 [13141951,13208009] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1228 event_record  s26 ev=348 t=13141994.3
+  1229 event_record  s26 ev=349 t=13142021.3
+  1230 event_wait    s22 ev=348 t=13142074.6
+  1231 op  s22  aten::copy_                          sub=13146927 [13208012,13208017] Memcpy DtoD
+  1232 op  s22  aten::copy_                          sub=13148534 [13208018,13208022] Memcpy DtoD
+  1233 op  s22  aten::copy_                          sub=13150083 [13208025,13208029] Memcpy DtoD
+  1234 op  s22  aten::copy_                          sub=13151652 [13208031,13208035] Memcpy DtoD
+  1235 op  s22  aten::copy_                          sub=13153250 [13208037,13208041] Memcpy DtoD
+  1236 op  s22  aten::copy_                          sub=13154576 [13208043,13208046] Memcpy DtoD
+  1237 event_record  s22 ev=350 t=13155554.0
+  1238 event_record  s7 ev=351 t=13156156.3
+  1239 event_wait    s22 ev=351 t=13156170.6
+  1240 op  s22  aten::copy_                          sub=13157340 [13208048,13208056] Memcpy DtoD
+  1241 op  s22  aten::div_                           sub=13161807 [13208058,13208064] void at::native::vectorized_elementwise_
+  1242 event_record  s22 ev=223 t=13164148.6
+  1243 event_wait    s26 ev=223 t=13164167.0
+  1244 op  s26  nccl::reduce_scatter_tensor          sub=13164209 [13208066,13240823] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1245 event_record  s26 ev=352 t=13164262.6
+  1246 event_record  s26 ev=353 t=13164295.8
+  1247 event_wait    s22 ev=352 t=13164353.8
+  1248 op  s22  aten::copy_                          sub=13166457 [13240825,13240830] Memcpy DtoD
+  1249 event_record  s22 ev=354 t=13167426.6
+  1250 event_record  s7 ev=355 t=13168461.8
+  1251 event_wait    s22 ev=355 t=13168473.8
+  1252 op  s22  aten::copy_                          sub=13169547 [13240833,13240837] Memcpy DtoD
+  1253 op  s7   aten::gelu_backward                  sub=13176487 [13176505,13176515] void at::native::vectorized_elementwise_
+  1254 op  s18  aten::cat                            sub=13180231 [13180248,13180254] void at::native::
+  1255 event_record  s18 ev=0 t=13181790.6
+  1256 event_wait    s14 ev=0 t=13181805.6
+  1257 op  s14  nccl::all_gather_into_tensor         sub=13181838 [13181854,13265282] ncclDevKernel_AllGather_RING_LL
+  1258 event_record  s14 ev=356 t=13181890.8
+  1259 event_record  s14 ev=357 t=13181924.3
+  1260 event_wait    s18 ev=356 t=13182907.3
+  1261 op  s18  aten::cat                            sub=13185715 [13265285,13265292] void at::native::
+  1262 op  s18  aten::cat                            sub=13190745 [13265294,13265298] void at::native::
+  1263 event_record  s18 ev=358 t=13193330.8
+  1264 event_record  s18 ev=359 t=13193450.0
+  1265 event_record  s18 ev=360 t=13193488.0
+  1266 event_wait    s7 ev=360 t=13193505.6
+  1267 op  s7   aten::mm                             sub=13194740 [13265299,13265352] volta_sgemm_64x64_nn +1
+  1268 op  s7   aten::mm                             sub=13196072 [13265354,13265396] volta_sgemm_128x64_nt
+  1269 op  s7   aten::sum                            sub=13196727 [13265400,13265411] void at::native::reduce_kernel
+  1270 op  s7   aten::copy_                          sub=13198954 [13265412,13265427] void at::native::elementwise_kernel
+  1271 op  s22  aten::div_                           sub=13203292 [13240839,13240843] void at::native::vectorized_elementwise_
+  1272 event_record  s22 ev=223 t=13205533.0
+  1273 event_wait    s26 ev=223 t=13205554.0
+  1274 op  s26  nccl::reduce_scatter_tensor          sub=13205591 [13240845,13286049] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1275 event_record  s26 ev=361 t=13205644.0
+  1276 event_record  s26 ev=362 t=13205681.8
+  1277 event_wait    s22 ev=361 t=13205740.6
+  1278 op  s22  aten::copy_                          sub=13208356 [13286051,13286054] Memcpy DtoD
+  1279 event_record  s22 ev=363 t=13209565.0
+  1280 event_record  s7 ev=364 t=13210237.6
+  1281 event_wait    s22 ev=364 t=13210252.3
+  1282 op  s22  aten::copy_                          sub=13211706 [13286055,13286060] Memcpy DtoD
+  1283 op  s22  aten::div_                           sub=13216349 [13286061,13286065] void at::native::vectorized_elementwise_
+  1284 event_record  s22 ev=223 t=13218356.8
+  1285 event_wait    s26 ev=223 t=13218372.3
+  1286 op  s26  nccl::reduce_scatter_tensor          sub=13218404 [13286068,13308412] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1287 event_record  s26 ev=365 t=13218453.3
+  1288 event_record  s26 ev=366 t=13218479.0
+  1289 event_wait    s22 ev=365 t=13218531.3
+  1290 op  s22  aten::copy_                          sub=13220805 [13308414,13308418] Memcpy DtoD
+  1291 event_record  s22 ev=367 t=13221700.3
+  1292 event_record  s7 ev=368 t=13222560.3
+  1293 event_wait    s22 ev=368 t=13222574.8
+  1294 op  s22  aten::copy_                          sub=13223775 [13308420,13308423] Memcpy DtoD
+  1295 op  s18  aten::cat                            sub=13234678 [13265301,13265305] void at::native::
+  1296 event_record  s18 ev=0 t=13236661.3
+  1297 event_wait    s14 ev=0 t=13236679.8
+  1298 op  s14  nccl::all_gather_into_tensor         sub=13236715 [13265323,13324631] ncclDevKernel_AllGather_RING_LL
+  1299 event_record  s14 ev=369 t=13236771.8
+  1300 event_record  s14 ev=370 t=13236802.0
+  1301 event_wait    s18 ev=369 t=13237934.3
+  1302 op  s18  aten::cat                            sub=13240927 [13324636,13324638] void at::native::
+  1303 op  s18  aten::cat                            sub=13246021 [13324640,13324641] void at::native::
+  1304 event_record  s18 ev=371 t=13248585.3
+  1305 sync_event    s- ev=358 t=13248640.0
+  1306 event_record  s18 ev=372 t=13265418.3
+  1307 event_record  s18 ev=373 t=13265470.0
+  1308 event_wait    s7 ev=373 t=13265484.3
+  1309 op  s7   aten::native_layer_norm_backward     sub=13266773 [13324643,13324655] void at::native:: +1
+  1310 event_record  s7 ev=374 t=13267380.0
+  1311 event_wait    s22 ev=374 t=13267394.8
+  1312 op  s22  aten::copy_                          sub=13268687 [13324658,13324661] Memcpy DtoD
+  1313 event_record  s7 ev=375 t=13269516.0
+  1314 event_wait    s22 ev=375 t=13269528.6
+  1315 op  s22  aten::copy_                          sub=13270614 [13324662,13324664] Memcpy DtoD
+  1316 op  s7   aten::add                            sub=13277896 [13324660,13324663] void at::native::vectorized_elementwise_
+  1317 op  s18  aten::cat                            sub=13281870 [13324643,13324648] void at::native::
+  1318 event_record  s18 ev=0 t=13283491.3
+  1319 event_wait    s14 ev=0 t=13283508.0
+  1320 op  s14  nccl::all_gather_into_tensor         sub=13283544 [13324652,13372693] ncclDevKernel_AllGather_RING_LL
+  1321 event_record  s14 ev=376 t=13283600.3
+  1322 event_record  s14 ev=377 t=13283641.0
+  1323 event_wait    s18 ev=376 t=13284669.6
+  1324 op  s18  aten::cat                            sub=13287429 [13372695,13372697] void at::native::
+  1325 op  s18  aten::cat                            sub=13293165 [13372698,13372699] void at::native::
+  1326 op  s18  aten::cat                            sub=13297976 [13372700,13372703] void at::native::
+  1327 op  s18  aten::cat                            sub=13303302 [13372704,13372705] void at::native::
+  1328 event_record  s18 ev=378 t=13306366.8
+  1329 sync_event    s- ev=371 t=13306430.0
+  1330 event_record  s18 ev=379 t=13324724.6
+  1331 event_record  s18 ev=380 t=13324833.3
+  1332 sync_event    s- ev=378 t=13324877.8
+  1333 event_record  s18 ev=381 t=13372811.3
+  1334 event_record  s18 ev=382 t=13372862.3
+  1335 event_wait    s7 ev=382 t=13372876.0
+  1336 op  s7   aten::clone                          sub=13373445 [13373466,13373469] void at::native::elementwise_kernel
+  1337 op  s7   aten::mm                             sub=13374655 [13374671,13374689] volta_sgemm_64x32_sliced1x4_nn
+  1338 op  s7   aten::mm                             sub=13375248 [13375262,13375276] volta_sgemm_64x32_sliced1x4_nt
+  1339 op  s7   aten::sum                            sub=13375732 [13375748,13375756] void at::native::reduce_kernel
+  1340 op  s7   aten::copy_                          sub=13376258 [13376274,13376279] void at::native::elementwise_kernel
+  1341 op  s7   aten::bmm                            sub=13377658 [13377674,13377682] volta_sgemm_64x64_nt
+  1342 op  s7   aten::bmm                            sub=13378137 [13378152,13378161] volta_sgemm_64x64_tn
+  1343 op  s7   aten::_softmax_backward_data         sub=13378582 [13378598,13378619] void at::native::vectorized_elementwise_ +1
+  1344 op  s7   aten::bmm                            sub=13379431 [13379446,13379456] volta_sgemm_64x64_nn
+  1345 op  s7   aten::bmm                            sub=13379929 [13379944,13379952] volta_sgemm_64x64_nt
+  1346 op  s7   aten::div                            sub=13380433 [13380449,13380450] void at::native::vectorized_elementwise_
+  1347 op  s7   aten::clone                          sub=13380859 [13380874,13380877] void at::native::elementwise_kernel
+  1348 op  s7   aten::clone                          sub=13381772 [13381787,13381789] void at::native::elementwise_kernel
+  1349 op  s7   aten::mm                             sub=13383028 [13383042,13383060] volta_sgemm_64x32_sliced1x4_nn
+  1350 op  s7   aten::clone                          sub=13383542 [13383557,13383560] void at::native::elementwise_kernel
+  1351 op  s7   aten::mm                             sub=13384495 [13384509,13384525] volta_sgemm_64x32_sliced1x4_nt
+  1352 op  s7   aten::sum                            sub=13384965 [13384981,13384988] void at::native::reduce_kernel
+  1353 op  s7   aten::clone                          sub=13385826 [13385841,13385844] void at::native::elementwise_kernel
+  1354 op  s7   aten::mm                             sub=13386497 [13386512,13386530] volta_sgemm_64x32_sliced1x4_nn
+  1355 op  s7   aten::clone                          sub=13386991 [13387006,13387008] void at::native::elementwise_kernel
+  1356 op  s7   aten::clone                          sub=13387728 [13387745,13387748] void at::native::elementwise_kernel
+  1357 op  s7   aten::mm                             sub=13388400 [13388414,13388429] volta_sgemm_64x32_sliced1x4_nt
+  1358 op  s7   aten::sum                            sub=13388893 [13388909,13388913] void at::native::reduce_kernel
+  1359 op  s7   aten::mm                             sub=13390060 [13390075,13390093] volta_sgemm_64x32_sliced1x4_nn
+  1360 op  s7   aten::clone                          sub=13390508 [13390522,13390525] void at::native::elementwise_kernel
+  1361 op  s7   aten::mm                             sub=13394345 [13394365,13394379] volta_sgemm_64x32_sliced1x4_nt
+  1362 op  s7   aten::sum                            sub=13395019 [13395037,13395043] void at::native::reduce_kernel
+  1363 op  s7   aten::cat                            sub=13395456 [13395474,13395475] void at::native::
+  1364 op  s7   aten::cat                            sub=13396158 [13396177,13396191] void at::native::
+  1365 op  s7   aten::add                            sub=13397339 [13397356,13397359] void at::native::vectorized_elementwise_
+  1366 op  s22  aten::cat                            sub=13405859 [13405879,13405880] void at::native::
+  1367 op  s22  aten::div_                           sub=13406413 [13406431,13406432] void at::native::vectorized_elementwise_
+  1368 event_record  s22 ev=223 t=13408682.6
+  1369 event_wait    s26 ev=223 t=13408698.8
+  1370 op  s26  nccl::reduce_scatter_tensor          sub=13408735 [13408752,13433321] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1371 event_record  s26 ev=383 t=13408826.0
+  1372 event_record  s26 ev=384 t=13408871.3
+  1373 event_wait    s22 ev=383 t=13408964.0
+  1374 op  s22  aten::copy_                          sub=13412587 [13433323,13433323] Memcpy DtoD
+  1375 op  s22  aten::copy_                          sub=13413922 [13433326,13433326] Memcpy DtoD
+  1376 op  s22  aten::copy_                          sub=13415431 [13433328,13433328] Memcpy DtoD
+  1377 event_record  s22 ev=385 t=13416356.8
+  1378 event_record  s7 ev=386 t=13416863.8
+  1379 event_wait    s22 ev=386 t=13416875.8
+  1380 op  s22  aten::div_                           sub=13420441 [13433330,13433332] void at::native::vectorized_elementwise_
+  1381 event_record  s22 ev=223 t=13422407.0
+  1382 event_wait    s26 ev=223 t=13422421.8
+  1383 op  s26  nccl::reduce_scatter_tensor          sub=13422452 [13433335,13461979] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1384 event_record  s26 ev=387 t=13422495.3
+  1385 event_record  s26 ev=388 t=13422525.8
+  1386 event_wait    s22 ev=387 t=13422573.3
+  1387 op  s22  aten::copy_                          sub=13424626 [13461981,13461984] Memcpy DtoD
+  1388 event_record  s22 ev=389 t=13425182.3
+  1389 event_record  s7 ev=390 t=13425265.0
+  1390 event_wait    s22 ev=390 t=13425276.6
+  1391 op  s22  aten::copy_                          sub=13426381 [13461985,13461987] Memcpy DtoD
+  1392 event_record  s7 ev=391 t=13426872.6
+  1393 event_wait    s22 ev=391 t=13426884.3
+  1394 op  s22  aten::copy_                          sub=13427978 [13461989,13461993] Memcpy DtoD
+  1395 event_record  s7 ev=392 t=13428465.8
+  1396 event_wait    s22 ev=392 t=13428477.8
+  1397 op  s22  aten::copy_                          sub=13429558 [13461994,13461996] Memcpy DtoD
+  1398 op  s7   aten::add                            sub=13443394 [13443412,13443416] void at::native::vectorized_elementwise_
+  1399 op  s7   aten::sum                            sub=13443680 [13443697,13443703] void at::native::reduce_kernel
+  1400 event_record  s7 ev=393 t=13444148.0
+  1401 event_wait    s22 ev=393 t=13444160.0
+  1402 op  s22  aten::copy_                          sub=13445254 [13461997,13462000] Memcpy DtoD
+  1403 op  s18  aten::cat                            sub=13449547 [13449566,13449570] void at::native::
+  1404 event_record  s18 ev=0 t=13451104.8
+  1405 event_wait    s14 ev=0 t=13451119.3
+  1406 op  s14  nccl::all_gather_into_tensor         sub=13451152 [13451169,13503767] ncclDevKernel_AllGather_RING_LL
+  1407 event_record  s14 ev=394 t=13451215.0
+  1408 event_record  s14 ev=395 t=13451262.0
+  1409 event_wait    s18 ev=394 t=13452330.3
+  1410 op  s18  aten::cat                            sub=13454911 [13503769,13503770] void at::native::
+  1411 op  s18  aten::cat                            sub=13460756 [13503772,13503773] void at::native::
+  1412 event_record  s18 ev=396 t=13463585.8
+  1413 event_record  s18 ev=397 t=13463731.0
+  1414 event_record  s18 ev=398 t=13463775.8
+  1415 event_wait    s7 ev=398 t=13463790.0
+  1416 op  s7   aten::native_layer_norm_backward     sub=13465011 [13503775,13503788] void at::native::elementwise_kernel +2
+  1417 event_record  s7 ev=399 t=13465586.3
+  1418 event_wait    s22 ev=399 t=13465598.6
+  1419 op  s22  aten::copy_                          sub=13466700 [13503792,13503795] Memcpy DtoD
+  1420 event_record  s7 ev=400 t=13467618.0
+  1421 event_wait    s22 ev=400 t=13467632.8
+  1422 op  s22  aten::copy_                          sub=13468873 [13503795,13503799] Memcpy DtoD
+  1423 op  s7   aten::add                            sub=13475795 [13503790,13503796] void at::native::vectorized_elementwise_
+  1424 event_record  s18 ev=0 t=13481181.3
+  1425 event_wait    s14 ev=0 t=13481195.6
+  1426 op  s14  nccl::all_gather_into_tensor         sub=13481226 [13503777,13557456] ncclDevKernel_AllGather_RING_LL
+  1427 event_record  s14 ev=401 t=13481270.8
+  1428 event_record  s14 ev=402 t=13481297.0
+  1429 event_wait    s18 ev=401 t=13483214.3
+  1430 event_record  s18 ev=403 t=13483283.3
+  1431 event_record  s18 ev=404 t=13483332.6
+  1432 event_wait    s7 ev=404 t=13483345.0
+  1433 op  s18  aten::cat                            sub=13487013 [13557459,13557465] void at::native::
+  1434 event_record  s18 ev=0 t=13488545.6
+  1435 event_wait    s14 ev=0 t=13488560.0
+  1436 op  s14  nccl::all_gather_into_tensor         sub=13488589 [13557467,13578135] ncclDevKernel_AllGather_RING_LL
+  1437 event_record  s14 ev=405 t=13488631.8
+  1438 event_record  s14 ev=406 t=13488656.3
+  1439 sync_event    s- ev=396 t=13489494.0
+  1440 event_wait    s18 ev=405 t=13503824.3
+  1441 op  s18  aten::cat                            sub=13506433 [13578138,13578145] void at::native::
+  1442 op  s18  aten::cat                            sub=13511215 [13578147,13578151] void at::native::
+  1443 event_record  s18 ev=407 t=13513557.8
+  1444 event_record  s18 ev=408 t=13513686.3
+  1445 event_record  s18 ev=409 t=13513724.6
+  1446 event_wait    s7 ev=409 t=13513736.3
+  1447 op  s7   aten::mm                             sub=13514962 [13578153,13578259] volta_sgemm_128x64_nn
+  1448 op  s7   aten::mm                             sub=13516140 [13578262,13578305] Memset +1
+  1449 op  s7   aten::sum                            sub=13516645 [13578306,13578317] void at::native::reduce_kernel
+  1450 op  s7   aten::copy_                          sub=13517155 [13578319,13578337] void at::native::elementwise_kernel
+  1451 op  s22  aten::cat                            sub=13533041 [13533058,13533063] void at::native::
+  1452 op  s22  aten::div_                           sub=13533594 [13533610,13533613] void at::native::vectorized_elementwise_
+  1453 event_record  s22 ev=223 t=13535591.6
+  1454 event_wait    s26 ev=223 t=13535607.0
+  1455 op  s26  nccl::reduce_scatter_tensor          sub=13535638 [13535656,13623874] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1456 event_record  s26 ev=410 t=13535688.8
+  1457 event_record  s26 ev=411 t=13535726.3
+  1458 event_wait    s22 ev=410 t=13535778.6
+  1459 op  s22  aten::copy_                          sub=13540571 [13623877,13623881] Memcpy DtoD
+  1460 op  s22  aten::copy_                          sub=13542115 [13623883,13623886] Memcpy DtoD
+  1461 op  s22  aten::copy_                          sub=13543656 [13623889,13623893] Memcpy DtoD
+  1462 op  s22  aten::copy_                          sub=13545190 [13623895,13623898] Memcpy DtoD
+  1463 op  s22  aten::copy_                          sub=13546709 [13623900,13623903] Memcpy DtoD
+  1464 op  s22  aten::copy_                          sub=13548310 [13623906,13623910] Memcpy DtoD
+  1465 event_record  s22 ev=412 t=13549226.3
+  1466 event_record  s7 ev=413 t=13549728.3
+  1467 event_wait    s22 ev=413 t=13549744.0
+  1468 op  s22  aten::copy_                          sub=13550909 [13623911,13623918] Memcpy DtoD
+  1469 op  s22  aten::div_                           sub=13555102 [13623921,13623926] void at::native::vectorized_elementwise_
+  1470 event_record  s22 ev=223 t=13557273.6
+  1471 event_wait    s26 ev=223 t=13557289.3
+  1472 op  s26  nccl::reduce_scatter_tensor          sub=13557318 [13623929,13657147] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1473 event_record  s26 ev=414 t=13557381.3
+  1474 event_record  s26 ev=415 t=13557411.8
+  1475 event_wait    s22 ev=414 t=13557466.0
+  1476 op  s22  aten::copy_                          sub=13559904 [13657150,13657156] Memcpy DtoD
+  1477 event_record  s22 ev=416 t=13560951.8
+  1478 event_record  s7 ev=417 t=13561947.8
+  1479 event_wait    s22 ev=417 t=13561962.0
+  1480 op  s22  aten::copy_                          sub=13563240 [13657158,13657162] Memcpy DtoD
+  1481 op  s7   aten::gelu_backward                  sub=13570612 [13578340,13578351] void at::native::vectorized_elementwise_
+  1482 op  s18  aten::cat                            sub=13574939 [13578153,13578160] void at::native::
+  1483 event_record  s18 ev=0 t=13576814.0
+  1484 event_wait    s14 ev=0 t=13576833.0
+  1485 op  s14  nccl::all_gather_into_tensor         sub=13576870 [13578160,13681444] ncclDevKernel_AllGather_RING_LL
+  1486 event_record  s14 ev=418 t=13576925.3
+  1487 event_record  s14 ev=419 t=13576961.0
+  1488 event_wait    s18 ev=418 t=13578044.8
+  1489 op  s18  aten::cat                            sub=13580876 [13681448,13681455] void at::native::
+  1490 op  s18  aten::cat                            sub=13586172 [13681457,13681460] void at::native::
+  1491 event_record  s18 ev=420 t=13588946.3
+  1492 event_record  s18 ev=421 t=13589118.6
+  1493 event_record  s18 ev=422 t=13589164.6
+  1494 event_wait    s7 ev=422 t=13589178.3
+  1495 op  s7   aten::mm                             sub=13590634 [13681464,13681519] volta_sgemm_64x64_nn +1
+  1496 op  s7   aten::mm                             sub=13592024 [13681522,13681564] volta_sgemm_128x64_nt
+  1497 op  s7   aten::sum                            sub=13592599 [13681566,13681577] void at::native::reduce_kernel
+  1498 op  s7   aten::copy_                          sub=13593157 [13681580,13681595] void at::native::elementwise_kernel
+  1499 op  s22  aten::div_                           sub=13596994 [13657164,13657168] void at::native::vectorized_elementwise_
+  1500 event_record  s22 ev=223 t=13598962.0
+  1501 event_wait    s26 ev=223 t=13598977.0
+  1502 op  s26  nccl::reduce_scatter_tensor          sub=13599015 [13657172,13701786] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1503 event_record  s26 ev=423 t=13599062.0
+  1504 event_record  s26 ev=424 t=13599090.3
+  1505 event_wait    s22 ev=423 t=13599139.8
+  1506 op  s22  aten::copy_                          sub=13601413 [13701789,13701792] Memcpy DtoD
+  1507 event_record  s22 ev=425 t=13602310.0
+  1508 event_record  s7 ev=426 t=13602805.6
+  1509 event_wait    s22 ev=426 t=13602817.8
+  1510 op  s22  aten::copy_                          sub=13604078 [13701795,13701800] Memcpy DtoD
+  1511 sync_event    s- ev=412 t=13604618.8
+  1512 op  s22  aten::div_                           sub=13628300 [13701802,13701806] void at::native::vectorized_elementwise_
+  1513 event_record  s22 ev=223 t=13630309.0
+  1514 event_wait    s26 ev=223 t=13630325.3
+  1515 op  s26  nccl::reduce_scatter_tensor          sub=13630356 [13701810,13724398] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1516 event_record  s26 ev=427 t=13630401.3
+  1517 event_record  s26 ev=428 t=13630427.0
+  1518 event_wait    s22 ev=427 t=13630477.0
+  1519 op  s22  aten::copy_                          sub=13632750 [13724400,13724403] Memcpy DtoD
+  1520 event_record  s22 ev=429 t=13633642.6
+  1521 event_record  s7 ev=430 t=13634509.0
+  1522 event_wait    s22 ev=430 t=13634521.8
+  1523 op  s22  aten::copy_                          sub=13635698 [13724405,13724408] Memcpy DtoD
+  1524 op  s18  aten::cat                            sub=13646780 [13681462,13681465] void at::native::
+  1525 event_record  s18 ev=0 t=13648728.3
+  1526 event_wait    s14 ev=0 t=13648743.0
+  1527 op  s14  nccl::all_gather_into_tensor         sub=13648772 [13681488,13740330] ncclDevKernel_AllGather_RING_LL
+  1528 event_record  s14 ev=431 t=13648816.3
+  1529 event_record  s14 ev=432 t=13648851.3
+  1530 event_wait    s18 ev=431 t=13649758.8
+  1531 op  s18  aten::cat                            sub=13652743 [13740333,13740335] void at::native::
+  1532 op  s18  aten::cat                            sub=13658555 [13740337,13740338] void at::native::
+  1533 event_record  s18 ev=433 t=13661124.3
+  1534 sync_event    s- ev=420 t=13661176.8
+  1535 event_record  s18 ev=434 t=13681582.6
+  1536 event_record  s18 ev=435 t=13681634.8
+  1537 event_wait    s7 ev=435 t=13681649.8
+  1538 op  s7   aten::native_layer_norm_backward     sub=13682950 [13740340,13740353] void at::native:: +1
+  1539 event_record  s7 ev=436 t=13683567.6
+  1540 event_wait    s22 ev=436 t=13683583.0
+  1541 op  s22  aten::copy_                          sub=13684823 [13740356,13740358] Memcpy DtoD
+  1542 event_record  s7 ev=437 t=13685651.8
+  1543 event_wait    s22 ev=437 t=13685664.3
+  1544 op  s22  aten::copy_                          sub=13686766 [13740359,13740359] Memcpy DtoD
+  1545 op  s7   aten::add                            sub=13693869 [13740355,13740358] void at::native::vectorized_elementwise_
+  1546 op  s18  aten::cat                            sub=13697846 [13740341,13740346] void at::native::
+  1547 event_record  s18 ev=0 t=13699476.6
+  1548 event_wait    s14 ev=0 t=13699493.6
+  1549 op  s14  nccl::all_gather_into_tensor         sub=13699531 [13740349,13788976] ncclDevKernel_AllGather_RING_LL
+  1550 event_record  s14 ev=438 t=13699583.0
+  1551 event_record  s14 ev=439 t=13699623.6
+  1552 event_wait    s18 ev=438 t=13700679.3
+  1553 op  s18  aten::cat                            sub=13703628 [13788978,13788980] void at::native::
+  1554 op  s18  aten::cat                            sub=13708946 [13788981,13788982] void at::native::
+  1555 op  s18  aten::cat                            sub=13713731 [13788983,13788986] void at::native::
+  1556 op  s18  aten::cat                            sub=13718944 [13788987,13788988] void at::native::
+  1557 event_record  s18 ev=440 t=13721916.3
+  1558 sync_event    s- ev=433 t=13722000.8
+  1559 event_record  s18 ev=441 t=13740417.8
+  1560 event_record  s18 ev=442 t=13740516.0
+  1561 sync_event    s- ev=440 t=13740562.0
+  1562 event_record  s18 ev=443 t=13789110.6
+  1563 event_record  s18 ev=444 t=13789149.3
+  1564 event_wait    s7 ev=444 t=13789163.0
+  1565 op  s7   aten::clone                          sub=13789739 [13789760,13789763] void at::native::elementwise_kernel
+  1566 op  s7   aten::mm                             sub=13790924 [13790940,13790958] volta_sgemm_64x32_sliced1x4_nn
+  1567 op  s7   aten::mm                             sub=13791559 [13791574,13791588] volta_sgemm_64x32_sliced1x4_nt
+  1568 op  s7   aten::sum                            sub=13792032 [13792050,13792057] void at::native::reduce_kernel
+  1569 op  s7   aten::copy_                          sub=13792567 [13792583,13792588] void at::native::elementwise_kernel
+  1570 op  s7   aten::bmm                            sub=13793994 [13794010,13794018] volta_sgemm_64x64_nt
+  1571 op  s7   aten::bmm                            sub=13794584 [13794600,13794609] volta_sgemm_64x64_tn
+  1572 op  s7   aten::_softmax_backward_data         sub=13795032 [13795048,13795068] void at::native::vectorized_elementwise_ +1
+  1573 op  s7   aten::bmm                            sub=13795900 [13795916,13795926] volta_sgemm_64x64_nn
+  1574 op  s7   aten::bmm                            sub=13796392 [13796408,13796416] volta_sgemm_64x64_nt
+  1575 op  s7   aten::div                            sub=13796859 [13796875,13796876] void at::native::vectorized_elementwise_
+  1576 op  s7   aten::clone                          sub=13797291 [13797307,13797310] void at::native::elementwise_kernel
+  1577 op  s7   aten::clone                          sub=13798227 [13798244,13798246] void at::native::elementwise_kernel
+  1578 op  s7   aten::mm                             sub=13799566 [13799582,13799600] volta_sgemm_64x32_sliced1x4_nn
+  1579 op  s7   aten::clone                          sub=13800043 [13800059,13800062] void at::native::elementwise_kernel
+  1580 op  s7   aten::mm                             sub=13800937 [13800952,13800968] volta_sgemm_64x32_sliced1x4_nt
+  1581 op  s7   aten::sum                            sub=13801409 [13801425,13801433] void at::native::reduce_kernel
+  1582 op  s7   aten::clone                          sub=13802272 [13802288,13802291] void at::native::elementwise_kernel
+  1583 op  s7   aten::mm                             sub=13802794 [13802809,13802827] volta_sgemm_64x32_sliced1x4_nn
+  1584 op  s7   aten::clone                          sub=13803283 [13803300,13803302] void at::native::elementwise_kernel
+  1585 op  s7   aten::clone                          sub=13803930 [13803946,13803949] void at::native::elementwise_kernel
+  1586 op  s7   aten::mm                             sub=13804495 [13804510,13804526] volta_sgemm_64x32_sliced1x4_nt
+  1587 op  s7   aten::sum                            sub=13804957 [13804974,13804978] void at::native::reduce_kernel
+  1588 op  s7   aten::mm                             sub=13806093 [13806108,13806126] volta_sgemm_64x32_sliced1x4_nn
+  1589 op  s7   aten::clone                          sub=13806550 [13806566,13806569] void at::native::elementwise_kernel
+  1590 op  s7   aten::mm                             sub=13807478 [13807494,13807509] volta_sgemm_64x32_sliced1x4_nt
+  1591 op  s7   aten::sum                            sub=13807958 [13807975,13807981] void at::native::reduce_kernel
+  1592 op  s7   aten::cat                            sub=13808308 [13808324,13808325] void at::native::
+  1593 op  s7   aten::cat                            sub=13808896 [13808913,13808927] void at::native::
+  1594 op  s7   aten::add                            sub=13809976 [13809993,13809996] void at::native::vectorized_elementwise_
+  1595 op  s22  aten::cat                            sub=13818315 [13818333,13818334] void at::native::
+  1596 op  s22  aten::div_                           sub=13818877 [13818894,13818895] void at::native::vectorized_elementwise_
+  1597 event_record  s22 ev=223 t=13821120.0
+  1598 event_wait    s26 ev=223 t=13821136.0
+  1599 op  s26  nccl::reduce_scatter_tensor          sub=13821178 [13821196,13848555] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1600 event_record  s26 ev=445 t=13821315.3
+  1601 event_record  s26 ev=446 t=13821347.0
+  1602 event_wait    s22 ev=445 t=13821406.3
+  1603 op  s22  aten::copy_                          sub=13824783 [13848557,13848557] Memcpy DtoD
+  1604 op  s22  aten::copy_                          sub=13826229 [13848559,13848559] Memcpy DtoD
+  1605 op  s22  aten::copy_                          sub=13827652 [13848562,13848562] Memcpy DtoD
+  1606 event_record  s22 ev=447 t=13828537.6
+  1607 event_record  s7 ev=448 t=13829043.8
+  1608 event_wait    s22 ev=448 t=13829055.6
+  1609 op  s22  aten::div_                           sub=13832941 [13848564,13848566] void at::native::vectorized_elementwise_
+  1610 event_record  s22 ev=223 t=13834904.6
+  1611 event_wait    s26 ev=223 t=13834919.0
+  1612 op  s26  nccl::reduce_scatter_tensor          sub=13834948 [13848569,13874391] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1613 event_record  s26 ev=449 t=13834999.6
+  1614 event_record  s26 ev=450 t=13835025.8
+  1615 event_wait    s22 ev=449 t=13835073.6
+  1616 op  s22  aten::copy_                          sub=13837136 [13874392,13874395] Memcpy DtoD
+  1617 event_record  s22 ev=451 t=13837708.6
+  1618 event_record  s7 ev=452 t=13837805.6
+  1619 event_wait    s22 ev=452 t=13837819.3
+  1620 op  s22  aten::copy_                          sub=13839084 [13874396,13874398] Memcpy DtoD
+  1621 event_record  s7 ev=453 t=13839591.0
+  1622 event_wait    s22 ev=453 t=13839602.6
+  1623 op  s22  aten::copy_                          sub=13840702 [13874399,13874404] Memcpy DtoD
+  1624 event_record  s7 ev=454 t=13841198.8
+  1625 event_wait    s22 ev=454 t=13841210.6
+  1626 op  s22  aten::copy_                          sub=13842439 [13874406,13874409] Memcpy DtoD
+  1627 op  s7   aten::add                            sub=13857906 [13857924,13857929] void at::native::vectorized_elementwise_
+  1628 op  s7   aten::sum                            sub=13858198 [13858215,13858221] void at::native::reduce_kernel
+  1629 event_record  s7 ev=455 t=13858668.0
+  1630 event_wait    s22 ev=455 t=13858680.6
+  1631 op  s22  aten::copy_                          sub=13859786 [13874409,13874411] Memcpy DtoD
+  1632 op  s18  aten::cat                            sub=13864161 [13864180,13864184] void at::native::
+  1633 event_record  s18 ev=0 t=13865727.0
+  1634 event_wait    s14 ev=0 t=13865741.6
+  1635 op  s14  nccl::all_gather_into_tensor         sub=13865772 [13865788,13905263] ncclDevKernel_AllGather_RING_LL
+  1636 event_record  s14 ev=456 t=13865821.8
+  1637 event_record  s14 ev=457 t=13865869.8
+  1638 event_wait    s18 ev=456 t=13866925.6
+  1639 op  s18  aten::cat                            sub=13869939 [13905266,13905267] void at::native::
+  1640 op  s18  aten::cat                            sub=13875686 [13905269,13905270] void at::native::
+  1641 event_record  s18 ev=458 t=13878178.3
+  1642 event_record  s18 ev=459 t=13878326.6
+  1643 event_record  s18 ev=460 t=13878375.6
+  1644 event_wait    s7 ev=460 t=13878390.3
+  1645 op  s7   aten::native_layer_norm_backward     sub=13879574 [13905271,13905286] void at::native::elementwise_kernel +2
+  1646 event_record  s7 ev=461 t=13880151.3
+  1647 event_wait    s22 ev=461 t=13880164.6
+  1648 op  s22  aten::copy_                          sub=13881284 [13905289,13905291] Memcpy DtoD
+  1649 event_record  s7 ev=462 t=13882100.6
+  1650 event_wait    s22 ev=462 t=13882112.6
+  1651 op  s22  aten::copy_                          sub=13883214 [13905292,13905296] Memcpy DtoD
+  1652 op  s7   aten::add                            sub=13889936 [13905288,13905294] void at::native::vectorized_elementwise_
+  1653 event_record  s18 ev=0 t=13895302.3
+  1654 event_wait    s14 ev=0 t=13895317.8
+  1655 op  s14  nccl::all_gather_into_tensor         sub=13895349 [13905273,13942376] ncclDevKernel_AllGather_RING_LL
+  1656 event_record  s14 ev=463 t=13895392.8
+  1657 event_record  s14 ev=464 t=13895418.8
+  1658 event_wait    s18 ev=463 t=13897308.8
+  1659 event_record  s18 ev=465 t=13897376.3
+  1660 event_record  s18 ev=466 t=13897417.6
+  1661 event_wait    s7 ev=466 t=13897428.8
+  1662 op  s18  aten::cat                            sub=13901069 [13942380,13942386] void at::native::
+  1663 event_record  s18 ev=0 t=13902612.0
+  1664 event_wait    s14 ev=0 t=13902626.8
+  1665 op  s14  nccl::all_gather_into_tensor         sub=13902656 [13942388,13960339] ncclDevKernel_AllGather_RING_LL
+  1666 event_record  s14 ev=467 t=13902699.6
+  1667 event_record  s14 ev=468 t=13902731.6
+  1668 sync_event    s- ev=458 t=13903574.6
+  1669 event_wait    s18 ev=467 t=13905320.0
+  1670 op  s18  aten::cat                            sub=13907926 [13960341,13960347] void at::native::
+  1671 op  s18  aten::cat                            sub=13912554 [13960348,13960351] void at::native::
+  1672 event_record  s18 ev=469 t=13915128.0
+  1673 event_record  s18 ev=470 t=13915269.8
+  1674 event_record  s18 ev=471 t=13915310.8
+  1675 event_wait    s7 ev=471 t=13915322.0
+  1676 op  s7   aten::mm                             sub=13916546 [13960353,13960384] volta_sgemm_128x64_nn
+  1677 op  s7   aten::mm                             sub=13917720 [13960387,13960427] Memset +1
+  1678 op  s7   aten::sum                            sub=13918241 [13960430,13960441] void at::native::reduce_kernel
+  1679 op  s7   aten::copy_                          sub=13918771 [13960443,13960460] void at::native::elementwise_kernel
+  1680 op  s22  aten::cat                            sub=13934686 [13934704,13934708] void at::native::
+  1681 op  s22  aten::div_                           sub=13935247 [13935265,13935268] void at::native::vectorized_elementwise_
+  1682 event_record  s22 ev=223 t=13937216.8
+  1683 event_wait    s26 ev=223 t=13937232.3
+  1684 op  s26  nccl::reduce_scatter_tensor          sub=13937270 [13937286,14000530] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1685 event_record  s26 ev=472 t=13937321.0
+  1686 event_record  s26 ev=473 t=13937346.8
+  1687 event_wait    s22 ev=472 t=13937397.3
+  1688 op  s22  aten::copy_                          sub=13942249 [14000533,14000537] Memcpy DtoD
+  1689 op  s22  aten::copy_                          sub=13943824 [14000539,14000543] Memcpy DtoD
+  1690 op  s22  aten::copy_                          sub=13945355 [14000545,14000550] Memcpy DtoD
+  1691 op  s22  aten::copy_                          sub=13946884 [14000552,14000556] Memcpy DtoD
+  1692 op  s22  aten::copy_                          sub=13948480 [14000558,14000562] Memcpy DtoD
+  1693 op  s22  aten::copy_                          sub=13950023 [14000563,14000567] Memcpy DtoD
+  1694 event_record  s22 ev=474 t=13951098.8
+  1695 event_record  s7 ev=475 t=13951712.0
+  1696 event_wait    s22 ev=475 t=13951726.6
+  1697 op  s22  aten::copy_                          sub=13953051 [14000568,14000576] Memcpy DtoD
+  1698 op  s22  aten::div_                           sub=13957817 [14000579,14000585] void at::native::vectorized_elementwise_
+  1699 event_record  s22 ev=223 t=13960209.0
+  1700 event_wait    s26 ev=223 t=13960227.3
+  1701 op  s26  nccl::reduce_scatter_tensor          sub=13960263 [14000586,14033327] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1702 event_record  s26 ev=476 t=13960314.6
+  1703 event_record  s26 ev=477 t=13960350.3
+  1704 event_wait    s22 ev=476 t=13960407.6
+  1705 op  s22  aten::copy_                          sub=13962469 [14033329,14033334] Memcpy DtoD
+  1706 event_record  s22 ev=478 t=13963438.8
+  1707 event_record  s7 ev=479 t=13964456.8
+  1708 event_wait    s22 ev=479 t=13964469.6
+  1709 op  s22  aten::copy_                          sub=13965561 [14033337,14033341] Memcpy DtoD
+  1710 op  s7   aten::gelu_backward                  sub=13972424 [13972442,13972453] void at::native::vectorized_elementwise_
+  1711 op  s18  aten::cat                            sub=13976149 [13976168,13976174] void at::native::
+  1712 event_record  s18 ev=0 t=13977712.6
+  1713 event_wait    s14 ev=0 t=13977727.3
+  1714 op  s14  nccl::all_gather_into_tensor         sub=13977758 [13977775,14057501] ncclDevKernel_AllGather_RING_LL
+  1715 event_record  s14 ev=480 t=13977812.3
+  1716 event_record  s14 ev=481 t=13977838.8
+  1717 event_wait    s18 ev=480 t=13978885.3
+  1718 op  s18  aten::cat                            sub=13981678 [14057503,14057510] void at::native::
+  1719 op  s18  aten::cat                            sub=13986700 [14057512,14057515] void at::native::
+  1720 event_record  s18 ev=482 t=13989263.8
+  1721 event_record  s18 ev=483 t=13989387.6
+  1722 event_record  s18 ev=484 t=13989425.0
+  1723 event_wait    s7 ev=484 t=13989437.3
+  1724 op  s7   aten::mm                             sub=13990707 [14057519,14057573] volta_sgemm_64x64_nn +1
+  1725 op  s7   aten::mm                             sub=13992029 [14057576,14057618] volta_sgemm_128x64_nt
+  1726 op  s7   aten::sum                            sub=13992600 [14057621,14057632] void at::native::reduce_kernel
+  1727 op  s7   aten::copy_                          sub=13993154 [14057634,14057651] void at::native::elementwise_kernel
+  1728 op  s22  aten::div_                           sub=13997251 [14033343,14033347] void at::native::vectorized_elementwise_
+  1729 event_record  s22 ev=223 t=13999725.6
+  1730 event_wait    s26 ev=223 t=13999746.3
+  1731 op  s26  nccl::reduce_scatter_tensor          sub=13999787 [14033348,14078082] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1732 event_record  s26 ev=485 t=13999840.0
+  1733 event_record  s26 ev=486 t=13999872.8
+  1734 event_wait    s22 ev=485 t=13999937.0
+  1735 op  s22  aten::copy_                          sub=14002679 [14078084,14078087] Memcpy DtoD
+  1736 event_record  s22 ev=487 t=14003824.8
+  1737 event_record  s7 ev=488 t=14004500.8
+  1738 event_wait    s22 ev=488 t=14004514.3
+  1739 op  s22  aten::copy_                          sub=14005734 [14078089,14078093] Memcpy DtoD
+  1740 op  s22  aten::div_                           sub=14009982 [14078096,14078100] void at::native::vectorized_elementwise_
+  1741 event_record  s22 ev=223 t=14012094.0
+  1742 event_wait    s26 ev=223 t=14012112.3
+  1743 op  s26  nccl::reduce_scatter_tensor          sub=14012149 [14078103,14100515] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1744 event_record  s26 ev=489 t=14012199.8
+  1745 event_record  s26 ev=490 t=14012241.8
+  1746 event_wait    s22 ev=489 t=14012299.8
+  1747 op  s22  aten::copy_                          sub=14014373 [14100516,14100520] Memcpy DtoD
+  1748 event_record  s22 ev=491 t=14015312.0
+  1749 event_record  s7 ev=492 t=14016319.8
+  1750 event_wait    s22 ev=492 t=14016334.3
+  1751 op  s22  aten::copy_                          sub=14017448 [14100522,14100525] Memcpy DtoD
+  1752 op  s18  aten::cat                            sub=14028513 [14057517,14057520] void at::native::
+  1753 event_record  s18 ev=0 t=14030560.8
+  1754 event_wait    s14 ev=0 t=14030579.6
+  1755 op  s14  nccl::all_gather_into_tensor         sub=14030635 [14057542,14116529] ncclDevKernel_AllGather_RING_LL
+  1756 event_record  s14 ev=493 t=14030689.3
+  1757 event_record  s14 ev=494 t=14030723.6
+  1758 event_wait    s18 ev=493 t=14031854.0
+  1759 op  s18  aten::cat                            sub=14034729 [14116532,14116534] void at::native::
+  1760 op  s18  aten::cat                            sub=14039740 [14116536,14116537] void at::native::
+  1761 event_record  s18 ev=495 t=14042227.6
+  1762 sync_event    s- ev=482 t=14042279.0
+  1763 event_record  s18 ev=496 t=14057639.6
+  1764 event_record  s18 ev=497 t=14057687.3
+  1765 event_wait    s7 ev=497 t=14057701.8
+  1766 op  s7   aten::native_layer_norm_backward     sub=14058992 [14116539,14116549] void at::native:: +1
+  1767 event_record  s7 ev=498 t=14059631.8
+  1768 event_wait    s22 ev=498 t=14059647.0
+  1769 op  s22  aten::copy_                          sub=14060887 [14116552,14116555] Memcpy DtoD
+  1770 event_record  s7 ev=499 t=14061709.3
+  1771 event_wait    s22 ev=499 t=14061721.3
+  1772 op  s22  aten::copy_                          sub=14062803 [14116556,14116557] Memcpy DtoD
+  1773 op  s7   aten::add                            sub=14070019 [14116551,14116558] void at::native::vectorized_elementwise_
+  1774 op  s18  aten::cat                            sub=14073997 [14116539,14116544] void at::native::
+  1775 event_record  s18 ev=0 t=14076920.0
+  1776 event_wait    s14 ev=0 t=14076936.6
+  1777 op  s14  nccl::all_gather_into_tensor         sub=14076978 [14116548,14328950] ncclDevKernel_AllGather_RING_LL
+  1778 event_record  s14 ev=500 t=14077023.3
+  1779 event_record  s14 ev=501 t=14077052.6
+  1780 event_wait    s18 ev=500 t=14077956.0
+  1781 op  s18  aten::cat                            sub=14081132 [14328952,14328954] void at::native::
+  1782 op  s18  aten::cat                            sub=14086206 [14328955,14328956] void at::native::
+  1783 op  s18  aten::cat                            sub=14090960 [14328957,14328960] void at::native::
+  1784 op  s18  aten::cat                            sub=14096588 [14328961,14328962] void at::native::
+  1785 event_record  s18 ev=502 t=14099546.0
+  1786 sync_event    s- ev=495 t=14099614.8
+  1787 event_record  s18 ev=503 t=14116628.8
+  1788 event_record  s18 ev=504 t=14116726.0
+  1789 sync_event    s- ev=502 t=14116768.6
+  1790 event_record  s18 ev=505 t=14329134.6
+  1791 event_record  s18 ev=506 t=14329187.3
+  1792 event_wait    s7 ev=506 t=14329202.6
+  1793 op  s7   aten::clone                          sub=14329874 [14329897,14329900] void at::native::elementwise_kernel
+  1794 op  s7   aten::mm                             sub=14331076 [14331093,14331111] volta_sgemm_64x32_sliced1x4_nn
+  1795 op  s7   aten::mm                             sub=14331702 [14331718,14331732] volta_sgemm_64x32_sliced1x4_nt
+  1796 op  s7   aten::sum                            sub=14332180 [14332198,14332206] void at::native::reduce_kernel
+  1797 op  s7   aten::copy_                          sub=14332707 [14332724,14332729] void at::native::elementwise_kernel
+  1798 op  s7   aten::bmm                            sub=14334090 [14334106,14334114] volta_sgemm_64x64_nt
+  1799 op  s7   aten::bmm                            sub=14334560 [14334576,14334585] volta_sgemm_64x64_tn
+  1800 op  s7   aten::_softmax_backward_data         sub=14334994 [14335011,14335031] void at::native::vectorized_elementwise_ +1
+  1801 op  s7   aten::bmm                            sub=14335865 [14335882,14335891] volta_sgemm_64x64_nn
+  1802 op  s7   aten::bmm                            sub=14336359 [14336375,14336383] volta_sgemm_64x64_nt
+  1803 op  s7   aten::div                            sub=14336840 [14336856,14336857] void at::native::vectorized_elementwise_
+  1804 op  s7   aten::clone                          sub=14337269 [14337285,14337288] void at::native::elementwise_kernel
+  1805 op  s7   aten::clone                          sub=14338226 [14338242,14338244] void at::native::elementwise_kernel
+  1806 op  s7   aten::mm                             sub=14339517 [14339533,14339551] volta_sgemm_64x32_sliced1x4_nn
+  1807 op  s7   aten::clone                          sub=14340001 [14340018,14340021] void at::native::elementwise_kernel
+  1808 op  s7   aten::mm                             sub=14340910 [14340925,14340941] volta_sgemm_64x32_sliced1x4_nt
+  1809 op  s7   aten::sum                            sub=14341367 [14341384,14341391] void at::native::reduce_kernel
+  1810 op  s7   aten::clone                          sub=14342232 [14342248,14342252] void at::native::elementwise_kernel
+  1811 op  s7   aten::mm                             sub=14342768 [14342783,14342801] volta_sgemm_64x32_sliced1x4_nn
+  1812 op  s7   aten::clone                          sub=14343263 [14343279,14343281] void at::native::elementwise_kernel
+  1813 op  s7   aten::clone                          sub=14343892 [14343909,14343912] void at::native::elementwise_kernel
+  1814 op  s7   aten::mm                             sub=14344470 [14344485,14344500] volta_sgemm_64x32_sliced1x4_nt
+  1815 op  s7   aten::sum                            sub=14344932 [14344949,14344953] void at::native::reduce_kernel
+  1816 op  s7   aten::mm                             sub=14346064 [14346079,14346097] volta_sgemm_64x32_sliced1x4_nn
+  1817 op  s7   aten::clone                          sub=14346515 [14346531,14346534] void at::native::elementwise_kernel
+  1818 op  s7   aten::mm                             sub=14509074 [14509117,14509131] volta_sgemm_64x32_sliced1x4_nt
+  1819 op  s7   aten::sum                            sub=14509699 [14509723,14509730] void at::native::reduce_kernel
+  1820 op  s7   aten::cat                            sub=14510129 [14510147,14510148] void at::native::
+  1821 op  s7   aten::cat                            sub=14510758 [14510776,14510789] void at::native::
+  1822 op  s7   aten::add                            sub=14511961 [14511979,14511982] void at::native::vectorized_elementwise_
+  1823 op  s22  aten::cat                            sub=14520394 [14520414,14520415] void at::native::
+  1824 op  s22  aten::div_                           sub=14520956 [14520974,14520975] void at::native::vectorized_elementwise_
+  1825 event_record  s22 ev=223 t=14523008.8
+  1826 event_wait    s26 ev=223 t=14523027.6
+  1827 op  s26  nccl::reduce_scatter_tensor          sub=14523074 [14523091,14523163] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1828 event_record  s26 ev=507 t=14523129.0
+  1829 event_record  s26 ev=508 t=14523159.8
+  1830 event_wait    s22 ev=507 t=14523224.0
+  1831 op  s22  aten::copy_                          sub=14527068 [14527108,14527108] Memcpy DtoD
+  1832 op  s22  aten::copy_                          sub=14528564 [14528588,14528588] Memcpy DtoD
+  1833 op  s22  aten::copy_                          sub=14529849 [14529870,14529870] Memcpy DtoD
+  1834 event_record  s22 ev=509 t=14530750.6
+  1835 event_record  s7 ev=510 t=14531279.6
+  1836 event_wait    s22 ev=510 t=14531292.3
+  1837 op  s22  aten::div_                           sub=14534900 [14534919,14534921] void at::native::vectorized_elementwise_
+  1838 event_record  s22 ev=223 t=14537075.8
+  1839 event_wait    s26 ev=223 t=14537090.6
+  1840 op  s26  nccl::reduce_scatter_tensor          sub=14537134 [14537150,14541594] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1841 event_record  s26 ev=511 t=14537182.3
+  1842 event_record  s26 ev=512 t=14537227.8
+  1843 event_wait    s22 ev=511 t=14537290.8
+  1844 op  s22  aten::copy_                          sub=14539791 [14541595,14541596] Memcpy DtoD
+  1845 event_record  s22 ev=513 t=14540495.0
+  1846 event_record  s7 ev=514 t=14540634.3
+  1847 event_wait    s22 ev=514 t=14540649.3
+  1848 op  s22  aten::copy_                          sub=14542115 [14542147,14542148] Memcpy DtoD
+  1849 event_record  s7 ev=515 t=14542782.3
+  1850 event_wait    s22 ev=515 t=14542796.8
+  1851 op  s22  aten::copy_                          sub=14543940 [14543963,14543966] Memcpy DtoD
+  1852 event_record  s7 ev=516 t=14544434.6
+  1853 event_wait    s22 ev=516 t=14544446.8
+  1854 op  s22  aten::copy_                          sub=14545528 [14545550,14545551] Memcpy DtoD
+  1855 op  s7   aten::add                            sub=14558497 [14558516,14558518] void at::native::vectorized_elementwise_
+  1856 op  s7   aten::sum                            sub=14558795 [14558813,14558817] void at::native::reduce_kernel
+  1857 event_record  s7 ev=517 t=14559264.8
+  1858 event_wait    s22 ev=517 t=14559277.0
+  1859 op  s22  aten::copy_                          sub=14560355 [14560377,14560377] Memcpy DtoD
+  1860 op  s18  aten::cat                            sub=14564729 [14564749,14564750] void at::native::
+  1861 event_record  s18 ev=0 t=14566287.0
+  1862 event_wait    s14 ev=0 t=14566302.3
+  1863 op  s14  nccl::all_gather_into_tensor         sub=14566338 [14566356,14566438] ncclDevKernel_AllGather_RING_LL
+  1864 event_record  s14 ev=518 t=14566388.3
+  1865 event_record  s14 ev=519 t=14566432.3
+  1866 event_wait    s18 ev=518 t=14567519.8
+  1867 op  s18  aten::cat                            sub=14570337 [14570357,14570358] void at::native::
+  1868 op  s18  aten::cat                            sub=14575351 [14575371,14575372] void at::native::
+  1869 event_record  s18 ev=520 t=14577908.6
+  1870 event_record  s18 ev=521 t=14578037.3
+  1871 event_record  s18 ev=522 t=14578078.6
+  1872 event_wait    s7 ev=522 t=14578092.3
+  1873 op  s7   aten::native_layer_norm_backward     sub=14579171 [14579188,14579247] void at::native::elementwise_kernel +2
+  1874 event_record  s7 ev=523 t=14579849.0
+  1875 event_wait    s22 ev=523 t=14579863.6
+  1876 op  s22  aten::copy_                          sub=14581064 [14581091,14581091] Memcpy DtoD
+  1877 event_record  s7 ev=524 t=14581887.8
+  1878 event_wait    s22 ev=524 t=14581899.6
+  1879 op  s22  aten::copy_                          sub=14583025 [14583047,14583047] Memcpy DtoD
+  1880 op  s7   aten::add                            sub=14589829 [14589845,14589847] void at::native::vectorized_elementwise_
+  1881 event_record  s18 ev=525 t=14593100.0
+  1882 event_wait    s7 ev=525 t=14593111.8
+  1883 op  s18  aten::cat                            sub=14596810 [14596828,14596830] void at::native::
+  1884 event_record  s18 ev=0 t=14598383.8
+  1885 event_wait    s14 ev=0 t=14598399.0
+  1886 op  s14  nccl::all_gather_into_tensor         sub=14598431 [14598449,14603081] ncclDevKernel_AllGather_RING_LL
+  1887 event_record  s14 ev=526 t=14598484.6
+  1888 event_record  s14 ev=527 t=14598511.8
+  1889 event_wait    s18 ev=526 t=14599592.0
+  1890 op  s18  aten::cat                            sub=14602371 [14603082,14603085] void at::native::
+  1891 op  s18  aten::cat                            sub=14607294 [14607313,14607314] void at::native::
+  1892 event_record  s18 ev=528 t=14609846.6
+  1893 event_record  s18 ev=529 t=14609978.8
+  1894 event_record  s18 ev=530 t=14610023.3
+  1895 event_wait    s7 ev=530 t=14610035.3
+  1896 op  s7   aten::mm                             sub=14611444 [14611464,14611492] volta_sgemm_128x64_nn
+  1897 op  s7   aten::mm                             sub=14612750 [14612772,14612819] Memset +1
+  1898 op  s7   aten::sum                            sub=14613329 [14613347,14613355] void at::native::reduce_kernel
+  1899 op  s7   aten::copy_                          sub=14613844 [14613861,14613874] void at::native::elementwise_kernel
+  1900 op  s22  aten::cat                            sub=14630259 [14630278,14630281] void at::native::
+  1901 op  s22  aten::div_                           sub=14630917 [14630935,14630936] void at::native::vectorized_elementwise_
+  1902 event_record  s22 ev=223 t=14633246.8
+  1903 event_wait    s26 ev=223 t=14633263.3
+  1904 op  s26  nccl::reduce_scatter_tensor          sub=14633295 [14633312,14633556] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1905 event_record  s26 ev=531 t=14633345.8
+  1906 event_record  s26 ev=532 t=14633374.0
+  1907 event_wait    s22 ev=531 t=14633426.6
+  1908 op  s22  aten::copy_                          sub=14638862 [14638893,14638894] Memcpy DtoD
+  1909 op  s22  aten::copy_                          sub=14640466 [14640493,14640493] Memcpy DtoD
+  1910 op  s22  aten::copy_                          sub=14642003 [14642027,14642028] Memcpy DtoD
+  1911 op  s22  aten::copy_                          sub=14643544 [14643567,14643567] Memcpy DtoD
+  1912 op  s22  aten::copy_                          sub=14644994 [14645016,14645016] Memcpy DtoD
+  1913 op  s22  aten::copy_                          sub=14646274 [14646295,14646295] Memcpy DtoD
+  1914 event_record  s22 ev=533 t=14647161.3
+  1915 event_record  s7 ev=534 t=14647679.8
+  1916 event_wait    s22 ev=534 t=14647700.0
+  1917 op  s22  aten::copy_                          sub=14648813 [14648837,14648839] Memcpy DtoD
+  1918 op  s22  aten::div_                           sub=14653202 [14653222,14653224] void at::native::vectorized_elementwise_
+  1919 event_record  s22 ev=223 t=14655518.8
+  1920 event_wait    s26 ev=223 t=14655537.0
+  1921 op  s26  nccl::reduce_scatter_tensor          sub=14655573 [14655591,14656819] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1922 event_record  s26 ev=535 t=14655631.0
+  1923 event_record  s26 ev=536 t=14655662.8
+  1924 event_wait    s22 ev=535 t=14655722.6
+  1925 op  s22  aten::copy_                          sub=14658174 [14658204,14658205] Memcpy DtoD
+  1926 event_record  s22 ev=537 t=14659086.6
+  1927 event_record  s7 ev=538 t=14660051.8
+  1928 event_wait    s22 ev=538 t=14660063.6
+  1929 op  s22  aten::copy_                          sub=14661162 [14661185,14661186] Memcpy DtoD
+  1930 op  s7   aten::gelu_backward                  sub=14668193 [14668212,14668220] void at::native::vectorized_elementwise_
+  1931 op  s18  aten::cat                            sub=14671884 [14671903,14671906] void at::native::
+  1932 event_record  s18 ev=0 t=14673443.8
+  1933 event_wait    s14 ev=0 t=14673458.8
+  1934 op  s14  nccl::all_gather_into_tensor         sub=14673490 [14673507,14676411] ncclDevKernel_AllGather_RING_LL
+  1935 event_record  s14 ev=539 t=14673540.6
+  1936 event_record  s14 ev=540 t=14673588.3
+  1937 event_wait    s18 ev=539 t=14674667.6
+  1938 op  s18  aten::cat                            sub=14677438 [14677463,14677466] void at::native::
+  1939 op  s18  aten::cat                            sub=14682487 [14682506,14682507] void at::native::
+  1940 event_record  s18 ev=541 t=14685062.0
+  1941 event_record  s18 ev=542 t=14685194.3
+  1942 event_record  s18 ev=543 t=14685231.8
+  1943 event_wait    s7 ev=543 t=14685243.3
+  1944 op  s7   aten::mm                             sub=14686478 [14686495,14686543] volta_sgemm_64x64_nn +1
+  1945 op  s7   aten::mm                             sub=14687681 [14687697,14687725] volta_sgemm_128x64_nt
+  1946 op  s7   aten::sum                            sub=14688163 [14688181,14688189] void at::native::reduce_kernel
+  1947 op  s7   aten::copy_                          sub=14688678 [14688696,14688707] void at::native::elementwise_kernel
+  1948 op  s22  aten::div_                           sub=14692344 [14692363,14692364] void at::native::vectorized_elementwise_
+  1949 event_record  s22 ev=223 t=14694284.3
+  1950 event_wait    s26 ev=223 t=14694299.0
+  1951 op  s26  nccl::reduce_scatter_tensor          sub=14694330 [14694346,14694386] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1952 event_record  s26 ev=544 t=14694377.3
+  1953 event_record  s26 ev=545 t=14694403.8
+  1954 event_wait    s22 ev=544 t=14694453.8
+  1955 op  s22  aten::copy_                          sub=14696864 [14696891,14696892] Memcpy DtoD
+  1956 event_record  s22 ev=546 t=14697920.3
+  1957 event_record  s7 ev=547 t=14698488.3
+  1958 event_wait    s22 ev=547 t=14698501.8
+  1959 op  s22  aten::copy_                          sub=14699869 [14699895,14699897] Memcpy DtoD
+  1960 op  s22  aten::div_                           sub=14704330 [14704348,14704350] void at::native::vectorized_elementwise_
+  1961 event_record  s22 ev=223 t=14706281.3
+  1962 event_wait    s26 ev=223 t=14706296.3
+  1963 op  s26  nccl::reduce_scatter_tensor          sub=14706326 [14706342,14707812] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  1964 event_record  s26 ev=548 t=14706374.0
+  1965 event_record  s26 ev=549 t=14706419.6
+  1966 event_wait    s22 ev=548 t=14706477.8
+  1967 op  s22  aten::copy_                          sub=14708965 [14708994,14708995] Memcpy DtoD
+  1968 event_record  s22 ev=550 t=14709863.8
+  1969 event_record  s7 ev=551 t=14710720.8
+  1970 event_wait    s22 ev=551 t=14710733.3
+  1971 op  s22  aten::copy_                          sub=14711856 [14711879,14711880] Memcpy DtoD
+  1972 op  s18  aten::cat                            sub=14722162 [14722184,14722185] void at::native::
+  1973 event_record  s18 ev=0 t=14723730.6
+  1974 event_wait    s14 ev=0 t=14723745.6
+  1975 op  s14  nccl::all_gather_into_tensor         sub=14723776 [14723793,14723852] ncclDevKernel_AllGather_RING_LL
+  1976 event_record  s14 ev=552 t=14723823.6
+  1977 event_record  s14 ev=553 t=14723869.3
+  1978 event_wait    s18 ev=552 t=14724929.8
+  1979 op  s18  aten::cat                            sub=14727673 [14727692,14727693] void at::native::
+  1980 op  s18  aten::cat                            sub=14732273 [14732291,14732292] void at::native::
+  1981 event_record  s18 ev=554 t=14734580.0
+  1982 event_record  s18 ev=555 t=14734703.3
+  1983 event_record  s18 ev=556 t=14734741.6
+  1984 event_wait    s7 ev=556 t=14734752.8
+  1985 op  s7   aten::native_layer_norm_backward     sub=14735886 [14735906,14735923] void at::native:: +1
+  1986 event_record  s7 ev=557 t=14736499.8
+  1987 event_wait    s22 ev=557 t=14736511.6
+  1988 op  s22  aten::copy_                          sub=14737598 [14737623,14737624] Memcpy DtoD
+  1989 event_record  s7 ev=558 t=14738421.3
+  1990 event_wait    s22 ev=558 t=14738433.0
+  1991 op  s22  aten::copy_                          sub=14739646 [14739669,14739669] Memcpy DtoD
+  1992 op  s7   aten::add                            sub=14746154 [14746171,14746173] void at::native::vectorized_elementwise_
+  1993 op  s18  aten::cat                            sub=14749831 [14749849,14749852] void at::native::
+  1994 event_record  s18 ev=0 t=14751348.6
+  1995 event_wait    s14 ev=0 t=14751363.3
+  1996 op  s14  nccl::all_gather_into_tensor         sub=14751393 [14751409,14764367] ncclDevKernel_AllGather_RING_LL
+  1997 event_record  s14 ev=559 t=14751441.6
+  1998 event_record  s14 ev=560 t=14751476.0
+  1999 event_wait    s18 ev=559 t=14752534.6
+  2000 op  s18  aten::cat                            sub=14755292 [14764368,14764369] void at::native::
+  2001 op  s18  aten::cat                            sub=14760674 [14764371,14764372] void at::native::
+  2002 op  s18  aten::cat                            sub=14765482 [14765502,14765505] void at::native::
+  2003 op  s18  aten::cat                            sub=14769850 [14769868,14769869] void at::native::
+  2004 event_record  s18 ev=561 t=14772122.6
+  2005 event_record  s18 ev=562 t=14772219.0
+  2006 event_record  s18 ev=563 t=14772293.3
+  2007 event_record  s18 ev=564 t=14772402.8
+  2008 event_record  s18 ev=565 t=14772437.8
+  2009 event_wait    s7 ev=565 t=14772461.6
+  2010 op  s7   aten::clone                          sub=14772936 [14772954,14772957] void at::native::elementwise_kernel
+  2011 op  s7   aten::mm                             sub=14774050 [14774067,14774085] volta_sgemm_64x32_sliced1x4_nn
+  2012 op  s7   aten::mm                             sub=14774608 [14774624,14774639] volta_sgemm_64x32_sliced1x4_nt
+  2013 op  s7   aten::sum                            sub=14775054 [14775071,14775079] void at::native::reduce_kernel
+  2014 op  s7   aten::copy_                          sub=14775864 [14775881,14775886] void at::native::elementwise_kernel
+  2015 op  s7   aten::bmm                            sub=14777496 [14777512,14777520] volta_sgemm_64x64_nt
+  2016 op  s7   aten::bmm                            sub=14777983 [14777999,14778008] volta_sgemm_64x64_tn
+  2017 op  s7   aten::_softmax_backward_data         sub=14778431 [14778448,14778526] void at::native::vectorized_elementwise_ +1
+  2018 op  s7   aten::bmm                            sub=14779324 [14779341,14779349] volta_sgemm_64x64_nn
+  2019 op  s7   aten::bmm                            sub=14779837 [14779853,14779861] volta_sgemm_64x64_nt
+  2020 op  s7   aten::div                            sub=14780332 [14780349,14780350] void at::native::vectorized_elementwise_
+  2021 op  s7   aten::clone                          sub=14780782 [14780797,14780800] void at::native::elementwise_kernel
+  2022 op  s7   aten::clone                          sub=14781676 [14781692,14781694] void at::native::elementwise_kernel
+  2023 op  s7   aten::mm                             sub=14782934 [14782949,14782967] volta_sgemm_64x32_sliced1x4_nn
+  2024 op  s7   aten::clone                          sub=14783511 [14783527,14783530] void at::native::elementwise_kernel
+  2025 op  s7   aten::mm                             sub=14784439 [14784455,14784469] volta_sgemm_64x32_sliced1x4_nt
+  2026 op  s7   aten::sum                            sub=14784922 [14784938,14784945] void at::native::reduce_kernel
+  2027 op  s7   aten::clone                          sub=14785792 [14785808,14785812] void at::native::elementwise_kernel
+  2028 op  s7   aten::mm                             sub=14786316 [14786331,14786349] volta_sgemm_64x32_sliced1x4_nn
+  2029 op  s7   aten::clone                          sub=14786778 [14786794,14786796] void at::native::elementwise_kernel
+  2030 op  s7   aten::clone                          sub=14787417 [14787433,14787437] void at::native::elementwise_kernel
+  2031 op  s7   aten::mm                             sub=14788039 [14788055,14788069] volta_sgemm_64x32_sliced1x4_nt
+  2032 op  s7   aten::sum                            sub=14788553 [14788570,14788574] void at::native::reduce_kernel
+  2033 op  s7   aten::mm                             sub=14789681 [14789696,14789714] volta_sgemm_64x32_sliced1x4_nn
+  2034 op  s7   aten::clone                          sub=14790123 [14790139,14790141] void at::native::elementwise_kernel
+  2035 op  s7   aten::mm                             sub=14791004 [14791019,14791033] volta_sgemm_64x32_sliced1x4_nt
+  2036 op  s7   aten::sum                            sub=14791511 [14791528,14791534] void at::native::reduce_kernel
+  2037 op  s7   aten::cat                            sub=14791853 [14791869,14791870] void at::native::
+  2038 op  s7   aten::cat                            sub=14792441 [14792459,14792473] void at::native::
+  2039 op  s7   aten::add                            sub=14793525 [14793542,14793545] void at::native::vectorized_elementwise_
+  2040 op  s22  aten::cat                            sub=14801818 [14801839,14801840] void at::native::
+  2041 op  s22  aten::div_                           sub=14802360 [14802377,14802378] void at::native::vectorized_elementwise_
+  2042 event_record  s22 ev=223 t=14804376.0
+  2043 event_wait    s26 ev=223 t=14804391.8
+  2044 op  s26  nccl::reduce_scatter_tensor          sub=14804431 [14804449,14823408] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  2045 event_record  s26 ev=566 t=14804481.3
+  2046 event_record  s26 ev=567 t=14804509.6
+  2047 event_wait    s22 ev=566 t=14804560.8
+  2048 op  s22  aten::copy_                          sub=14807592 [14823410,14823410] Memcpy DtoD
+  2049 op  s22  aten::copy_                          sub=14808899 [14823412,14823412] Memcpy DtoD
+  2050 op  s22  aten::copy_                          sub=14810201 [14823415,14823415] Memcpy DtoD
+  2051 event_record  s22 ev=568 t=14811097.6
+  2052 event_record  s7 ev=569 t=14811617.3
+  2053 event_wait    s22 ev=569 t=14811629.3
+  2054 op  s22  aten::div_                           sub=14815148 [14823417,14823419] void at::native::vectorized_elementwise_
+  2055 event_record  s22 ev=223 t=14817111.6
+  2056 event_wait    s26 ev=223 t=14817125.8
+  2057 op  s26  nccl::reduce_scatter_tensor          sub=14817159 [14823421,14849154] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  2058 event_record  s26 ev=570 t=14817206.0
+  2059 event_record  s26 ev=571 t=14817230.8
+  2060 event_wait    s22 ev=570 t=14817281.6
+  2061 op  s22  aten::copy_                          sub=14819396 [14849155,14849158] Memcpy DtoD
+  2062 event_record  s22 ev=572 t=14820045.8
+  2063 event_record  s7 ev=573 t=14820139.8
+  2064 event_wait    s22 ev=573 t=14820153.3
+  2065 op  s22  aten::copy_                          sub=14821318 [14849160,14849163] Memcpy DtoD
+  2066 event_record  s7 ev=574 t=14821817.6
+  2067 event_wait    s22 ev=574 t=14821829.6
+  2068 op  s22  aten::copy_                          sub=14822928 [14849163,14849167] Memcpy DtoD
+  2069 event_record  s7 ev=575 t=14823534.8
+  2070 event_wait    s22 ev=575 t=14823549.3
+  2071 op  s22  aten::copy_                          sub=14824814 [14849168,14849171] Memcpy DtoD
+  2072 op  s7   aten::add                            sub=14837626 [14837643,14837648] void at::native::vectorized_elementwise_
+  2073 op  s18  aten::cat                            sub=14841468 [14841489,14841493] void at::native::
+  2074 event_record  s18 ev=0 t=14843329.8
+  2075 event_wait    s14 ev=0 t=14843348.3
+  2076 op  s14  nccl::all_gather_into_tensor         sub=14843393 [14843411,14875881] ncclDevKernel_AllGather_RING_LL
+  2077 event_record  s14 ev=576 t=14843455.0
+  2078 event_record  s14 ev=577 t=14843485.3
+  2079 event_wait    s18 ev=576 t=14844536.6
+  2080 op  s18  aten::cat                            sub=14847407 [14875882,14875883] void at::native::
+  2081 op  s18  aten::cat                            sub=14852730 [14875884,14875885] void at::native::
+  2082 event_record  s18 ev=578 t=14855077.6
+  2083 event_record  s18 ev=579 t=14855199.0
+  2084 event_record  s18 ev=580 t=14855245.0
+  2085 event_wait    s7 ev=580 t=14855257.6
+  2086 op  s7   aten::native_layer_norm_backward     sub=14856341 [14875887,14875900] void at::native::elementwise_kernel +2
+  2087 event_record  s7 ev=581 t=14856911.3
+  2088 event_wait    s22 ev=581 t=14856924.3
+  2089 op  s22  aten::copy_                          sub=14858029 [14875901,14875902] Memcpy DtoD
+  2090 event_record  s7 ev=582 t=14858839.0
+  2091 event_wait    s22 ev=582 t=14858851.8
+  2092 op  s22  aten::copy_                          sub=14859941 [14875904,14875904] Memcpy DtoD
+  2093 op  s7   aten::add                            sub=14866509 [14875903,14875905] void at::native::vectorized_elementwise_
+  2094 op  s7   aten::sum                            sub=14866900 [14875906,14875911] void at::native::reduce_kernel
+  2095 op  s7   aten::slice_backward                 sub=14867381 [14875914,14875917] void at::native::vectorized_elementwise_ +1
+  2096 event_record  s7 ev=583 t=14867886.3
+  2097 event_wait    s22 ev=583 t=14867898.8
+  2098 op  s22  aten::copy_                          sub=14868969 [14875921,14875921] Memcpy DtoD
+  2099 event_record  s18 ev=584 t=14869570.0
+  2100 event_wait    s7 ev=584 t=14869583.0
+  2101 op  s7   aten::embedding_dense_backward       sub=14870038 [14875920,14876011] void at::native::vectorized_elementwise_ +1
+  2102 op  s7   aten::add                            sub=14876358 [14876376,14876393] void at::native::elementwise_kernel
+  2103 op  s7   aten::copy_                          sub=14876944 [14876962,14876974] void at::native::elementwise_kernel
+  2104 op  s22  aten::cat                            sub=14892423 [14892442,14892445] void at::native::
+  2105 op  s22  aten::div_                           sub=14892966 [14892982,14892983] void at::native::vectorized_elementwise_
+  2106 event_record  s22 ev=223 t=14894845.8
+  2107 event_wait    s26 ev=223 t=14894861.3
+  2108 op  s26  nccl::reduce_scatter_tensor          sub=14894902 [14894919,14939817] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  2109 event_record  s26 ev=585 t=14894955.0
+  2110 event_record  s26 ev=586 t=14894982.6
+  2111 event_wait    s22 ev=585 t=14895034.8
+  2112 op  s22  aten::copy_                          sub=14899466 [14939820,14939821] Memcpy DtoD
+  2113 op  s22  aten::copy_                          sub=14900769 [14939822,14939822] Memcpy DtoD
+  2114 op  s22  aten::copy_                          sub=14902051 [14939824,14939825] Memcpy DtoD
+  2115 op  s22  aten::copy_                          sub=14903365 [14939827,14939827] Memcpy DtoD
+  2116 op  s22  aten::copy_                          sub=14904656 [14939829,14939829] Memcpy DtoD
+  2117 op  s22  aten::copy_                          sub=14905942 [14939832,14939832] Memcpy DtoD
+  2118 event_record  s22 ev=587 t=14906820.0
+  2119 event_record  s7 ev=588 t=14907318.8
+  2120 event_wait    s22 ev=588 t=14907330.6
+  2121 op  s22  aten::div_                           sub=14910880 [14939835,14939837] void at::native::vectorized_elementwise_
+  2122 event_record  s22 ev=223 t=14912893.3
+  2123 event_wait    s26 ev=223 t=14912908.8
+  2124 op  s26  nccl::reduce_scatter_tensor          sub=14912938 [14939840,14970527] ncclDevKernel_ReduceScatter_Sum_f32_RING
+  2125 event_record  s26 ev=589 t=14912981.6
+  2126 event_record  s26 ev=590 t=14913006.8
+  2127 event_wait    s22 ev=589 t=14913055.0
+  2128 op  s22  aten::copy_                          sub=14915103 [14970528,14970529] Memcpy DtoD
+  2129 event_record  s22 ev=591 t=14915675.3
+  2130 sync_stream   s7 ev=- t=14916042.8
+  2131 op  s7   aten::lift_fresh                     sub=14916044 [14916064,14916065] Memcpy HtoD
+  2132 event_record  s7 ev=0 t=14919198.6
+  2133 event_wait    s14 ev=0 t=14919249.0
+  2134 op  s14  nccl::broadcast                      sub=14919287 [14919310,14919326] ncclDevKernel_Broadcast_RING_LL
+  2135 event_record  s14 ev=592 t=14919344.3
+  2136 event_record  s14 ev=593 t=14919375.6
+  2137 event_wait    s7 ev=592 t=14919441.0
+  2138 op  s7   aten::_to_copy                       sub=14921217 [14921243,14921244] Memcpy DtoH
+  2139 sync_stream   s7 ev=- t=14921214.6
+  2140 sync_stream   s7 ev=- t=14923826.6
+  2141 op  s7   aten::lift_fresh                     sub=14923829 [14923846,14923846] Memcpy HtoD
+  2142 event_record  s7 ev=0 t=14926232.0
+  2143 event_wait    s14 ev=0 t=14926246.6
+  2144 op  s14  nccl::broadcast                      sub=14926275 [14926292,14926305] ncclDevKernel_Broadcast_RING_LL
+  2145 event_record  s14 ev=594 t=14926317.8
+  2146 event_record  s14 ev=595 t=14926348.3
+  2147 event_wait    s7 ev=594 t=14926402.3
+  2148 op  s7   aten::_to_copy                       sub=14928191 [14928212,14928213] Memcpy DtoH
+  2149 sync_stream   s7 ev=- t=14928187.8
+  2150 sync_stream   s7 ev=- t=14929746.0
+  2151 op  s7   aten::lift_fresh                     sub=14929747 [14929764,14929765] Memcpy HtoD
+  2152 event_record  s7 ev=0 t=14932202.3
+  2153 event_wait    s14 ev=0 t=14932219.3
+  2154 op  s14  nccl::broadcast                      sub=14932251 [14932268,14932280] ncclDevKernel_Broadcast_RING_LL
+  2155 event_record  s14 ev=596 t=14932299.6
+  2156 event_record  s14 ev=597 t=14932329.6
+  2157 event_wait    s7 ev=596 t=14932391.8
+  2158 op  s7   aten::_to_copy                       sub=14934122 [14934140,14934141] Memcpy DtoH
+  2159 sync_stream   s7 ev=- t=14934119.0
+  2160 sync_stream   s22 ev=- t=14935800.0
+  2161 op  s7   aten::_to_copy                       sub=14990225 [14990507,14990509] void at::native::unrolled_elementwise_ke
+  2162 op  s7   aten::linalg_vector_norm             sub=14991586 [15015850,15015855] void at::native::reduce_kernel
+  2163 op  s7   aten::_to_copy                       sub=15017150 [15017173,15017175] void at::native::unrolled_elementwise_ke
+  2164 op  s7   aten::linalg_vector_norm             sub=15018123 [15018141,15018143] void at::native::reduce_kernel
+  2165 op  s7   aten::_to_copy                       sub=15019080 [15019096,15019098] void at::native::unrolled_elementwise_ke
+  2166 op  s7   aten::linalg_vector_norm             sub=15020059 [15020076,15020101] void at::native::reduce_kernel
+  2167 op  s7   aten::_to_copy                       sub=15021024 [15021041,15021042] void at::native::unrolled_elementwise_ke
+  2168 op  s7   aten::linalg_vector_norm             sub=15021925 [15021942,15021944] void at::native::reduce_kernel
+  2169 op  s7   aten::_to_copy                       sub=15022849 [15022866,15022867] void at::native::unrolled_elementwise_ke
+  2170 op  s7   aten::linalg_vector_norm             sub=15023803 [15023820,15023822] void at::native::reduce_kernel
+  2171 op  s7   aten::_to_copy                       sub=15024778 [15024795,15024798] void at::native::unrolled_elementwise_ke
+  2172 op  s7   aten::linalg_vector_norm             sub=15025680 [15025697,15025721] void at::native::reduce_kernel
+  2173 op  s7   aten::_to_copy                       sub=15026610 [15026626,15026627] void at::native::unrolled_elementwise_ke
+  2174 op  s7   aten::linalg_vector_norm             sub=15027560 [15027577,15027579] void at::native::reduce_kernel
+  2175 op  s7   aten::_to_copy                       sub=15028552 [15028568,15028570] void at::native::unrolled_elementwise_ke
+  2176 op  s7   aten::linalg_vector_norm             sub=15029459 [15029476,15029486] void at::native::reduce_kernel
+  2177 op  s7   aten::_to_copy                       sub=15030383 [15030399,15030400] void at::native::unrolled_elementwise_ke
+  2178 op  s7   aten::linalg_vector_norm             sub=15031307 [15031324,15031326] void at::native::reduce_kernel
+  2179 op  s7   aten::_to_copy                       sub=15032277 [15032294,15032295] void at::native::unrolled_elementwise_ke
+  2180 op  s7   aten::linalg_vector_norm             sub=15033188 [15033204,15033206] void at::native::reduce_kernel
+  2181 op  s7   aten::_to_copy                       sub=15034110 [15034126,15034127] void at::native::unrolled_elementwise_ke
+  2182 op  s7   aten::linalg_vector_norm             sub=15035006 [15035022,15035024] void at::native::reduce_kernel
+  2183 op  s7   aten::_to_copy                       sub=15035998 [15036015,15036018] void at::native::unrolled_elementwise_ke
+  2184 op  s7   aten::linalg_vector_norm             sub=15036939 [15036956,15036978] void at::native::reduce_kernel
+  2185 op  s7   aten::_to_copy                       sub=15037874 [15037891,15037892] void at::native::unrolled_elementwise_ke
+  2186 op  s7   aten::linalg_vector_norm             sub=15038767 [15038784,15038786] void at::native::reduce_kernel
+  2187 op  s7   aten::_to_copy                       sub=15039757 [15039774,15039777] void at::native::unrolled_elementwise_ke
+  2188 op  s7   aten::linalg_vector_norm             sub=15040705 [15040721,15040743] void at::native::reduce_kernel
+  2189 op  s7   aten::_to_copy                       sub=15041633 [15041649,15041650] void at::native::unrolled_elementwise_ke
+  2190 op  s7   aten::linalg_vector_norm             sub=15042522 [15042539,15042541] void at::native::reduce_kernel
+  2191 op  s7   aten::_to_copy                       sub=15043526 [15043544,15043545] void at::native::unrolled_elementwise_ke
+  2192 op  s7   aten::linalg_vector_norm             sub=15044492 [15044509,15044511] void at::native::reduce_kernel
+  2193 op  s7   aten::_to_copy                       sub=15045410 [15045427,15045428] void at::native::unrolled_elementwise_ke
+  2194 op  s7   aten::linalg_vector_norm             sub=15046296 [15046312,15046314] void at::native::reduce_kernel
+  2195 op  s7   aten::_to_copy                       sub=15047235 [15047251,15047252] void at::native::unrolled_elementwise_ke
+  2196 op  s7   aten::linalg_vector_norm             sub=15048183 [15048201,15048203] void at::native::reduce_kernel
+  2197 op  s7   aten::_to_copy                       sub=15049126 [15049143,15049146] void at::native::unrolled_elementwise_ke
+  2198 op  s7   aten::linalg_vector_norm             sub=15050010 [15050027,15050051] void at::native::reduce_kernel
+  2199 op  s7   aten::_to_copy                       sub=15050930 [15050947,15050948] void at::native::unrolled_elementwise_ke
+  2200 op  s7   aten::linalg_vector_norm             sub=15051893 [15051910,15051912] void at::native::reduce_kernel
+  2201 op  s7   aten::_to_copy                       sub=15052845 [15052861,15052863] void at::native::unrolled_elementwise_ke
+  2202 op  s7   aten::linalg_vector_norm             sub=15053733 [15053749,15053759] void at::native::reduce_kernel
+  2203 op  s7   aten::_to_copy                       sub=15054668 [15054684,15054685] void at::native::unrolled_elementwise_ke
+  2204 op  s7   aten::linalg_vector_norm             sub=15055603 [15055620,15055622] void at::native::reduce_kernel
+  2205 op  s7   aten::_to_copy                       sub=15056574 [15056590,15056591] void at::native::unrolled_elementwise_ke
+  2206 op  s7   aten::linalg_vector_norm             sub=15057457 [15057473,15057475] void at::native::reduce_kernel
+  2207 op  s7   aten::_to_copy                       sub=15058372 [15058389,15058390] void at::native::unrolled_elementwise_ke
+  2208 op  s7   aten::linalg_vector_norm             sub=15059288 [15059305,15059307] void at::native::reduce_kernel
+  2209 op  s7   aten::_to_copy                       sub=15060252 [15060269,15060272] void at::native::unrolled_elementwise_ke
+  2210 op  s7   aten::linalg_vector_norm             sub=15061166 [15061183,15061205] void at::native::reduce_kernel
+  2211 op  s7   aten::_to_copy                       sub=15062070 [15062086,15062087] void at::native::unrolled_elementwise_ke
+  2212 op  s7   aten::linalg_vector_norm             sub=15062967 [15062984,15062986] void at::native::reduce_kernel
+  2213 op  s7   aten::_to_copy                       sub=15063948 [15063966,15063969] void at::native::unrolled_elementwise_ke
+  2214 op  s7   aten::linalg_vector_norm             sub=15064876 [15064893,15064915] void at::native::reduce_kernel
+  2215 op  s7   aten::_to_copy                       sub=15065789 [15065805,15065806] void at::native::unrolled_elementwise_ke
+  2216 op  s7   aten::linalg_vector_norm             sub=15066690 [15066707,15066709] void at::native::reduce_kernel
+  2217 op  s7   aten::_to_copy                       sub=15067653 [15067670,15067671] void at::native::unrolled_elementwise_ke
+  2218 op  s7   aten::linalg_vector_norm             sub=15068603 [15068619,15068621] void at::native::reduce_kernel
+  2219 op  s7   aten::_to_copy                       sub=15069575 [15069592,15069593] void at::native::unrolled_elementwise_ke
+  2220 op  s7   aten::linalg_vector_norm             sub=15070506 [15070522,15070524] void at::native::reduce_kernel
+  2221 op  s7   aten::_to_copy                       sub=15071461 [15071478,15071479] void at::native::unrolled_elementwise_ke
+  2222 op  s7   aten::linalg_vector_norm             sub=15072411 [15072428,15072430] void at::native::reduce_kernel
+  2223 op  s7   aten::_to_copy                       sub=15073335 [15073352,15073355] void at::native::unrolled_elementwise_ke
+  2224 op  s7   aten::linalg_vector_norm             sub=15074229 [15074246,15074270] void at::native::reduce_kernel
+  2225 op  s7   aten::_to_copy                       sub=15075148 [15075164,15075165] void at::native::unrolled_elementwise_ke
+  2226 op  s7   aten::linalg_vector_norm             sub=15076117 [15076134,15076136] void at::native::reduce_kernel
+  2227 op  s7   aten::_to_copy                       sub=15077068 [15077085,15077088] void at::native::unrolled_elementwise_ke
+  2228 op  s7   aten::linalg_vector_norm             sub=15077956 [15077973,15077983] void at::native::reduce_kernel
+  2229 op  s7   aten::_to_copy                       sub=15078872 [15078888,15078889] void at::native::unrolled_elementwise_ke
+  2230 op  s7   aten::linalg_vector_norm             sub=15079815 [15079832,15079834] void at::native::reduce_kernel
+  2231 op  s7   aten::_to_copy                       sub=15080852 [15080868,15080869] void at::native::unrolled_elementwise_ke
+  2232 op  s7   aten::linalg_vector_norm             sub=15081749 [15081766,15081768] void at::native::reduce_kernel
+  2233 op  s7   aten::_to_copy                       sub=15082709 [15082725,15082726] void at::native::unrolled_elementwise_ke
+  2234 op  s7   aten::linalg_vector_norm             sub=15083729 [15083747,15083749] void at::native::reduce_kernel
+  2235 op  s7   aten::_to_copy                       sub=15084701 [15084717,15084720] void at::native::unrolled_elementwise_ke
+  2236 op  s7   aten::linalg_vector_norm             sub=15085591 [15085608,15085630] void at::native::reduce_kernel
+  2237 op  s7   aten::_to_copy                       sub=15086500 [15086516,15086517] void at::native::unrolled_elementwise_ke
+  2238 op  s7   aten::linalg_vector_norm             sub=15087505 [15087524,15087526] void at::native::reduce_kernel
+  2239 op  s7   aten::_to_copy                       sub=15088633 [15088649,15088652] void at::native::unrolled_elementwise_ke
+  2240 op  s7   aten::linalg_vector_norm             sub=15089528 [15089545,15089567] void at::native::reduce_kernel
+  2241 op  s7   aten::_to_copy                       sub=15090451 [15090468,15090469] void at::native::unrolled_elementwise_ke
+  2242 op  s7   aten::linalg_vector_norm             sub=15091377 [15091394,15091396] void at::native::reduce_kernel
+  2243 op  s7   aten::_to_copy                       sub=15092352 [15092369,15092370] void at::native::unrolled_elementwise_ke
+  2244 op  s7   aten::linalg_vector_norm             sub=15093324 [15093341,15093343] void at::native::reduce_kernel
+  2245 op  s7   aten::_to_copy                       sub=15094268 [15094284,15094285] void at::native::unrolled_elementwise_ke
+  2246 op  s7   aten::linalg_vector_norm             sub=15095155 [15095172,15095174] void at::native::reduce_kernel
+  2247 op  s7   aten::_to_copy                       sub=15096332 [15096351,15096352] void at::native::unrolled_elementwise_ke
+  2248 op  s7   aten::linalg_vector_norm             sub=15097272 [15097289,15097291] void at::native::reduce_kernel
+  2249 op  s7   aten::_to_copy                       sub=15098191 [15098207,15098210] void at::native::unrolled_elementwise_ke
+  2250 op  s7   aten::linalg_vector_norm             sub=15099076 [15099093,15099117] void at::native::reduce_kernel
+  2251 op  s7   aten::_to_copy                       sub=15100064 [15100081,15100082] void at::native::unrolled_elementwise_ke
+  2252 op  s7   aten::linalg_vector_norm             sub=15100998 [15101014,15101016] void at::native::reduce_kernel
+  2253 op  s7   aten::_to_copy                       sub=15101921 [15101938,15101940] void at::native::unrolled_elementwise_ke
+  2254 op  s7   aten::linalg_vector_norm             sub=15102819 [15102836,15102846] void at::native::reduce_kernel
+  2255 op  s7   aten::_to_copy                       sub=15103897 [15103915,15103916] void at::native::unrolled_elementwise_ke
+  2256 op  s7   aten::linalg_vector_norm             sub=15104917 [15104934,15104936] void at::native::reduce_kernel
+  2257 op  s7   aten::_to_copy                       sub=15105830 [15105846,15105847] void at::native::unrolled_elementwise_ke
+  2258 op  s7   aten::linalg_vector_norm             sub=15106721 [15106737,15106739] void at::native::reduce_kernel
+  2259 op  s7   aten::_to_copy                       sub=15107812 [15107830,15107831] void at::native::unrolled_elementwise_ke
+  2260 op  s7   aten::linalg_vector_norm             sub=15108844 [15108861,15108863] void at::native::reduce_kernel
+  2261 op  s7   aten::_to_copy                       sub=15109761 [15109777,15109780] void at::native::unrolled_elementwise_ke
+  2262 op  s7   aten::linalg_vector_norm             sub=15110654 [15110670,15110692] void at::native::reduce_kernel
+  2263 op  s7   aten::_to_copy                       sub=15111626 [15111643,15111644] void at::native::unrolled_elementwise_ke
+  2264 op  s7   aten::linalg_vector_norm             sub=15112585 [15112601,15112604] void at::native::reduce_kernel
+  2265 op  s7   aten::_to_copy                       sub=15113504 [15113520,15113523] void at::native::unrolled_elementwise_ke
+  2266 op  s7   aten::linalg_vector_norm             sub=15114397 [15114414,15114436] void at::native::reduce_kernel
+  2267 op  s7   aten::_to_copy                       sub=15115368 [15115387,15115388] void at::native::unrolled_elementwise_ke
+  2268 op  s7   aten::linalg_vector_norm             sub=15116480 [15116508,15116510] void at::native::reduce_kernel
+  2269 op  s7   aten::_to_copy                       sub=15117409 [15117426,15117427] void at::native::unrolled_elementwise_ke
+  2270 op  s7   aten::linalg_vector_norm             sub=15118305 [15118322,15118324] void at::native::reduce_kernel
+  2271 op  s7   aten::_to_copy                       sub=15119272 [15119288,15119289] void at::native::unrolled_elementwise_ke
+  2272 op  s7   aten::linalg_vector_norm             sub=15120234 [15120251,15120253] void at::native::reduce_kernel
+  2273 op  s7   aten::_to_copy                       sub=15121170 [15121187,15121188] void at::native::unrolled_elementwise_ke
+  2274 op  s7   aten::linalg_vector_norm             sub=15122055 [15122071,15122073] void at::native::reduce_kernel
+  2275 op  s7   aten::_to_copy                       sub=15122969 [15122986,15122989] void at::native::unrolled_elementwise_ke
+  2276 op  s7   aten::linalg_vector_norm             sub=15124056 [15124075,15124099] void at::native::reduce_kernel
+  2277 op  s7   aten::_to_copy                       sub=15125064 [15125080,15125081] void at::native::unrolled_elementwise_ke
+  2278 op  s7   aten::linalg_vector_norm             sub=15125966 [15125983,15125985] void at::native::reduce_kernel
+  2279 op  s7   aten::_to_copy                       sub=15126892 [15126908,15126910] void at::native::unrolled_elementwise_ke
+  2280 op  s7   aten::linalg_vector_norm             sub=15127850 [15127867,15127877] void at::native::reduce_kernel
+  2281 op  s7   aten::_to_copy                       sub=15128827 [15128844,15128845] void at::native::unrolled_elementwise_ke
+  2282 op  s7   aten::linalg_vector_norm             sub=15129729 [15129745,15129747] void at::native::reduce_kernel
+  2283 op  s7   aten::_to_copy                       sub=15130646 [15130662,15130663] void at::native::unrolled_elementwise_ke
+  2284 op  s7   aten::linalg_vector_norm             sub=15131581 [15131598,15131600] void at::native::reduce_kernel
+  2285 op  s7   aten::_to_copy                       sub=15132608 [15132630,15132631] void at::native::unrolled_elementwise_ke
+  2286 op  s7   aten::linalg_vector_norm             sub=15133508 [15133525,15133527] void at::native::reduce_kernel
+  2287 op  s7   aten::_to_copy                       sub=15134435 [15134451,15134454] void at::native::unrolled_elementwise_ke
+  2288 op  s7   aten::linalg_vector_norm             sub=15135365 [15135383,15135405] void at::native::reduce_kernel
+  2289 op  s7   aten::_to_copy                       sub=15136339 [15136356,15136357] void at::native::unrolled_elementwise_ke
+  2290 op  s7   aten::linalg_vector_norm             sub=15137243 [15137259,15137261] void at::native::reduce_kernel
+  2291 op  s7   aten::_to_copy                       sub=15138172 [15138189,15138192] void at::native::unrolled_elementwise_ke
+  2292 op  s7   aten::linalg_vector_norm             sub=15139067 [15139084,15139106] void at::native::reduce_kernel
+  2293 op  s7   aten::_to_copy                       sub=15140059 [15140077,15140078] void at::native::unrolled_elementwise_ke
+  2294 op  s7   aten::linalg_vector_norm             sub=15140979 [15140996,15140998] void at::native::reduce_kernel
+  2295 op  s7   aten::_to_copy                       sub=15141899 [15141916,15141917] void at::native::unrolled_elementwise_ke
+  2296 op  s7   aten::linalg_vector_norm             sub=15142791 [15142808,15142810] void at::native::reduce_kernel
+  2297 op  s7   aten::_to_copy                       sub=15143767 [15143784,15143785] void at::native::unrolled_elementwise_ke
+  2298 op  s7   aten::linalg_vector_norm             sub=15144706 [15144722,15144724] void at::native::reduce_kernel
+  2299 op  s7   aten::_to_copy                       sub=15145621 [15145637,15145638] void at::native::unrolled_elementwise_ke
+  2300 op  s7   aten::linalg_vector_norm             sub=15146502 [15146519,15146521] void at::native::reduce_kernel
+  2301 op  s7   aten::_to_copy                       sub=15147464 [15147481,15147484] void at::native::unrolled_elementwise_ke
+  2302 op  s7   aten::linalg_vector_norm             sub=15148408 [15148425,15148449] void at::native::reduce_kernel
+  2303 op  s7   aten::_to_copy                       sub=15149333 [15149349,15149350] void at::native::unrolled_elementwise_ke
+  2304 op  s7   aten::linalg_vector_norm             sub=15150296 [15150313,15150315] void at::native::reduce_kernel
+  2305 op  s7   aten::_to_copy                       sub=15151213 [15151246,15151248] void at::native::unrolled_elementwise_ke
+  2306 op  s7   aten::linalg_vector_norm             sub=15152177 [15152194,15152204] void at::native::reduce_kernel
+  2307 op  s7   aten::_to_copy                       sub=15153117 [15153133,15153134] void at::native::unrolled_elementwise_ke
+  2308 op  s7   aten::linalg_vector_norm             sub=15154002 [15154018,15154020] void at::native::reduce_kernel
+  2309 op  s7   aten::_to_copy                       sub=15154915 [15154931,15154932] void at::native::unrolled_elementwise_ke
+  2310 op  s7   aten::linalg_vector_norm             sub=15155863 [15155880,15155882] void at::native::reduce_kernel
+  2311 op  s7   aten::_to_copy                       sub=15156822 [15156838,15156839] void at::native::unrolled_elementwise_ke
+  2312 op  s7   aten::linalg_vector_norm             sub=15157722 [15157739,15157741] void at::native::reduce_kernel
+  2313 op  s7   aten::_to_copy                       sub=15158640 [15158656,15158659] void at::native::unrolled_elementwise_ke
+  2314 op  s7   aten::linalg_vector_norm             sub=15159574 [15159591,15159613] void at::native::reduce_kernel
+  2315 op  s7   aten::_to_copy                       sub=15160560 [15160576,15160577] void at::native::unrolled_elementwise_ke
+  2316 op  s7   aten::linalg_vector_norm             sub=15161440 [15161456,15161458] void at::native::reduce_kernel
+  2317 op  s7   aten::_to_copy                       sub=15162358 [15162375,15162378] void at::native::unrolled_elementwise_ke
+  2318 op  s7   aten::linalg_vector_norm             sub=15163266 [15163284,15163306] void at::native::reduce_kernel
+  2319 op  s7   aten::_to_copy                       sub=15164245 [15164262,15164263] void at::native::unrolled_elementwise_ke
+  2320 op  s7   aten::linalg_vector_norm             sub=15165164 [15165181,15165183] void at::native::reduce_kernel
+  2321 op  s7   aten::_to_copy                       sub=15166075 [15166091,15166092] void at::native::unrolled_elementwise_ke
+  2322 op  s7   aten::linalg_vector_norm             sub=15166970 [15166987,15166989] void at::native::reduce_kernel
+  2323 op  s7   aten::_to_copy                       sub=15167952 [15167968,15167969] void at::native::unrolled_elementwise_ke
+  2324 op  s7   aten::linalg_vector_norm             sub=15168878 [15168894,15168896] void at::native::reduce_kernel
+  2325 op  s7   aten::stack                          sub=15170245 [15170343,15170344] void at::native::
+  2326 op  s7   aten::pow                            sub=15171450 [15195303,15195304] void at::native::vectorized_elementwise_
+  2327 op  s7   aten::sum                            sub=15196658 [15196807,15196809] void at::native::reduce_kernel
+  2328 event_record  s7 ev=223 t=15199007.3
+  2329 event_wait    s26 ev=223 t=15199025.0
+  2330 op  s26  nccl::all_reduce                     sub=15199065 [15199087,15412179] ncclDevKernel_AllReduce_Sum_f64_TREE_LL
+  2331 event_record  s26 ev=598 t=15199141.3
+  2332 event_record  s26 ev=599 t=15199168.0
+  2333 event_wait    s7 ev=598 t=15199241.8
+  2334 op  s7   aten::pow                            sub=15201952 [15412315,15412316] void at::native::vectorized_elementwise_
+  2335 op  s7   aten::isinf                          sub=15413885 [15416621,15426041] void at::native::vectorized_elementwise_ +1
+  2336 op  s7   aten::isnan                          sub=15427405 [15427473,15427474] void at::native::vectorized_elementwise_
+  2337 op  s7   aten::logical_or                     sub=15428535 [15445498,15445499] void at::native::vectorized_elementwise_
+  2338 sync_stream   s7 ev=- t=15445812.6
+  2339 op  s7   aten::lift_fresh                     sub=15445815 [15445838,15445838] Memcpy HtoD
+  2340 op  s7   aten::mul                            sub=15447841 [15448000,15448001] void at::native::unrolled_elementwise_ke
+  2341 op  s7   aten::logical_not                    sub=15448979 [15458980,15458981] void at::native::vectorized_elementwise_
+  2342 op  s7   aten::mul                            sub=15460503 [15460679,15460680] void at::native::unrolled_elementwise_ke
+  2343 op  s7   aten::add                            sub=15461664 [15462042,15462043] void at::native::unrolled_elementwise_ke
+  2344 op  s7   aten::stack                          sub=15463489 [15463519,15463520] Memcpy DtoD
+  2345 op  s7   aten::linalg_vector_norm             sub=15464384 [15464402,15464405] void at::native::reduce_kernel
+  2346 op  s7   aten::div                            sub=15465208 [15465269,15465270] void at::native::vectorized_elementwise_
+  2347 op  s7   aten::cat                            sub=15534022 [15534041,15534073] void at::native::
+  2348 op  s7   aten::mul_                           sub=15604546 [15604563,15604596] void at::native::vectorized_elementwise_
+  2349 op  s7   aten::_foreach_add_                  sub=15606256 [15613365,15613414] void at::native::
+  2350 op  s7   aten::copy_                          sub=15616804 [15616840,15616874] Memcpy DtoD
+  2351 event_record  s7 ev=0 t=15925622.0
+  2352 event_wait    s14 ev=0 t=15925641.0
+  2353 op  s14  nccl::all_gather_into_tensor         sub=15925688 [15925718,16156458] ncclDevKernel_AllGather_RING_LL
+  2354 event_record  s14 ev=600 t=15925774.0
+  2355 event_record  s14 ev=601 t=15925805.3
+  2356 event_record  s7 ev=0 t=15930175.3
+  2357 event_wait    s14 ev=0 t=15930191.6
+  2358 op  s14  nccl::all_gather_into_tensor         sub=15930225 [16156459,16161794] ncclDevKernel_AllGather_RING_LL
+  2359 event_record  s14 ev=602 t=15930274.0
+  2360 event_record  s14 ev=603 t=15930300.8
+  2361 event_record  s7 ev=0 t=15935405.3
+  2362 event_wait    s14 ev=0 t=15935426.8
+  2363 op  s14  nccl::all_gather_into_tensor         sub=15935472 [16161796,16167327] ncclDevKernel_AllGather_RING_LL
+  2364 event_record  s14 ev=604 t=15935554.6
+  2365 event_record  s14 ev=605 t=15935579.8
+  2366 event_record  s7 ev=0 t=15939822.0
+  2367 event_wait    s14 ev=0 t=15939839.6
+  2368 op  s14  nccl::all_gather_into_tensor         sub=15939871 [16167328,16172799] ncclDevKernel_AllGather_RING_LL
+  2369 event_record  s14 ev=606 t=15939920.3
+  2370 event_record  s14 ev=607 t=15939953.6
+  2371 event_record  s7 ev=0 t=15944116.6
+  2372 event_wait    s14 ev=0 t=15944130.8
+  2373 op  s14  nccl::all_gather_into_tensor         sub=15944159 [16172800,16178320] ncclDevKernel_AllGather_RING_LL
+  2374 event_record  s14 ev=608 t=15944202.0
+  2375 event_record  s14 ev=609 t=15944226.8
+  2376 event_record  s7 ev=0 t=15948277.6
+  2377 event_wait    s14 ev=0 t=15948291.8
+  2378 op  s14  nccl::all_gather_into_tensor         sub=15948321 [16178321,16183694] ncclDevKernel_AllGather_RING_LL
+  2379 event_record  s14 ev=610 t=15948364.8
+  2380 event_record  s14 ev=611 t=15948389.0
+  2381 event_record  s7 ev=0 t=15952470.8
+  2382 event_wait    s14 ev=0 t=15952485.0
+  2383 op  s14  nccl::all_gather_into_tensor         sub=15952512 [16183696,16189203] ncclDevKernel_AllGather_RING_LL
+  2384 event_record  s14 ev=612 t=15952553.3
+  2385 event_record  s14 ev=613 t=15952577.8
+  2386 event_record  s7 ev=0 t=15956640.6
+  2387 event_wait    s14 ev=0 t=15956655.0
+  2388 op  s14  nccl::all_gather_into_tensor         sub=15956684 [16189205,16194669] ncclDevKernel_AllGather_RING_LL
+  2389 event_record  s14 ev=614 t=15956727.0
+  2390 event_record  s14 ev=615 t=15956756.8
+  2391 event_record  s7 ev=0 t=15960801.8
+  2392 event_wait    s14 ev=0 t=15960816.3
+  2393 op  s14  nccl::all_gather_into_tensor         sub=15960843 [16194671,16200090] ncclDevKernel_AllGather_RING_LL
+  2394 event_record  s14 ev=616 t=15960886.0
+  2395 event_record  s14 ev=617 t=15960915.0
+  2396 event_record  s7 ev=0 t=15964981.6
+  2397 event_wait    s14 ev=0 t=15964995.8
+  2398 op  s14  nccl::all_gather_into_tensor         sub=15965022 [16200092,16205576] ncclDevKernel_AllGather_RING_LL
+  2399 event_record  s14 ev=618 t=15965064.6
+  2400 event_record  s14 ev=619 t=15965089.3
+  2401 event_record  s7 ev=0 t=15969134.3
+  2402 event_wait    s14 ev=0 t=15969149.0
+  2403 op  s14  nccl::all_gather_into_tensor         sub=15969176 [16205578,16210987] ncclDevKernel_AllGather_RING_LL
+  2404 event_record  s14 ev=620 t=15969219.0
+  2405 event_record  s14 ev=621 t=15969248.8
+  2406 event_record  s7 ev=0 t=15973296.8
+  2407 event_wait    s14 ev=0 t=15973311.8
+  2408 op  s14  nccl::all_gather_into_tensor         sub=15973338 [16210989,16216542] ncclDevKernel_AllGather_RING_LL

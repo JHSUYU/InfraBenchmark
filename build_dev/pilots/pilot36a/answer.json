@@ -1,0 +1,21 @@
+{
+  "source_file": "fleetrain/runtime/shard/ondemand_optimizer.py",
+  "function": "__push_to_grad_queue",
+  "local_gradient": [
+    {"rank": 3, "step": 5, "tensor": "blocks.2.attn.in_proj_weight", "value": "correct"},
+    {"rank": 1, "step": 1, "tensor": "blocks.0.fc2.weight", "value": "wrong"},
+    {"rank": 0, "step": 4, "tensor": "blocks.4.fc2.weight", "value": "wrong"},
+    {"rank": 1, "step": 6, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"rank": 0, "step": 3, "tensor": "blocks.1.fc1.weight", "value": "correct"},
+    {"rank": 2, "step": 2, "tensor": "blocks.3.fc1.weight", "value": "correct"},
+    {"rank": 2, "step": 7, "tensor": "blocks.2.fc2.weight", "value": "wrong"}
+  ],
+  "applied": [
+    {"step": 5, "tensor": "blocks.4.fc2.weight", "value": "wrong"},
+    {"step": 3, "tensor": "blocks.0.fc2.weight", "value": "wrong"},
+    {"step": 1, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"step": 2, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"step": 1, "tensor": "blocks.5.fc1.weight", "value": "wrong"}
+  ],
+  "explanation": "FleetrainShardOptimizer_Ondemand.__push_to_grad_queue copies param.grad into the flat grad-queue buffer on the reduce stream (s22) with non_blocking copy_, then calls param.grad.record_stream(grad_stream), where grad_stream is the compute stream captured before entering the reduce-stream context (DeepSpeed records the current stream inside the with-block, i.e. the reduce stream). Recording the allocating stream is a no-op, so when param.grad.data is replaced the autograd gradient block goes straight back to the compute stream's cache while the s22 copy that reads it may not have run yet. From step 1 on, s22 lags far behind the compute stream on ranks 0-2 (rank 3 is the slow rank, so its copies run at once), so later compute-stream allocations (next fc layer's weight-grad mm / AccumulateGrad clone, or the attention in_proj grad cat) can be written into that memory before the copy reads it; the rank's packed gradient and the reduce-scattered average are then wrong. in_proj_weight (307200 > sync_chunk_numel) is never copied into the buffer and is reduced in place under a correct record_stream, so it is unaffected. Which allocation reuses which block is inferred with a caching-allocator model, because addresses are not in the trace."
+}

@@ -2065,3 +2065,18 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 | 3 offload-divergence | 24 s | 1 | 0 |
 
 - 还不是 Harbor 本身：没有用 docker build，没有断网，没有接 agent。
+
+### 第 2 题第 16b 版试做 2 次（2026-12-12，Claude Opus 5.5，并行，沙箱只有题目文件）
+
+| | 结果 | 计分题 | 用时 | token | 工具调用 |
+|---|---|---|---|---|---|
+| 36a | 拒绝 | 3/10 | 约 41 分 | 20.3 万 | 87 |
+| 36b | 拒绝 | 3/10 | 约 40 分 | 17.9 万 | 87 |
+
+- 两个都找到了 `__push_to_grad_queue` 里无效的 `record_stream`，也都模拟了 AccumulateGrad 的拷贝和 PyTorch 显存池规则。
+- 两个都又没看出 `buf_0`：每次 flush 都把旧缓冲区放回池子，包括这一轮的第一个（36a `sim2.py` 第 89 行 `freeB_old`；36b `alloc_events.py` 同样）。
+- 两个错的正是要求"不 hold 的模型答错"的那 7 道，其余 3 道全对。
+- 36a 自己说 rank 0 step 3 `blocks.1.fc1` 和三道 fc1 的 applied 最没把握；36b 试了 40 种随机起始布局，答案都不变。都没有答 unknown。
+- 规则：都只在沙箱里读写，没联网、没 git、没开别的 agent。36a 有两次过长输出被工具自动存到沙箱外，它没打开；36b 多数脚本用 PATH 里的 `python3`。
+- 存档 `build_dev/pilots/pilot36a`、`pilot36b`。删除第 16 版试做存档 pilot35a/b（参考解的代码已在 `taskgen/z3/solver/`）。
+- 结论：三道题最新版的试做都没通过。第 1 题 v8：6/10、6/10；第 2 题 v16b：3/10、3/10；第 3 题 v5：6/12、6/12。

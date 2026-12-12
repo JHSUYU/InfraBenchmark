@@ -1,0 +1,21 @@
+{
+  "source_file": "fleetrain/runtime/shard/ondemand_optimizer.py",
+  "function": "__push_to_grad_queue",
+  "local_gradient": [
+    {"rank": 3, "step": 5, "tensor": "blocks.2.attn.in_proj_weight", "value": "correct"},
+    {"rank": 1, "step": 1, "tensor": "blocks.0.fc2.weight", "value": "correct"},
+    {"rank": 0, "step": 4, "tensor": "blocks.4.fc2.weight", "value": "wrong"},
+    {"rank": 1, "step": 6, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"rank": 0, "step": 3, "tensor": "blocks.1.fc1.weight", "value": "correct"},
+    {"rank": 2, "step": 2, "tensor": "blocks.3.fc1.weight", "value": "correct"},
+    {"rank": 2, "step": 7, "tensor": "blocks.2.fc2.weight", "value": "wrong"}
+  ],
+  "applied": [
+    {"step": 5, "tensor": "blocks.4.fc2.weight", "value": "wrong"},
+    {"step": 3, "tensor": "blocks.0.fc2.weight", "value": "wrong"},
+    {"step": 1, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"step": 2, "tensor": "blocks.4.fc1.weight", "value": "wrong"},
+    {"step": 1, "tensor": "blocks.5.fc1.weight", "value": "wrong"}
+  ],
+  "explanation": "FleetrainShardOptimizer_Ondemand.__push_to_grad_queue (called from push_grad_to_queue) copies param.grad into the packed flat buffer with an asynchronous copy_ on reduce_and_partition_stream, then calls param.grad.record_stream(grad_stream), where grad_stream is the compute stream on which the gradient was made. Recording a block's own allocation stream does nothing, so the reduce stream's pending read is never registered. The original logic records the stream that is current inside the 'with stream(reduce_and_partition_stream)' block. When param.grad.data is re-pointed to the buffer, the old gradient storage goes straight back to the compute-stream pool. The next compute-stream allocations can then take it and write it before the delayed copy on the reduce stream reads it. fc1/fc2 weight gradients are separate 1146880-byte clones (linear.py returns a non-contiguous grad_weight, so AccumulateGrad clones it); they live in the large pool together with the flat buffers, the mm outputs, the in_proj grad cat and the tok grads. A replay of the caching allocator (best fit by size then address, split only if more than 1 MiB is left, merging of free neighbours, blocks freed with record_stream returned when their reduce-stream work is done) over the alloc/free sequence read from the trace gives the entries. Wrong entries: the freed slot was taken by the next fc1 grad clone (copy_) or by the in_proj grad cat, and that op finished 9-86 ms before the delayed reduce-stream copy_ started. Correct entries: the next flat buffer took the slot; it is written only later on the reduce stream itself. in_proj_weight (307200 > sync_chunk_numel) is never copied: the reduce-scatter reads param.grad directly, and partition_grads protects it with a proper record_stream."
+}
