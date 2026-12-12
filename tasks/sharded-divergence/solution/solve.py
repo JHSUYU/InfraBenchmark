@@ -6,72 +6,72 @@ ANSWER = {
  "explanation": "oracle: known answers",
  "local_gradient": [
   {
-   "rank": 2,
-   "step": 1,
-   "tensor": "pos",
-   "value": "wrong"
-  },
-  {
-   "rank": 1,
-   "step": 0,
-   "tensor": "blocks.0.fc2.bias",
-   "value": "correct"
-  },
-  {
-   "rank": 3,
-   "step": 0,
-   "tensor": "blocks.0.attn.in_proj_bias",
-   "value": "wrong"
-  },
-  {
-   "rank": 3,
-   "step": 0,
-   "tensor": "blocks.4.attn.in_proj_weight",
+   "rank": 0,
+   "step": 2,
+   "tensor": "tok.weight",
    "value": "correct"
   },
   {
    "rank": 0,
-   "step": 1,
-   "tensor": "blocks.0.ln1.weight",
+   "step": 0,
+   "tensor": "blocks.2.fc2.bias",
+   "value": "correct"
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "tensor": "blocks.1.fc2.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "tensor": "blocks.4.sink",
    "value": "wrong"
   },
   {
    "rank": 1,
-   "step": 1,
-   "tensor": "blocks.0.ln1.bias",
-   "value": "wrong"
+   "step": 7,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "pos",
+   "value": "correct"
   },
   {
    "rank": 2,
-   "step": 6,
-   "tensor": "blocks.0.ln2.bias",
+   "step": 4,
+   "tensor": "blocks.0.ln1.weight",
    "value": "correct"
   }
  ],
  "applied": [
   {
-   "step": 0,
-   "tensor": "blocks.4.attn.out_proj.bias",
+   "step": 1,
+   "tensor": "tok.weight",
    "value": "correct"
   },
   {
-   "step": 1,
+   "step": 6,
+   "tensor": "blocks.0.ln1.weight",
+   "value": "correct"
+  },
+  {
+   "step": 7,
    "tensor": "blocks.0.attn.in_proj_bias",
    "value": "correct"
   },
   {
-   "step": 1,
-   "tensor": "blocks.1.ln2.bias",
-   "value": "correct"
-  },
-  {
-   "step": 2,
-   "tensor": "blocks.0.fc1.weight",
+   "step": 4,
+   "tensor": "blocks.0.ln1.bias",
    "value": "correct"
   },
   {
    "step": 0,
-   "tensor": "blocks.0.fc1.bias",
+   "tensor": "blocks.2.ln1.weight",
    "value": "correct"
   }
  ]

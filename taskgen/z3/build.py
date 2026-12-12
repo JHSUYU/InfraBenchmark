@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3, gathered parameter buffers kept and handed out again)
 from a real recorded run.
 
-usage: build.py [--run runs/z3t] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3v] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -120,9 +120,9 @@ def idea_variants():
 # pool; it clears the list its module imported before the pool was rebound) misses 12 wrong local gradients at step
 # 1; copy_blind and window_blind change no decided entry on this recording. Every decided applied entry is correct.
 PLAN = {
-    "local_gradient": [{"pool_cleared"}, {"pool_cleared"}, {"pool_cleared"}, {"zero_start_blind"},
-                       {"same_size_only", "first_step_like_later"}, {"linear_keeps_view", "self_harmful"}],
-    "applied": [{"zero_start_blind"}, {"own_affected"}, {"later_affected"}, {"linear_keeps_view", "self_harmful"}],
+    "local_gradient": [{"put_at_free"}, {"put_at_free"}, {"put_at_free"}, {"nothing_wrong"},
+                       {"nothing_wrong"}, {"linear_keeps_view", "self_harmful"}],
+    "applied": [{"put_at_free"}, {"put_at_free"}, {"put_at_free"}, {"own_affected"}],
 }
 
 
@@ -166,7 +166,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3t"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3v"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)

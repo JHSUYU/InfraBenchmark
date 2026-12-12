@@ -1,0 +1,23 @@
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+rank 0: reads that the belief 'emptied after each step' labels otherwise: []
+rank 0: reads that the belief 'back on the pool at the release' labels otherwise: [(1, 'blocks.0.attn.in_proj_weight#k'), (1, 'blocks.0.attn.in_proj_weight#q'), (1, 'blocks.0.attn.in_proj_weight#v'), (2, 'blocks.0.attn.in_proj_weight#v'), (3, 'blocks.0.attn.in_proj_weight#v'), (4, 'blocks.0.attn.in_proj_weight#v'), (5, 'blocks.0.attn.in_proj_weight#v'), (6, 'blocks.0.attn.in_proj_weight#v'), (7, 'blocks.0.attn.in_proj_weight#v')]
+rank 0: reads that depend on the order of puts that come together: []
+rank 0: simulated reads 144, differ from the replay 0 []; unclear answers 9
+   unclear answers that change some read: 4
+rank 1: reads that the belief 'emptied after each step' labels otherwise: []
+rank 1: reads that the belief 'back on the pool at the release' labels otherwise: [(1, 'blocks.0.attn.in_proj_weight#k'), (1, 'blocks.0.attn.in_proj_weight#q'), (1, 'blocks.0.attn.in_proj_weight#v'), (2, 'blocks.0.attn.in_proj_weight#v'), (3, 'blocks.0.attn.in_proj_weight#v'), (4, 'blocks.0.attn.in_proj_weight#v'), (5, 'blocks.0.attn.in_proj_weight#v'), (6, 'blocks.0.attn.in_proj_weight#v'), (7, 'blocks.0.attn.in_proj_weight#v')]
+rank 1: reads that depend on the order of puts that come together: []
+rank 1: simulated reads 144, differ from the replay 0 []; unclear answers 12
+   unclear answers that change some read: 4
+rank 2: reads that the belief 'emptied after each step' labels otherwise: []
+rank 2: reads that the belief 'back on the pool at the release' labels otherwise: [(1, 'blocks.0.attn.in_proj_weight#k'), (1, 'blocks.0.attn.in_proj_weight#q'), (1, 'blocks.0.attn.in_proj_weight#v'), (2, 'blocks.0.attn.in_proj_weight#v'), (3, 'blocks.0.attn.in_proj_weight#v'), (4, 'blocks.0.attn.in_proj_weight#v'), (5, 'blocks.0.attn.in_proj_weight#v'), (6, 'blocks.0.attn.in_proj_weight#v'), (7, 'blocks.0.attn.in_proj_weight#v')]
+rank 2: reads that depend on the order of puts that come together: []
+rank 2: simulated reads 144, differ from the replay 0 []; unclear answers 0
+   unclear answers that change some read: 0
+rank 3: reads that the belief 'emptied after each step' labels otherwise: []
+rank 3: reads that the belief 'back on the pool at the release' labels otherwise: [(1, 'blocks.0.attn.in_proj_weight#k'), (1, 'blocks.0.attn.in_proj_weight#q'), (2, 'blocks.0.attn.in_proj_weight#k'), (2, 'blocks.0.attn.in_proj_weight#q'), (3, 'blocks.0.attn.in_proj_weight#k'), (3, 'blocks.0.attn.in_proj_weight#q'), (4, 'blocks.0.attn.in_proj_weight#k'), (4, 'blocks.0.attn.in_proj_weight#q'), (5, 'blocks.0.attn.in_proj_weight#k'), (5, 'blocks.0.attn.in_proj_weight#q'), (6, 'blocks.0.attn.in_proj_weight#k'), (6, 'blocks.0.attn.in_proj_weight#q'), (7, 'blocks.0.attn.in_proj_weight#k'), (7, 'blocks.0.attn.in_proj_weight#q')]
+rank 3: reads that depend on the order of puts that come together: []
+rank 3: simulated reads 144, differ from the replay 0 []; unclear answers 3
+   unclear answers that change some read: 0
+undecided local entries: 76  applied entries: 38

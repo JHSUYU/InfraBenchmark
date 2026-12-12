@@ -33,6 +33,8 @@ import shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PP = "runtime/zero/partition_parameters.py"
 S3 = "runtime/zero/stage3.py"
+PC = "runtime/zero/partitioned_param_coordinator.py"
+EN = "runtime/engine.py"
 
 EDITS = {
     PP: [
@@ -47,14 +49,14 @@ EDITS = {
     if get_accelerator().on_accelerator(param.data):
         if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ds_numel:
             # keep the gathered buffer (all of it) for a later gather; the event marks the end of the
-            # computation issued on it so far. It goes back to the pool once nothing holds it any more.
+            # computation issued on it so far
             gathered = getattr(param, "ds_gather_buffer", None)
             if gathered is None or gathered.tensor.data_ptr() != param.data.data_ptr():
                 gathered = _GatherBuffer(param.data.view(-1))
             param.ds_gather_buffer = None
             event = get_accelerator().Event()
             event.record()
-            gathered.release(event)
+            _release_buffer(gathered, event)
         elif not get_accelerator().is_synchronized_device():
             # need to make sure that we don't free the parameter while it is still
             # being used for computation
@@ -66,40 +68,44 @@ temp_contiguous_tensor = None
 empty_buffers = {}
 ''', '''reuse_buffers = False
 temp_contiguous_tensor = None
-empty_buffers = []  # (buffer, event, release number) of released parameters, in the order they were released
-_releases = itertools.count()
+empty_buffers = []  # (buffer, event) of released parameters, oldest first
 
 
 class _GatherBuffer:
-    """A buffer a parameter is gathered into. When the last reference to it goes away it is put back on
-    empty_buffers - if it was released (free_param gave it the event of the computation issued on it)."""
-    __slots__ = ("tensor", "_kept", "__weakref__")
+    """A kept buffer a parameter is gathered into. held: a gather handle still holds it (it goes back to the pool
+    when the handle is gone)."""
+    __slots__ = ("tensor", "event", "held")
 
-    def __init__(self, tensor):
+    def __init__(self, tensor, held=False):
         self.tensor = tensor
-        self._kept = [tensor, None, None]
-        weakref.finalize(self, _put_back, self._kept)
-
-    def release(self, event):
-        self._kept[1] = event
-        self._kept[2] = next(_releases)
+        self.event = None
+        self.held = held
 
 
-def _put_back(kept):
-    buffer, event, order = kept
-    if event is not None:
-        # keep the pool in release order: a buffer that comes back late still counts from when it was released
-        i = len(empty_buffers)
-        while i > 0 and empty_buffers[i - 1][2] > order:
-            i -= 1
-        empty_buffers.insert(i, (buffer, event, order))
+def _put_back(buffer, event):
+    empty_buffers.append((buffer, event))
+
+
+def _release_buffer(gathered, event):
+    """The parameter gathered into it is released; event marks the end of the computation issued on it."""
+    gathered.event = event
+    if not gathered.held:
+        _put_back(gathered.tensor, event)
+
+
+def _return_held(buffers):
+    """A gather handle is gone: the buffers it held go back (those released already)."""
+    for gathered in buffers:
+        gathered.held = False
+        if gathered.event is not None:
+            _put_back(gathered.tensor, gathered.event)
 
 
 def _take_empty_buffer(numel):
-    """The most recently released kept buffer of at least numel elements that nothing is computing with any more, as a
+    """The most recently kept buffer of at least numel elements that nothing is computing with any more, as a
     _GatherBuffer, or None."""
     for i in range(len(empty_buffers) - 1, -1, -1):
-        buffer, event, _ = empty_buffers[i]
+        buffer, event = empty_buffers[i]
         if buffer.numel() >= numel and event.query():
             del empty_buffers[i]
             return _GatherBuffer(buffer)
@@ -115,11 +121,18 @@ def _take_empty_buffer(numel):
                 )
 ''', '''                param_ds_tensor = param.ds_secondary_tensor if use_secondary_tensor else param.ds_tensor
                 param_buffer = None
+                param.ds_gather_buffer = None
                 if reuse_buffers and not quantize and buffer_size == param.ds_numel:
-                    param_buffer = _take_empty_buffer(buffer_size)
-                    param.ds_gather_buffer = param_buffer
-                    if param_buffer is not None:
-                        param_buffer = param_buffer.tensor.narrow(0, 0, buffer_size)
+                    gathered = _take_empty_buffer(buffer_size)
+                    if gathered is None:
+                        gathered = _GatherBuffer(
+                            torch.empty(buffer_size,
+                                        dtype=param_ds_tensor.dtype,
+                                        device=get_accelerator().current_device_name(),
+                                        requires_grad=False))
+                    gathered.held = True
+                    param.ds_gather_buffer = gathered
+                    param_buffer = gathered.tensor.narrow(0, 0, buffer_size)
                 if param_buffer is None:
                     param_buffer = torch.empty(
                         buffer_size,
@@ -136,6 +149,7 @@ def _take_empty_buffer(numel):
             if gathered is None:
                 param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
             else:
+                gathered.held = True
                 self.gather_buffers.append(gathered)
                 param.data = instrument_w_nvtx(torch.cat)(partitions, out=gathered.tensor.narrow(
                     0, 0, param.ds_numel)).view(param.ds_shape)
@@ -146,9 +160,29 @@ def _take_empty_buffer(numel):
         self.quantization = quantization
 ''', '''        self.complete = False
         self.quantization = quantization
-        # kept buffers this gather writes into: they stay with the handle until it is done with (no buffer can be
-        # handed out again while the copies into it are still queued)
+        # kept buffers this gather writes into: they stay with the handle until it is gone (no buffer can be handed
+        # out again while the copies into it are still queued)
         self.gather_buffers = []
+        weakref.finalize(self, _return_held, self.gather_buffers)
+'''),
+        # 9. the handle of a single-parameter gather holds the kept buffer it gathers into, like the coalesced one
+        ('''                    param.data = param_buffer.narrow(0, 0, param.ds_numel).view(param.ds_shape).to(param.device)
+                    return AllGatherHandle(handles, param)
+''', '''                    param.data = param_buffer.narrow(0, 0, param.ds_numel).view(param.ds_shape).to(param.device)
+                    handle = AllGatherHandle(handles, param)
+                    if param.ds_gather_buffer is not None:
+                        handle.gather_buffers.append(param.ds_gather_buffer)
+                    return handle
+'''),
+        ('''        self.__handle = handle
+        self.__param = param
+        self.__quantization = quantization
+''', '''        self.__handle = handle
+        self.__param = param
+        self.__quantization = quantization
+        # the kept buffer this gather writes into stays with the handle until it is gone
+        self.gather_buffers = []
+        weakref.finalize(self, _return_held, self.gather_buffers)
 '''),
         # 8. weakref
         ('''import math
@@ -186,6 +220,46 @@ import weakref
         empty_buffers.clear()
 
         see_memory_usage('After zero_optimizer step', force=False)
+'''),
+    ],
+    PC: [
+        # 10. the coordinator lists the parameters still to come and takes gathers started elsewhere
+        ('''    def is_invalid_trace(self) -> bool:
+''', '''    def upcoming_params(self):
+        """The parameters of the modules still to come in this pass, in the order of the recorded trace."""
+        seen = set()
+        for module in self.__submodule_order[self.__step_id:]:
+            for param in iter_params(module, recurse=z3_leaf_module(module)):
+                if param not in seen:
+                    seen.add(param)
+                    yield param
+
+    def track_inflight(self, param, handle) -> None:
+        """param is being gathered (handle) ahead of the fetch that needs it: that fetch waits for it."""
+        self.__n_available_params += param.ds_numel
+        self.__inflight_param_registry[param] = handle
+
+    def is_invalid_trace(self) -> bool:
+'''),
+    ],
+    EN: [
+        # 11. the engine starts gathering the first parameters of the forward pass before it runs the model
+        ('''        self._start_timers(self.engine_timers.forward_timers)
+''', '''        if self.zero_optimization_partition_weights() and self.module.training:
+            # start gathering the parameters the first layers need, one gather per parameter (a fetch then waits
+            # only for its own), as many as fit in one prefetch bucket, so that the forward pass does not begin
+            # with a wait
+            coordinator = self.optimizer.parameter_offload.get_param_coordinator(training=True)
+            if coordinator.is_complete_trace():
+                budget = self.zero_prefetch_bucket_size()
+                for param in coordinator.upcoming_params():
+                    if param.ds_status != ZeroParamStatus.NOT_AVAILABLE or param.ds_numel > budget:
+                        continue
+                    handle = param.all_gather_coalesced([param])
+                    coordinator.track_inflight(param, handle)
+                    budget -= param.ds_numel
+
+        self._start_timers(self.engine_timers.forward_timers)
 '''),
     ],
 }

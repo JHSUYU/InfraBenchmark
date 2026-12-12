@@ -1,6 +1,7 @@
 import math
 import os
 import types
+import weakref
 from typing import Callable, Iterable
 from enum import Enum
 import functools
@@ -224,13 +225,13 @@ def free_param(param: Parameter) -> None:
         if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ft_numel:
 
 
-            buffer = getattr(param, "ft_gather_buffer", None)
-            if buffer is None or buffer.data_ptr() != param.data.data_ptr():
-                buffer = param.data.view(-1)
+            gathered = getattr(param, "ft_gather_buffer", None)
+            if gathered is None or gathered.tensor.data_ptr() != param.data.data_ptr():
+                gathered = _GatherBuffer(param.data.view(-1))
             param.ft_gather_buffer = None
             event = get_accelerator().Event()
             event.record()
-            empty_buffers.append((buffer, event))
+            _release_buffer(gathered, event)
         elif not get_accelerator().is_synchronized_device():
 
 
@@ -245,6 +246,36 @@ temp_contiguous_tensor = None
 empty_buffers = []
 
 
+class _GatherBuffer:
+
+
+    __slots__ = ("tensor", "event", "held")
+
+    def __init__(self, tensor, held=False):
+        self.tensor = tensor
+        self.event = None
+        self.held = held
+
+
+def _put_back(buffer, event):
+    empty_buffers.append((buffer, event))
+
+
+def _release_buffer(gathered, event):
+
+    gathered.event = event
+    if not gathered.held:
+        _put_back(gathered.tensor, event)
+
+
+def _return_held(buffers):
+
+    for gathered in buffers:
+        gathered.held = False
+        if gathered.event is not None:
+            _put_back(gathered.tensor, gathered.event)
+
+
 def _take_empty_buffer(numel):
 
 
@@ -252,7 +283,7 @@ def _take_empty_buffer(numel):
         buffer, event = empty_buffers[i]
         if buffer.numel() >= numel and event.query():
             del empty_buffers[i]
-            return buffer
+            return _GatherBuffer(buffer)
     return None
 
 
@@ -552,6 +583,9 @@ class AllGatherHandle:
         self.__param = param
         self.__quantization = quantization
 
+        self.gather_buffers = []
+        weakref.finalize(self, _return_held, self.gather_buffers)
+
     def wait(self) -> None:
         instrument_w_nvtx(self.__handle.wait)()
         if self.__quantization:
@@ -579,6 +613,10 @@ class AllGatherCoalescedHandle:
         self.use_secondary_tensor = use_secondary_tensor
         self.complete = False
         self.quantization = quantization
+
+
+        self.gather_buffers = []
+        weakref.finalize(self, _return_held, self.gather_buffers)
 
         for param in self.params:
             if param.ft_status != ShardParamStatus.INFLIGHT:
@@ -615,13 +653,15 @@ class AllGatherCoalescedHandle:
                     part_to_copy = self.partitions[rank].narrow(0, param_offset,
                                                                 min(param.ft_numel - param_start, ft_tensor_numel))
                     partitions.append(part_to_copy)
-            buffer = _take_empty_buffer(param.ft_numel) if reuse_buffers else None
-            param.ft_gather_buffer = buffer
-            if buffer is None:
+            gathered = _take_empty_buffer(param.ft_numel) if reuse_buffers else None
+            param.ft_gather_buffer = gathered
+            if gathered is None:
                 param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ft_shape)
             else:
-                param.data = instrument_w_nvtx(torch.cat)(partitions,
-                                                          out=buffer.narrow(0, 0, param.ft_numel)).view(param.ft_shape)
+                gathered.held = True
+                self.gather_buffers.append(gathered)
+                param.data = instrument_w_nvtx(torch.cat)(partitions, out=gathered.tensor.narrow(
+                    0, 0, param.ft_numel)).view(param.ft_shape)
             param.ft_status = ShardParamStatus.AVAILABLE
 
             for part_to_copy in partitions:
@@ -1032,11 +1072,18 @@ class Init(InsertPostInitMethodToModuleSubClasses):
 
                 param_ft_tensor = param.ft_secondary_tensor if use_secondary_tensor else param.ft_tensor
                 param_buffer = None
+                param.ft_gather_buffer = None
                 if reuse_buffers and not quantize and buffer_size == param.ft_numel:
-                    param_buffer = _take_empty_buffer(buffer_size)
-                    param.ft_gather_buffer = param_buffer
-                    if param_buffer is not None:
-                        param_buffer = param_buffer.narrow(0, 0, buffer_size)
+                    gathered = _take_empty_buffer(buffer_size)
+                    if gathered is None:
+                        gathered = _GatherBuffer(
+                            torch.empty(buffer_size,
+                                        dtype=param_ft_tensor.dtype,
+                                        device=get_accelerator().current_device_name(),
+                                        requires_grad=False))
+                    gathered.held = True
+                    param.ft_gather_buffer = gathered
+                    param_buffer = gathered.tensor.narrow(0, 0, buffer_size)
                 if param_buffer is None:
                     param_buffer = torch.empty(
                         buffer_size,
@@ -1051,7 +1098,10 @@ class Init(InsertPostInitMethodToModuleSubClasses):
                         ft_process_group,
                     )
                     param.data = param_buffer.narrow(0, 0, param.ft_numel).view(param.ft_shape).to(param.device)
-                    return AllGatherHandle(handles, param)
+                    handle = AllGatherHandle(handles, param)
+                    if param.ft_gather_buffer is not None:
+                        handle.gather_buffers.append(param.ft_gather_buffer)
+                    return handle
                 else:
                     if hasattr(param_ft_tensor, "ft_quant_scale"):
                         scales = param_ft_tensor.ft_quant_scale

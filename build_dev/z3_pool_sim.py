@@ -176,11 +176,7 @@ def simulate(acts, flip=None, clear_each_step=False, put_at_free=False):
                 pool.append([b, size_of[b], x, seq])
         elif kind == "put":
             if not put_at_free:
-                e = released.pop(tuple(x["range"][:2]))
-                i = len(pool)  # the pool is kept in release order
-                while i > 0 and pool[i - 1][3] > e[3]:
-                    i -= 1
-                pool.insert(i, e)
+                pool.append(released.pop(tuple(x["range"][:2])))
         elif kind == "saved":
             saved_groups[(x["step"], P)].append(x)
             g = saved_groups[(x["step"], P)]
@@ -239,13 +235,10 @@ def main():
             at_free[r][s][key] = v
         print(f"rank {r}: reads that the belief 'back on the pool at the release' labels otherwise: "
               f"{sorted(k for k in base if pf.get(k) != base[k])}")
-        # the order in which buffers let go together go back: fixed by CPython (a list frees its items last
-        # first), but too obscure to grade on - reads that depend on it count as undecided
+        # (for information: the order in which a gather handle's buffers go back is the order of its list)
         ro, _ = simulate(reverse_put_runs(acts))
         ch = {k: v for k, v in ro.items() if base.get(k) != v}
         print(f"rank {r}: reads that depend on the order of puts that come together: {sorted(ch)}")
-        if ch:
-            alt_reads[r].append(ch)
         real = {(s, p): e["label"] for s, d in base_rep[r].items() for p, e in d.items() if "#" in p}
         diff = [k for k in real if base.get(k) != real[k] and real[k] != "unknown"]
         print(f"rank {r}: simulated reads {len(base)}, differ from the replay {len(diff)} {diff[:4]}; unclear answers {len(set(unclear))}")
