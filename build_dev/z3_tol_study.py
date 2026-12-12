@@ -12,7 +12,7 @@ by = collections.defaultdict(list)
 for r in range(world):
     rep = per_rank[r][0]
     for s in range(steps):
-        gold = replay_z3.grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()})
+        gold = replay_z3.grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()}, step=s)
         for n, g in ref[(r, s)].items():
             d = (data[r]["local"][s][n] - g).abs().max().item() / max(g.abs().max().item(), 1e-12)
             by[gold[n]].append((d, r, s, n))

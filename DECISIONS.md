@@ -1627,3 +1627,36 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 参考答案 10/10 通过；22 个单处改动的答案全部不通过。
 - 模型注释改成中性写法（"no sink in a block whose window is a single position"），不提注意力只有一个可分。
 - 第 3 题第 5 版参考解答（`solution/solve.py`）：系统 Python 3.10 单线程 30 秒，内存 31 MB；两次结果一样。本机没有 docker / podman / apptainer，Harbor 整套流程（Dockerfile、test.sh）还没真正跑过。
+
+### 第 2 题第 5 版试做 2 次（2026-12-11，提交 `4ceee2b`，Claude Opus 5.5，并行，沙箱只有题目文件）
+
+| | 结果 | 计分题 | 用时 | token | 工具调用 |
+|---|---|---|---|---|---|
+| z3p2a | 不接受 | 7/10 | 33 分 24 秒 | 14.3 万 | 71 |
+| z3p2b | 接受 | 10/10 | 42 分 42 秒 | 17.4 万 | 93 |
+
+- 两次都找对了位置（`free_param`），都完整重建了缓冲池（每个 rank 1390 次取/放全部对上），都看出第 1–7 步只盖第 0 层 q 段。
+- z3p2a 错的 3 道正好是窗口陷阱的 3 道：它认为 q 段错会让 ln1、tok、pos 错。
+- z3p2b 看出了"第 0 层窗口为 1、softmax 只有一项、梯度精确为 0"，全对。
+- 两次都守规则（工具自动把输出存到沙箱外，都没打开）。答案和脚本在 `build_dev/pilots/z3p2a`、`z3p2b`（不进 git）。
+- 结论：一个数值陷阱只挡住一半。下一版再加一个独立的陷阱，计分题里两个都要想到才能过。
+
+## 第 2 题第 6 版设计（2026-12-11）
+- 库不动。模型再加一个和窗口无关的陷阱，来自真实做法"块扩展"（LLaMA Pro 等）：第 1、3、5 层是"后加的层"，
+  一开始是恒等映射——attention 的输出投影和 fc2 的权重、偏置都从 0 开始（模型文件的说明和 `reset_parameters` 里写明）。
+- 后果只在第 0 步（初始权重）成立：
+  1. 这些层里 attention 的输出投影为 0，进入 attention 的梯度精确为 0：第 0 步在这些层读错 q/k/v，不改变任何梯度。
+  2. 更细的一层：后面层读错造成的错梯度，经过这些层时只走残差。这些层的 ln1、sink、in_proj、ln2、fc1 的梯度仍然对，只有 out_proj 和 fc2 的梯度错。
+  3. 第 0 步更新以后，输出投影不再是 0，从第 1 步起和其他层一样。
+- 核对：`build_dev/z3v5/rule_vs_cpu.py` 在 CPU 上逐位算梯度（第 0、1、2 步，6 层 × q/k/v/全部），和回放规则逐个名字比较：72 种情况 0 处不同。
+- 回放：`first_step_filter()`（从模型初始权重读出哪些层从 0 开始）；`grad_labels` 必须给 step。新的错误想法 `zero_start_blind`。
+
+### 第 2 题第 6 版：录制、核对、出题（2026-12-11，录制 `runs/z3m`）
+- 录制：adriatic01 + lynx04，prefetch 300000，同第 5 版。3 次 bug 运行都和参考不同（82/82）。
+- 第 1–7 步仍然只盖第 0 层 q 段（窗口陷阱，无害）。第 0 步每个 rank 有很多层读错（第 0–5 层），其中第 1、3、5 层的无害。
+- 用真实梯度核对：2624/2624 对上（63 错，2561 对）。对的相对差 ≤ 2.86e-6，错的 ≥ 0.334。
+- 公平性模拟：576 次读，和回放 0 处不同；定不下来的 local 34 条、applied 34 条（不计分）。
+- 错误想法答错条数（local / applied）：zero_start_blind 93 / 31，window_blind 112 / 28，first_step_like_later 84 / 4，own_affected 64 / 16。
+- 计分 10 道：3 道要想到"从 0 开始的层，第 0 步内部参数梯度不受后面错误影响"（local r2 s0 blocks.1.sink、local r3 s0 blocks.1.ln2.weight、applied s0 blocks.3.ln2.weight），
+  3 道要想到窗口陷阱（local r1 s2 pos、local r3 s6 blocks.0.ln1.bias、applied s7 blocks.0.ln1.bias）。
+- 参考答案 10/10 通过；22 个单处改动的答案全部不通过。

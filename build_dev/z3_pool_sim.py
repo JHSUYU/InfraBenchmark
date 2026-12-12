@@ -182,8 +182,8 @@ def main():
             for s in {k[0] for k in ch}:
                 reads = {p: e["label"] for p, e in base_rep[r].get(s, {}).items()}
                 reads.update({k[1]: v for k, v in ch.items() if k[0] == s})
-                new = replay_z3.grad_labels(reads, names)
-                old = replay_z3.grad_labels({p: e["label"] for p, e in base_rep[r].get(s, {}).items()}, names)
+                new = replay_z3.grad_labels(reads, names, step=s)
+                old = replay_z3.grad_labels({p: e["label"] for p, e in base_rep[r].get(s, {}).items()}, names, step=s)
                 for n in names:
                     if new[n] != old[n]:
                         und_local.add((r, s, n))

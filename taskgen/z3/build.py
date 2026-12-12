@@ -104,6 +104,9 @@ def idea_variants():
         # wrong query or key thirds of the first block's attention (every position sees only itself) still change
         # the gradients (they do not: softmax over one key is 1.0 whatever the scores)
         "window_blind": ({}, {"window_blind": True}),
+        # the blocks that start as the identity (attention output projection and fc2 at zero) are like the others
+        # at step 0 (they are not: no gradient enters their attention or MLP)
+        "zero_start_blind": ({}, {"zero_start_blind": True}),
     }
 
 
@@ -111,9 +114,9 @@ def idea_variants():
 # only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
 # are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
 PLAN = {
-    "local_gradient": [{"window_blind"}, {"window_blind"}, {"first_step_like_later"}, {"own_affected"},
-                       {"linear_keeps_view", "self_harmful"}, {"later_affected"}],
-    "applied": [{"window_blind"}, {"first_step_like_later"}, {"self_harmful", "linear_keeps_view"}, {"own_affected"}],
+    "local_gradient": [{"zero_start_blind"}, {"window_blind"}, {"zero_start_blind"}, {"first_step_like_later"},
+                       {"linear_keeps_view", "self_harmful"}, {"window_blind"}],
+    "applied": [{"zero_start_blind"}, {"window_blind"}, {"first_step_like_later"}, {"own_affected"}],
 }
 
 
@@ -143,7 +146,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
     for r in range(world):
         rep = per_rank[r][0]
         for s in range(n_steps):
-            lab = replay_z3.grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()}, names,
+            lab = replay_z3.grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()}, names, step=s,
                                         **(grad_switches or {}))
             for n in names:
                 local[(r, s, n)] = lab[n]
@@ -157,7 +160,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3l"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3m"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)

@@ -9,6 +9,9 @@ sees the last windows[k] positions up to and including itself (1, 2, 4, ... - th
 position, the last one the whole context). An attention layer whose window holds more than one position has one
 extra learned key/value slot (a "sink") in front of the sequence that every position may attend to, so that a
 position is never forced to put all its weight on the tokens before it.
+
+Blocks 1, 3 and 5 were added to a 3-block model by block expansion: they start as the identity (the output
+projection of their attention and their fc2 start at zero).
 """
 import torch
 import torch.nn as nn
@@ -70,6 +73,11 @@ class TinyLM(nn.Module):
                     p.copy_(0.05 * torch.randn(p.shape, generator=g))
                 else:
                     p.copy_(0.02 * torch.randn(p.shape, generator=g))
+            for k, blk in enumerate(self.blocks):
+                if k % 2 == 1:  # added blocks: start as the identity
+                    for lin in (blk.attn.out_proj, blk.fc2):
+                        lin.weight.zero_()
+                        lin.bias.zero_()
 
     def forward(self, tokens, targets):
         n = tokens.shape[1]

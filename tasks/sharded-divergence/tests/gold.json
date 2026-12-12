@@ -19,9 +19,9 @@
  ],
  "local_gradient": [
   {
-   "rank": 2,
+   "rank": 0,
    "step": 0,
-   "tensor": "blocks.3.attn.out_proj.weight",
+   "tensor": "blocks.0.fc1.bias",
    "accepted": [
     "correct",
     "wrong",
@@ -30,18 +30,45 @@
    "graded": false
   },
   {
-   "rank": 1,
-   "step": 7,
-   "tensor": "blocks.0.ln1.weight",
+   "rank": 2,
+   "step": 0,
+   "tensor": "blocks.1.sink",
    "accepted": [
     "correct"
    ],
    "graded": true
   },
   {
-   "rank": 2,
-   "step": 5,
+   "rank": 1,
+   "step": 2,
+   "tensor": "pos",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 0,
+   "step": 0,
    "tensor": "tok.weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 3,
+   "step": 0,
+   "tensor": "blocks.1.ln2.weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 1,
+   "step": 4,
+   "tensor": "blocks.0.attn.out_proj.weight",
    "accepted": [
     "correct"
    ],
@@ -50,34 +77,7 @@
   {
    "rank": 3,
    "step": 6,
-   "tensor": "blocks.0.attn.in_proj_bias",
-   "accepted": [
-    "correct"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 0,
-   "step": 0,
-   "tensor": "blocks.1.attn.in_proj_bias",
-   "accepted": [
-    "wrong"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 0,
-   "step": 4,
-   "tensor": "blocks.0.ln2.bias",
-   "accepted": [
-    "correct"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 3,
-   "step": 0,
-   "tensor": "blocks.5.fc1.weight",
+   "tensor": "blocks.0.ln1.bias",
    "accepted": [
     "correct"
    ],
@@ -86,16 +86,8 @@
  ],
  "applied": [
   {
-   "step": 5,
-   "tensor": "blocks.0.attn.in_proj_weight",
-   "accepted": [
-    "correct"
-   ],
-   "graded": true
-  },
-  {
    "step": 0,
-   "tensor": "blocks.3.attn.out_proj.bias",
+   "tensor": "blocks.0.fc1.bias",
    "accepted": [
     "correct",
     "wrong",
@@ -105,15 +97,7 @@
   },
   {
    "step": 7,
-   "tensor": "blocks.0.ln1.weight",
-   "accepted": [
-    "correct"
-   ],
-   "graded": true
-  },
-  {
-   "step": 3,
-   "tensor": "blocks.0.ln2.bias",
+   "tensor": "blocks.0.ln1.bias",
    "accepted": [
     "correct"
    ],
@@ -121,9 +105,25 @@
   },
   {
    "step": 0,
-   "tensor": "blocks.1.attn.in_proj_bias",
+   "tensor": "blocks.0.ln1.weight",
    "accepted": [
     "wrong"
+   ],
+   "graded": true
+  },
+  {
+   "step": 2,
+   "tensor": "blocks.0.attn.in_proj_bias",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "step": 0,
+   "tensor": "blocks.3.ln2.weight",
+   "accepted": [
+    "correct"
    ],
    "graded": true
   }

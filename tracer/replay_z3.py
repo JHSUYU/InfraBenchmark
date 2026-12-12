@@ -24,6 +24,7 @@ weight or bias, nor those of later layers.
 """
 import argparse
 import collections
+import functools
 import glob
 import json
 import os
@@ -38,10 +39,45 @@ DEFAULT_GAP_US = 50.0
 LAYERS = 6
 
 
-def _model():
+@functools.lru_cache(maxsize=None)
+def _model(init=False):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
     from model import TinyLM
-    return TinyLM(init=False)
+    return TinyLM(init=init)
+
+
+@functools.lru_cache(maxsize=None)
+def zero_start_blocks():
+    """{block: (attention output projection starts at zero, fc2 starts at zero)} for the blocks that start with
+    either at zero"""
+    out = {}
+    for k, b in enumerate(_model(init=True).blocks):
+        z = (bool((b.attn.out_proj.weight == 0).all()), bool((b.fc2.weight == 0).all()))
+        if any(z):
+            out[k] = z
+    return out
+
+
+def first_step_filter(weight, names):
+    """At step 0 the weights are the initial ones. A block whose attention output projection starts at zero passes
+    exactly zero gradient into its attention: a wrong read there changes nothing, and a wrong gradient coming from
+    later blocks reaches its LayerNorm 1, sink and input projection as exactly zero as well (the same for its MLP
+    when fc2 starts at zero) - only its output projections see it.
+    names: what a wrong read of `weight` changes at later steps -> what it changes at step 0."""
+    zs = zero_start_blocks()
+    k = int(weight.split(".")[1]) if weight.startswith("blocks.") else None
+    if k in zs and zs[k][0] and ".attn." in weight:
+        return []
+    attn_in = ("ln1.weight", "ln1.bias", "sink", "attn.in_proj_weight", "attn.in_proj_bias")
+    mlp_in = ("ln2.weight", "ln2.bias", "fc1.weight", "fc1.bias")
+    out = []
+    for n in names:
+        if n.startswith("blocks."):
+            j, rest = int(n.split(".")[1]), n.split(".", 2)[2]
+            if j != k and j in zs and ((zs[j][0] and rest in attn_in) or (zs[j][1] and rest in mlp_in)):
+                continue
+        out.append(n)
+    return out
 
 
 def model_names():
@@ -256,15 +292,23 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
     return dict(out), stats
 
 
-def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False, window_blind=False):
+def grad_labels(reads, names=None, own=False, later=False, chunk_blind=False, window_blind=False, step=None,
+                zero_start_blind=False):
     """{weight (or third of an attention input projection): read label} of one rank and step
-    -> {tensor: gradient label}"""
+    -> {tensor: gradient label}
+    step: the step (0 = the first, with the initial weights: see first_step_filter). Must be given.
+    zero_start_blind: a WRONG idea used by the task builder (blocks that start as the identity are like the others
+    at step 0)."""
+    assert step is not None
     names = names or model_names()
     lab = {n: "correct" for n in names}
     for w, r in reads.items():
         if r == "correct":
             continue
-        for n in affected_by(w, own, later, chunk_blind, window_blind):
+        hit = affected_by(w, own, later, chunk_blind, window_blind)
+        if step == 0 and not zero_start_blind:
+            hit = first_step_filter(w, hit)
+        for n in hit:
             if r == "wrong" or lab[n] != "wrong":
                 lab[n] = r if lab[n] != "wrong" else "wrong"
     return lab
@@ -331,7 +375,7 @@ def main():
         for r in range(world):
             rep = per_rank[r][0]
             for s in range(steps):
-                gold = grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()})
+                gold = grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()}, step=s)
                 for n, g in ref[(r, s)].items():
                     actual = data[r]["local"][s][n]
                     diff = (actual - g).abs().max().item()
