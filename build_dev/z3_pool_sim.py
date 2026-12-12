@@ -77,7 +77,7 @@ def prepare(recs):
     return acts, done_at
 
 
-def simulate(acts, flip=None):
+def simulate(acts, flip=None, clear_each_step=False):
     """flip = (take seq, buffer id): answer the other way for that buffer at that lookup.
     -> {(step, 'blocks.k.attn.in_proj_weight#q'): label}, unclear answers met [(take seq, buffer id)]"""
     pool = []  # [buffer id, size, event done time]
@@ -85,11 +85,15 @@ def simulate(acts, flip=None):
     writes = collections.defaultdict(list)  # buffer -> [(seq, n, param)]
     views = {}  # saved tag -> (buffer, lo, hi, param, saved seq)
     pending_param = []
+    cur = [0]
     unclear, labels = [], {}
     saved_groups = collections.defaultdict(list)
     for kind, seq, P, x in acts:
         if kind == "take":
             k, got = x, None
+            if clear_each_step and k["step"] != cur[0]:
+                cur[0] = k["step"]  # (a WRONG belief: the pool is emptied after every step)
+                pool.clear()
             for i in range(len(pool) - 1, -1, -1):
                 b, sz, c = pool[i]
                 if sz < k["numel"]:
@@ -136,6 +140,8 @@ def simulate(acts, flip=None):
             for wseq, n, who in writes[b]:
                 if sseq < wseq < seq and n > lo:
                     w1 = min(hi, n)
+                    if who != owner and replay_z3.same_values(x["step"], who, lo, owner, lo, w1 - lo):
+                        who = owner  # the same values
                     new = []
                     for s0, s1, o in segs:
                         if s1 <= lo or s0 >= w1:
@@ -161,10 +167,17 @@ def main():
     n_steps = max(s for r in base_rep for s in base_rep[r]) + 1
     und_local, und_applied = set(), set()
     alt_reads = collections.defaultdict(list)  # rank -> list of alternative {(step, key): label}
+    cleared = {}  # rank -> {step: {key: label}} predicted by the WRONG belief "the pool is emptied after each step"
     for r in range(world):
         recs = json.load(open(f"{tdir}/rank{r}.trace.json"))["records"]
         acts, _ = prepare(recs)
         base, unclear = simulate(acts)
+        cl, _ = simulate(acts, clear_each_step=True)
+        cleared[r] = collections.defaultdict(dict)
+        for (s, key), v in cl.items():
+            cleared[r][s][key] = v
+        print(f"rank {r}: reads that the belief 'emptied after each step' labels otherwise: "
+              f"{sorted(k for k in base if cl.get(k) != base[k])}")
         real = {(s, p): e["label"] for s, d in base_rep[r].items() for p, e in d.items() if "#" in p}
         diff = [k for k in real if base.get(k) != real[k] and real[k] != "unknown"]
         print(f"rank {r}: simulated reads {len(base)}, differ from the replay {len(diff)} {diff[:4]}; unclear answers {len(set(unclear))}")
@@ -191,6 +204,8 @@ def main():
     print("undecided local entries:", len(und_local), " applied entries:", len(und_applied))
     json.dump({"local_gradient": sorted(und_local), "applied": sorted(und_applied), "gap_us": GAP},
               open(os.path.join(run, "bug_traced", "pool_undecided.json"), "w"))
+    json.dump({r: {s: d for s, d in v.items()} for r, v in cleared.items()},
+              open(os.path.join(run, "bug_traced", "pool_cleared_reads.json"), "w"))
 
 
 if __name__ == "__main__":

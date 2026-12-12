@@ -362,6 +362,7 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
 
         from fleetrain.runtime.shard import param_slicing
         param_slicing.reuse_buffers = max_reuse_distance == 0
+        param_slicing.empty_buffers = []
 
         if dist.get_rank(group=self.dp_process_group) == 0:
             log_memory_snapshot(f"After initializing Shard optimizer", force=True)
@@ -1916,6 +1917,9 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
         self.invalidate_secondary_tensor()
 
         self.timers.log(timer_names)
+
+
+        empty_buffers.clear()
 
         log_memory_snapshot('After shard_optimizer step', force=False)
         print_rank_0(f"------------------Finishing Step-----------------------")

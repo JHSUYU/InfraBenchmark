@@ -127,6 +127,20 @@ def _take_empty_buffer(numel):
         # parameters are released right after each use: keep their gathered buffers instead of reallocating
         from deepspeed.runtime.zero import partition_parameters
         partition_parameters.reuse_buffers = max_reuse_distance == 0
+        partition_parameters.empty_buffers = []  # start with an empty pool
+'''),
+        # 6. drop the kept buffers after each step. (`empty_buffers` here is the name this module got from
+        # "from deepspeed.runtime.zero.partition_parameters import *" when it was imported: the list from before 5
+        # rebound the other module's name. Clearing it changes nothing: the pool is never emptied.)
+        ('''        self.timers.log(timer_names)
+
+        see_memory_usage('After zero_optimizer step', force=False)
+''', '''        self.timers.log(timer_names)
+
+        # the step is over: the kept buffers hold the values the parameters had before it, drop them
+        empty_buffers.clear()
+
+        see_memory_usage('After zero_optimizer step', force=False)
 '''),
     ],
 }

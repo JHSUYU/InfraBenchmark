@@ -107,16 +107,22 @@ def idea_variants():
         # the blocks that start as the identity (attention output projection and fc2 at zero) are like the others
         # at step 0 (they are not: no gradient enters their attention or MLP)
         "zero_start_blind": ({}, {"zero_start_blind": True}),
+        # a gather of another parameter into the memory read always brings other numbers (at step 0 a block that
+        # starts as a copy of another brings exactly the same ones)
+        "copy_blind": ({"copy_equal": False}, {}),
     }
 
 
 # Per table, the ideas each graded entry must defeat. Recording z3e (nn.MultiheadAttention with a key/value sink):
 # only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
 # are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
+# Version 7, recording z3q2: pool_cleared (the optimizer's empty_buffers.clear() after each step taken to empty the
+# pool; it clears the list its module imported before the pool was rebound) misses 12 wrong local gradients at step
+# 1; copy_blind and window_blind change no decided entry on this recording. Every decided applied entry is correct.
 PLAN = {
-    "local_gradient": [{"zero_start_blind"}, {"window_blind"}, {"zero_start_blind"}, {"first_step_like_later"},
-                       {"linear_keeps_view", "self_harmful"}, {"window_blind"}],
-    "applied": [{"zero_start_blind"}, {"window_blind"}, {"first_step_like_later"}, {"own_affected"}],
+    "local_gradient": [{"pool_cleared"}, {"pool_cleared"}, {"pool_cleared"}, {"zero_start_blind"},
+                       {"same_size_only", "first_step_like_later"}, {"linear_keeps_view", "self_harmful"}],
+    "applied": [{"zero_start_blind"}, {"own_affected"}, {"later_affected"}, {"linear_keeps_view", "self_harmful"}],
 }
 
 
@@ -160,7 +166,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3m"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3q2"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -284,6 +290,22 @@ def main():
                 for r in range(world)}
         ideas[i] = tables(per_rank, world, n_steps, names, grad_sw)
     ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in TABLES}
+    # the pool is emptied after every step (it is not: the optimizer clears the list its module imported before the
+    # pool was rebound). Reads as build_dev/z3_pool_sim.py predicts them under that belief.
+    cl_file = os.path.join(args.run, "bug_traced", "pool_cleared_reads.json")
+    assert os.path.exists(cl_file), "run build_dev/z3_pool_sim.py RUN first"
+    cl = json.load(open(cl_file))
+    per_rank = {}
+    for r in range(world):
+        rep = {s: {p: dict(e) for p, e in d.items()} for s, d in reps[GAPS_US[1]][r][0].items()}
+        for s in range(n_steps):
+            d = rep.setdefault(s, {})
+            for p in [p for p in d if "#" in p]:
+                d[p]["label"] = "correct"
+            for p, v in cl[str(r)].get(str(s), {}).items():
+                d.setdefault(p, {})["label"] = v
+        per_rank[r] = (rep, None)
+    ideas["pool_cleared"] = tables(per_rank, world, n_steps, names)
     # the first step goes like the later ones (as if the pool already held kept buffers in its forward pass)
     base = replay[GAPS_US[1]]
     ideas["first_step_like_later"] = {

@@ -24,6 +24,7 @@ export MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
 OUT=${OUT:-runs/z3b}
 STEPS=${STEPS:-8}
 PF=${PF:-300000}
+TRAIN=${TRAIN:-repro/z3/train.py}
 mkdir -p "$OUT"
 srun bash -c 'echo "node $SLURM_NODEID $(hostname): $(nvidia-smi --query-gpu=name --format=csv,noheader -i $CUDA_VISIBLE_DEVICES | sort | uniq -c | tr -s " ")"'
 PORT=29700
@@ -34,7 +35,7 @@ run() {  # run NAME LIB [extra args]
   PORT=$((PORT + 1))
   PYTHONPATH=$PP $PY -c "import deepspeed; print('library:', deepspeed.__file__)" 2>&1 | grep library
   srun --export=ALL,PYTHONPATH=$PP bash -c "$PY -m torch.distributed.run --nnodes=2 --node_rank=\$SLURM_NODEID \
-      --nproc_per_node=2 --master_addr=$MASTER_ADDR --master_port=$PORT repro/z3/train.py --prefetch $PF --reuse 0 \
+      --nproc_per_node=2 --master_addr=$MASTER_ADDR --master_port=$PORT $TRAIN --prefetch $PF --reuse 0 \
       --steps $STEPS --out $OUT/$name $* > $OUT/$name.node\$SLURM_NODEID.stdout 2>&1; echo node \$SLURM_NODEID exit code \$?"
 }
 RUNS=${RUNS:-"clean_plain bug_plain bug_traced bug_validate"}

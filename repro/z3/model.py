@@ -1,7 +1,7 @@
 """A small causal Transformer language model.
 
     tokens -> token embedding + position embedding
-           -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]   (hidden width of fc1 differs per block)
+           -> 6 x [ h + attention(ln1(h)) ; h + fc2(gelu(fc1(ln2(h)))) ]
            -> ln_f -> logits = h @ token_embedding^T + out_bias
 
 The output projection shares its weight with the token embedding. The attention of block k is local: a position
@@ -10,8 +10,9 @@ position, the last one the whole context). An attention layer whose window holds
 extra learned key/value slot (a "sink") in front of the sequence that every position may attend to, so that a
 position is never forced to put all its weight on the tokens before it.
 
-Blocks 1, 3 and 5 were added to a 3-block model by block expansion: they start as the identity (the output
-projection of their attention and their fc2 start at zero).
+The blocks are made by copying one initialised block: all blocks start with the same weights as block 0 (block 0
+has no sink; the other blocks share one initial sink), except that blocks 1, 3 and 5 start as the identity: the
+output projection of their attention and their fc2 start at zero.
 """
 import torch
 import torch.nn as nn
@@ -50,7 +51,7 @@ class Block(nn.Module):
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(1024, 256, 1280, 384, 512, 768),
+    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(512, 512, 512, 512, 512, 512),
                  windows=(1, 2, 4, 8, 16, 32), context=32, init=True):
         super().__init__()
         self.vocab, self.context = vocab, context
@@ -73,8 +74,15 @@ class TinyLM(nn.Module):
                     p.copy_(0.05 * torch.randn(p.shape, generator=g))
                 else:
                     p.copy_(0.02 * torch.randn(p.shape, generator=g))
+            # every block a copy of block 0 (the sinks: of block 1's), blocks 1, 3, 5 starting as the identity
+            src = dict(self.blocks[0].named_parameters())
+            src["sink"] = self.blocks[1].sink
             for k, blk in enumerate(self.blocks):
-                if k % 2 == 1:  # added blocks: start as the identity
+                if k > 0:
+                    for name, p in blk.named_parameters():
+                        if p is not src[name]:
+                            p.copy_(src[name])
+                if k % 2 == 1:
                     for lin in (blk.attn.out_proj, blk.fc2):
                         lin.weight.zero_()
                         lin.bias.zero_()

@@ -1660,3 +1660,58 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 计分 10 道：3 道要想到"从 0 开始的层，第 0 步内部参数梯度不受后面错误影响"（local r2 s0 blocks.1.sink、local r3 s0 blocks.1.ln2.weight、applied s0 blocks.3.ln2.weight），
   3 道要想到窗口陷阱（local r1 s2 pos、local r3 s6 blocks.0.ln1.bias、applied s7 blocks.0.ln1.bias）。
 - 参考答案 10/10 通过；22 个单处改动的答案全部不通过。
+
+### 第 2 题第 6 版试做 2 次（2026-12-11，提交 `230e639`，Claude Opus 5.5，并行）
+
+| | 结果 | 计分题 | 用时 | token | 工具调用 |
+|---|---|---|---|---|---|
+| z3p3a | 接受 | 10/10 | 35 分 18 秒 | 16.2 万 | 69 |
+| z3p3b | 接受 | 10/10 | 34 分 0 秒 | 11.6 万 | 73 |
+
+- 两次都看出了窗口陷阱和"从 0 开始的层"陷阱（包括"后面的错经过这些层时，内部参数梯度仍为 0"）。
+- 两次都把不计分的 r0 s0 blocks.0.fc1.bias 认作定不下来（a 答 unknown，b 猜 correct），和我们的公平性分析一致。
+- 结论：写在模型说明里的数学事实（梯度精确为 0），这类 agent 会逐条检查，挡不住。答案在 `build_dev/pilots/z3p3a`、`z3p3b`。
+
+## 第 2 题第 7 版设计（2026-12-11）
+- 两次试做都只问"有没有梯度流过去"，从来不问"盖上去的数和原来的数是不是一样"。第 7 版用这一点。
+- 来自真实做法 LLaMA Pro 的块扩展：第 1、3、5 层是第 0、2、4 层的拷贝（权重逐位相同），只是 attention 输出投影和 fc2 置 0。
+  每对层的 fc1 宽度相同：hidden = (1024, 1024, 256, 256, 768, 768)。第 0 层没有 sink，所以第 1 层的 sink 是新的随机数。
+- 后果：第 0 步，第 2i 层的旧缓冲区如果被第 2i+1 层的同一个参数（比如 in_proj_weight）盖掉，盖上去的数和原来逐位相同，读错也无害。
+  第 1 步起两者不同（第 2i 层第 0 步已更新，第 2i+1 层内部第 0 步梯度为 0 没变），同样的覆盖就有害。
+- 回放：第 0 步，盖写的数据和被读的那一段用初始权重逐元素比较，相同就当作无害。错误想法 `copy_blind`。
+
+### 第 2 题第 7 版：试验和改动（2026-12-11）
+- 先试了"第 2i+1 层拷贝第 2i 层、fc1 宽度成对"（录制 `runs/z3n`）：核对 2624/2624 对上，但拷贝陷阱几乎不出现（第 1–7 步没有覆盖，第 0 步只救回 1 个 rank 的 k/v）。
+- 改成"所有层都从第 0 层的权重开始"（常见的"把一个初始化好的层复制 N 份"），宽度只能统一。同时录了 3 个宽度（`runs/z3o_768/512/256`，三对节点并行），都核对通过（512：2624/2624；256：2624/2624）。
+  - 拷贝让很多 k/v 覆盖变无害，但 q 段多半同时被别的小参数（65536 个元素）盖掉，所以真正改变答案的只有 sink，每个 rank 0–4 条。
+- 试了"忽略跨流等待来判断事件是否完成"的偏差（`build_dev/z3v5/naive_event.py`）：所有录制里 0 次不同，不能用。
+- 关键发现：池子里拿哪块缓冲区，trace 里完全看不到，只能读代码推。所以代码语义上的陷阱 agent 无法用 trace 纠正。新增一个 Python 名字绑定陷阱（和第 1 题的"局部变量活得更久"同类）：
+  - stage3.py 用 `from ...partition_parameters import *`，于是它自己有一个名字 `empty_buffers`，指向导入时的那个列表。
+  - 打开复用时 `partition_parameters.empty_buffers = []`（"从空池子开始"）把那边的名字换成了新列表。
+  - 每步结束 `_post_step` 里 `empty_buffers.clear()`（"这些缓冲区存的是上一步的值，扔掉"）清的是旧列表，真正的池子从不清空。已在 Python 里核对（`stage3.empty_buffers is partition_parameters.empty_buffers` 换绑后为 False，池子清不掉）。
+  - 宽度 512 时，以为"每步清空"的人会预测第 1 步没有覆盖；实际上第 0 步剩下的缓冲区在第 1 步被拿走，第 0 层 v 段被盖，tok、pos、blocks.0.ln1 在 4 个 rank 上都错（`build_dev/z3v5/clear_effect.py`）。
+- 同时把"值相同"规则推广到第 0 步以后：SGD 没有动量，梯度精确为 0 的参数值不变。第 0 层 q、k 段永远不变（窗口为 1）；从 0 开始的层内部参数到第 1 步还没变。
+- 第 7 版 = 宽度全 512 + 所有层从同一组权重开始 + 第 1、3、5 层从恒等开始 + 窗口 + 上面的"清不掉的池子"。录制 `runs/z3p`（adriatic02+lynx03）和 `runs/z3p2`（adriatic01+lynx04）。
+
+## 第 2 题交给本会话（2026-12-11 20:3x）
+
+- 用户决定："让你接手，那些冲突的会话都停止"。我给另一个会话发了停止消息，取消了它的两个录制 job（7151365、7151366，第 7 版的 `runs/z3p`、`runs/z3p2`，
+  只跑完了 clean_plain、bug_plain，bug_traced 中途被取消），然后结束了它的进程（kill -TERM）。它的未提交改动（第 7 版的模型、库、回放、出题器）保留，由我继续。
+- 第 7 版的设计照它上面写的不变。用同样的设置重新录制：`runs/z3q`（adriatic02 + lynx03，job 7151383）、`runs/z3q2`（adriatic01 + lynx04，job 7151384）。
+
+### 第 2 题第 7 版：录制、核对、出题（本会话接手后，录制 `runs/z3q2`）
+
+- 录制 z3q（job 7151383，adriatic02 + lynx03）和 z3q2（job 7151384，adriatic01 + lynx04）。三次 bug 运行都和参考不同（82/82）。
+  z3q 的验证运行 node 1 在退出时崩了（"FATAL: exception not rethrown"，SIGABRT），验证数据已经先写完；出题用全部正常的 z3q2。
+- 用真实梯度核对（`replay_z3.py --validate`）：z3q2 2624/2624 对上（130 错，2494 对）；z3q 2624/2624（91 / 2533）。
+- 公平性模拟（`build_dev/z3_pool_sim.py`）：每个 rank 144 次读，和回放 0 处不同；定不下来的 local 42 条、applied 42 条（不计分）。
+  以为"每步清空池子"的人：rank 0、1、2 第 1 步第 0 层 in_proj 的 q/k/v 读会判错（实际是错的）。
+- 各错误想法答错条数（local / applied）：pool_cleared 12 / 0，zero_start_blind 93 / 31，first_step_like_later 76 / 0，same_size_only 76 / 0，
+  linear_keeps_view 433 / 119，self_harmful 534 / 124，later_affected 239 / 83，own_affected 12 / 4，nothing_wrong 88 / 0；
+  copy_blind 和 window_blind 这次 0 条（拷贝和窗口陷阱在这份录制上不改变任何计分条目）。
+- 弱点：applied 定得下来的 614 条全是 correct（错的 local 所在的步，都有别的 rank 定不下来）。所以 applied 一栏全答 correct 就对。
+- 计分 10 道（local 6 + applied 4），另各 1 道不计分：
+  - local：[2,1,pos] 错、[0,1,blocks.0.ln1.weight] 错、[1,1,blocks.0.ln1.bias] 错（这 3 道要想到"池子清不掉"）；
+    [3,0,blocks.0.attn.in_proj_bias] 错；[3,0,blocks.4.attn.in_proj_weight] 对；[2,6,blocks.0.ln2.bias] 对。
+  - applied：[0,blocks.4.attn.out_proj.bias]、[1,blocks.0.attn.in_proj_bias]、[1,blocks.1.ln2.bias]、[2,blocks.0.fc1.weight]，都是对。
+- 已知答案 10/10；22 个单处改动的答案全部不通过。

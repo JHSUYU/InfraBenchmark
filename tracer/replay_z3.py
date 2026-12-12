@@ -31,6 +31,7 @@ import os
 import sys
 
 import numpy as np
+import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check import find_pairs  # noqa: E402
@@ -41,7 +42,9 @@ LAYERS = 6
 
 @functools.lru_cache(maxsize=None)
 def _model(init=False):
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
+    # (Z3_MODEL_DIR: another copy of the model, for trial recordings)
+    sys.path.insert(0, os.environ.get("Z3_MODEL_DIR") or
+                    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "repro", "z3"))
     from model import TinyLM
     return TinyLM(init=init)
 
@@ -56,6 +59,50 @@ def zero_start_blocks():
         if any(z):
             out[k] = z
     return out
+
+
+@functools.lru_cache(maxsize=None)
+def initial_values():
+    """{parameter name: its initial values, flat} (the values every gather delivers during step 0)"""
+    return {n: p.detach().reshape(-1).clone() for n, p in _model(init=True).named_parameters()}
+
+
+def same_initial_values(a, a0, b, b0, n):
+    """do parameters a (from element a0 on) and b (from element b0 on) start with the same n values?"""
+    init = initial_values()
+    if a not in init or b not in init or min(a0, b0) < 0 or a0 + n > init[a].numel() or b0 + n > init[b].numel():
+        return False
+    return bool(torch.equal(init[a][a0:a0 + n], init[b][b0:b0 + n]))
+
+
+def unchanged_since_init(name, lo, hi, step):
+    """Do elements lo..hi of parameter `name` still hold their initial values at `step`? (plain SGD: a parameter
+    changes exactly when its applied gradient is not zero.) Exactly zero gradients:
+    - the query and key thirds of the input projection of a single-key block, at every step;
+    - inside a block whose output projection (fc2) starts at zero: the parameters before it, at step 0."""
+    if step == 0:
+        return True
+    parts = name.split(".")
+    if parts[0] != "blocks":
+        return False
+    k, rest = int(parts[1]), ".".join(parts[2:])
+    if k in single_key_blocks() and rest == "attn.in_proj_weight":
+        third = initial_values()[name].numel() // 3
+        if hi <= 2 * third:
+            return True
+    zs = zero_start_blocks()
+    if step == 1 and k in zs:
+        if zs[k][0] and rest in ("ln1.weight", "ln1.bias", "sink", "attn.in_proj_weight", "attn.in_proj_bias"):
+            return True
+        if zs[k][1] and rest in ("ln2.weight", "ln2.bias", "fc1.weight", "fc1.bias"):
+            return True
+    return False
+
+
+def same_values(step, a, a0, b, b0, n):
+    """at `step`, do parameters a (from element a0 on) and b (from element b0 on) hold the same n values?"""
+    return same_initial_values(a, a0, b, b0, n) and unchanged_since_init(a, a0, a0 + n, step) and \
+        unchanged_since_init(b, b0, b0 + n, step)
 
 
 def first_step_filter(weight, names):
@@ -159,7 +206,8 @@ def overlaps(a, b):
     return a[0] == b[0] and a[1] < b[1] + b[2] and b[1] < a[1] + a[2]
 
 
-def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(), fresh_view=(), same_size_only=False):
+def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(), fresh_view=(), same_size_only=False,
+                copy_equal=True):
     """-> {step: {weight: {"label", "reads": [...]}}}, counters
     self_harmless=False: a WRONG idea used by the task builder (a later gather of the same weight into the memory
     the saved tensor uses counts as damage, as if it brought other values).
@@ -168,7 +216,10 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
     fresh_view: a WRONG idea used by the task builder (weights whose names end with one of these are read, by the
     backward pass, from their current values - as if the attention layer kept the parameter itself).
     same_size_only: a WRONG idea used by the task builder (a kept buffer only goes to a parameter of its own size:
-    gathers of parameters of another size are taken not to touch the memory)."""
+    gathers of parameters of another size are taken not to touch the memory).
+    copy_equal: a write that puts into the memory read exactly the values that were there (another parameter that
+    starts as a copy, while neither has changed: see same_values) changes nothing. False: a WRONG idea used by the
+    task builder."""
     sizes = param_numels() if same_size_only else {}
     saved_at = {r["tag"]: r["seq"] for r in records if r["type"] == "saved"}
     # which third of an attention input projection a saved view is (q, k, v: three views in a row, in this order
@@ -252,6 +303,16 @@ def replay_rank(records, gap_us=DEFAULT_GAP_US, self_harmless=True, stale_view=(
             who = w.get("op_param", "?" + w["name"])
             if same_size_only and sizes.get(who, sizes[u["param"]]) != sizes[u["param"]]:
                 continue
+            if copy_equal and who != u["param"] and x[2] % 4 == 0 and \
+                    x[2] // 4 == initial_values().get(who, torch.empty(0)).numel():
+                # the part of the read range this write covers: element offsets in the writer and in the parameter
+                # the read belongs to (the read range is third `chunk` of it)
+                a0, a1 = max(lo, x[1]), min(hi, x[1] + x[2])
+                c = "qkv".index(chunk_of[u["tag"]]) if u["tag"] in chunk_of else 0
+                p0 = lo - c * rng[2]
+                if a1 > a0 and same_values(u["step"], who, (a0 - x[1]) // 4, u["param"], (a0 - p0) // 4,
+                                              (a1 - a0) // 4):
+                    who = u["param"]
             if not self_harmless and who == u["param"] and w["seq"] > saved_at.get(u["tag"], 1 << 60):
                 who = "regather:" + who
             race = kind == "race"
