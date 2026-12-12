@@ -1,4 +1,4 @@
-"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 13.
+"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 14.
 
 usage: make_patched.py [--out third_party/z3]     -> OUT/deepspeed/...  and writes repro/z3/injected_bug.patch
 
@@ -26,6 +26,13 @@ parameters (the race almost never showed in a traced run: the compute stream nev
      right after the gradient was copied out. The copied-out gradient is not free yet at that moment: the autograd
      engine passes the incoming gradient to the hook (its arguments, `*notneeded`) and keeps it until the hook
      returns, so the new buffer cannot get that memory; the gradient's memory is free only after the hook.
+  4. (version 14) The ZeRO-3 linear layer (runtime/zero/linear.py, used for every nn.Linear and F.linear of the
+     model) computes the weight gradient as (input^T @ grad_output)^T instead of grad_output^T @ input: the same
+     product, but returned as a transposed view. PyTorch's AccumulateGrad keeps an incoming gradient as .grad only
+     if its strides match the parameter's ("gradient layout contract"); otherwise it stores a contiguous copy. So
+     for fc1 / fc2 there are two blocks: the matmul output, which the autograd engine (and the hook's arguments)
+     hold until the hook returns, and the copy that is .grad, which the bucket copy reads and which nothing holds
+     after `param.grad.data = ...`: it is free at that line, before the hook allocates the next bucket buffer.
 No sleeps, no artificial delays.
 """
 import argparse
@@ -36,6 +43,7 @@ import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 S3 = "runtime/zero/stage3.py"
+LIN = "runtime/zero/linear.py"
 
 EDITS = {
     S3: [
@@ -98,6 +106,19 @@ EDITS = {
             self.__ipg_bucket_flat_buffer = torch.empty(self.reduce_bucket_size,
                                                         dtype=self.dtype,
                                                         device=get_accelerator().current_device_name())
+'''),
+    ],
+    # 4. (version 14) the weight gradient is computed as the transpose of input^T @ grad_output: the same numbers,
+    #    but a transposed view, which autograd's AccumulateGrad does not keep as .grad (gradient layout contract)
+    LIN: [
+        ('''                grad_weight = grad_output.reshape(-1,
+                                                  grad_output.shape[-1]).t().matmul(input.reshape(-1, input.shape[-1]))
+            else:
+                grad_weight = grad_output.t().matmul(input)
+''', '''                grad_weight = input.reshape(-1, input.shape[-1]).t().matmul(grad_output.reshape(
+                    -1, grad_output.shape[-1])).t()
+            else:
+                grad_weight = input.t().matmul(grad_output).t()
 '''),
     ],
 }

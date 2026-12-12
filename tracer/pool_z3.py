@@ -20,6 +20,10 @@ Orders of allocations and frees (KINDS):
            is freed when the hook returns: the autograd engine holds the incoming gradient for the hook.)
   no_bufs  belief "only the backward pass allocates": the bucket buffers (torch.empty: no GPU work, not in the
            trace) are left out
+  no_clone belief "the bucket copy reads the matmul output" (version 14): AccumulateGrad's contiguous copy of a
+           transposed gradient is left out; the matmul output, held until the hook returns, is taken as the
+           gradient block
+  no_clone_at_swap  the same, with that block free at the .data swap
 and starting layouts (VARIANTS) a reader could assume, the recording not showing the pool before it started:
   init_high  the blocks that were live before the recording (the first bucket buffer, from the optimizer's
              constructor) lie above all other memory instead of below
@@ -87,7 +91,7 @@ class Pool:
 
 FC = ("fc1.weight", "fc2.weight")
 COPY_FN = "__add_grad_to_ipg_bucket"
-KINDS = ("real", "at_swap", "no_bufs")
+KINDS = ("real", "at_swap", "no_bufs", "no_clone", "no_clone_at_swap")
 
 
 VARIANTS = ("as_recorded", "init_high", "init_big", "segs_rising")
@@ -216,6 +220,47 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
                 out.append((a, size + 1038336, free))
         return out
 
+    # every copied fc gradient: the allocation the bucket copy reads (g) and, if that block was itself filled by a
+    # copy on the compute stream from another allocation (AccumulateGrad's contiguous copy of a gradient that does
+    # not match the parameter's strides, version 14), that other allocation (src: the matmul output)
+    Ltimes = [ev[i]["time_us"] - t0 for i in L]
+
+    def alloc_of_region(rd, before_us):
+        k = bisect.bisect_left(Ltimes, before_us)
+        for i in reversed(L[:k]):
+            if ev[i]["action"] == "alloc":
+                s = serial_of.get(i)
+                if s in buf_region and buf_region[s][0] == rd[0] and buf_region[s][1] == rd[1]:
+                    return i
+        return None
+
+    grad_blocks = {}
+    for c in copies:
+        if not c["op_param"].endswith(FC):
+            continue
+        g = alloc_of_region(c["reads"][0], c["t_submit_us"])
+        assert g is not None, ("copy without its gradient's allocation", c["seq"])
+        w = fw.get(g)
+        src = None
+        if w is not None and w["name"] == "aten::copy_" and w["stream"] != reduce_stream and w.get("reads"):
+            src = alloc_of_region(w["reads"][0], w["t_submit_us"])
+        grad_blocks[c["seq"]] = (g, src)
+    clones = {g for g, src in grad_blocks.values() if src is not None}
+
+    def swap_early(seq):
+        out = list(seq)
+        k = 1
+        while k < len(out):
+            a, b = out[k - 1], out[k]
+            g = alloc_of_done.get(b)
+            if (ev[a]["action"] == "alloc" and is_buf.get(a) and ev[b]["action"] == "free_completed"
+                    and g is not None and not is_buf.get(g, True)
+                    and ev[pair[g]["req"]]["time_us"] >= ev[a]["time_us"]):
+                out[k - 1:k + 1] = [b, a]
+                k += 1
+            k += 1
+        return out
+
     def order(kind):
         seq = [i for i in L if ev[i]["action"] != "free_requested"]
         if kind == "no_bufs":
@@ -223,18 +268,11 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
             drop |= {pair[a]["done"] for a in drop if "done" in pair.get(a, {})}
             return [i for i in seq if i not in drop]
         if kind == "at_swap":
-            out = list(seq)
-            k = 1
-            while k < len(out):
-                a, b = out[k - 1], out[k]
-                g = alloc_of_done.get(b)
-                if (ev[a]["action"] == "alloc" and is_buf.get(a) and ev[b]["action"] == "free_completed"
-                        and g is not None and not is_buf.get(g, True)
-                        and ev[pair[g]["req"]]["time_us"] >= ev[a]["time_us"]):
-                    out[k - 1:k + 1] = [b, a]
-                    k += 1
-                k += 1
-            return out
+            return swap_early(seq)
+        if kind.startswith("no_clone"):
+            drop = clones | {pair[a]["done"] for a in clones if "done" in pair.get(a, {})}
+            seq = [i for i in seq if i not in drop]
+            return swap_early(seq) if kind == "no_clone_at_swap" else seq
         return seq
 
     def place(seq, variant="as_recorded"):
@@ -305,23 +343,13 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
                 return i
         return None
 
-    Ltimes = [ev[i]["time_us"] - t0 for i in L]
     out = collections.defaultdict(dict)
     for c in copies:
         if not c["op_param"].endswith(FC):
             continue
-        rd = c["reads"][0]
-        k = bisect.bisect_left(Ltimes, c["t_submit_us"])
-        g = None
-        for i in reversed(L[:k]):
-            if ev[i]["action"] == "alloc":
-                s = serial_of.get(i)
-                if s in buf_region and buf_region[s][0] == rd[0] and buf_region[s][1] == rd[1]:
-                    g = i
-                    break
-        assert g is not None, ("copy without its gradient's allocation", c["seq"])
+        g, src = grad_blocks[c["seq"]]
         for kind in res:
-            j = overwriter(kind, g)
+            j = overwriter(kind, src if kind.startswith("no_clone") and src is not None else g)
             w = fw.get(j) if j is not None else None
             labs = {}
             for gap in gaps:

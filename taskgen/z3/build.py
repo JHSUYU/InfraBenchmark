@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3; a gradient copied into the reduction bucket while its
 memory is already back in the compute stream's pool) from a real recorded run.
 
-usage: build.py [--run runs/z3w] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3x] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                    log of "run A" (no recorder)
@@ -149,14 +149,15 @@ def idea_labels(recs, reads, gap):
 # not graded.
 CLOSE_US = 1000.0
 
-# Per table, the ideas each graded entry must defeat. Version 12 on recording z3k: at_swap (gradient free at the
-# .data swap, so the hook's new bucket buffer takes its block) gets 77 local / 24 applied entries wrong, in both
-# directions; no_bufs (the invisible torch.empty buffers left out) 21 / 16; nothing_wrong 107 / 56.
+# Per table, the ideas each graded entry must defeat. Version 14 on recording z3x: no_clone (the bucket copy reads
+# the matmul output, which the hook holds until it returns - right in versions 12-13, the model of the pilots that
+# passed them) and no_clone_at_swap, at_swap, no_bufs, nothing_wrong (record_stream taken as working).
 PLAN = {
-    "local_gradient": [{"at_swap", "nothing_wrong"}, {"at_swap", "nothing_wrong"}, {"at_swap", "delayed_wrong"},
-                       {"at_swap", "no_bufs"}, {"delayed_wrong", "all_copied"}, {"no_bufs"}],
-    "applied": [{"at_swap", "nothing_wrong"}, {"at_swap"}, {"delayed_wrong", "all_copied"},
-                {"first_step_like_later"}],
+    "local_gradient": [{"no_clone", "nothing_wrong"}, {"no_clone", "at_swap"}, {"no_clone", "no_bufs"},
+                       {"no_clone", "delayed_wrong"}, {"no_clone_at_swap", "nothing_wrong"},
+                       {"delayed_wrong", "all_copied"}],
+    "applied": [{"no_clone", "nothing_wrong"}, {"no_clone", "delayed_wrong"}, {"no_clone_at_swap", "nothing_wrong"},
+                {"delayed_wrong", "first_step_like_later"}],
 }
 
 
@@ -194,7 +195,7 @@ def tables(per_rank_labels, world, n_steps, large):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3w"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3x"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -342,7 +343,7 @@ def main():
         assert n_diff == 0, f"rank {r}: the pool replay puts {n_diff} of {n_alloc} blocks elsewhere than the real one"
         same = sum(belief[r]["real"][k][GAPS_US[0]] == reads[r][k]["labels"][GAPS_US[0]] for k in belief[r]["real"])
         assert same == len(belief[r]["real"]), f"rank {r}: replay and gold differ on {len(belief[r]['real']) - same}"
-        for kind in ("at_swap", "no_bufs"):
+        for kind in pool_z3.KINDS[1:]:
             idea_per_rank[kind][r] = {k: belief[r][kind][k][GAPS_US[1]] if k in belief[r][kind] else "correct"
                                       for k in reads[r]}
     # an entry is graded only if its label is the same for every gap AND every starting layout of the pool
@@ -374,6 +375,13 @@ def main():
         for i in sorted(ideas):
             bad = [k for k, v in dec.items() if ideas[i][t].get(k) != v]
             print(f"    idea {i:22s} wrong on {len(bad)}: gold " + str(dict(collections.Counter(dec[k] for k in bad))))
+        if os.environ.get("Z3_PAIRS"):  # development: entries that two ideas both get wrong, by gold label
+            names = sorted(ideas)
+            for x in range(len(names)):
+                for y in range(x + 1, len(names)):
+                    both = [k for k, v in dec.items() if ideas[names[x]][t].get(k) != v and ideas[names[y]][t].get(k) != v]
+                    if both and ("no_clone" in names[x] or "no_clone" in names[y]):
+                        print(f"    pair {names[x]} + {names[y]}: {dict(collections.Counter(dec[k] for k in both))}")
 
     # ---- questions
     rng = random.Random(QUESTION_SEED)

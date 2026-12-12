@@ -51,3 +51,19 @@
  
      @instrument_w_nvtx
      def __avg_scatter_contiguous_grads(self, buffer_to_reduce: Tensor) -> List[Tensor]:
+--- a/deepspeed/runtime/zero/linear.py
++++ b/deepspeed/runtime/zero/linear.py
+@@ -87,10 +87,10 @@
+             #print("Computing grad weight")
+             dim = grad_output.dim()
+             if dim > 2:
+-                grad_weight = grad_output.reshape(-1,
+-                                                  grad_output.shape[-1]).t().matmul(input.reshape(-1, input.shape[-1]))
++                grad_weight = input.reshape(-1, input.shape[-1]).t().matmul(grad_output.reshape(
++                    -1, grad_output.shape[-1])).t()
+             else:
+-                grad_weight = grad_output.t().matmul(input)
++                grad_weight = input.t().matmul(grad_output).t()
+             #print(f"Computed grad weight grad_weight {grad_weight.shape}")
+         if bias is not None and ctx.needs_input_grad[2]:
+             #print("Computing grad bias")

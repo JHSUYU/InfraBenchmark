@@ -63,10 +63,10 @@ class LinearFunctionForShardOndemand(torch.autograd.Function):
 
             dim = grad_output.dim()
             if dim > 2:
-                grad_weight = grad_output.reshape(-1,
-                                                  grad_output.shape[-1]).t().matmul(input.reshape(-1, input.shape[-1]))
+                grad_weight = input.reshape(-1, input.shape[-1]).t().matmul(grad_output.reshape(
+                    -1, grad_output.shape[-1])).t()
             else:
-                grad_weight = grad_output.t().matmul(input)
+                grad_weight = input.t().matmul(grad_output).t()
 
         if bias is not None and ctx.needs_input_grad[2]:
 
