@@ -30,8 +30,9 @@ separate validation run (RUN/bug_validate; DECISIONS.md). An entry is graded onl
   - when a delayed free (pending stream use) that ended within CLOSE_US of the allocation next to it is taken on
     the other side of that allocation.
 
-NOT done (said so in DECISIONS.md): a reference solution that derives the answers from the agent's files only.
-solution/solve.py only writes the known answers (an oracle for the harness), it does not derive them.
+Reference solution (solution/solver, from taskgen/z3/solver): derives the answers from the agent's files only
+(standard library), written by a pilot agent plus the buf_0 hold; graded entries are those it answers right under
+every starting layout it knows (SOLVER_PRESETS).
 """
 import argparse
 import collections
@@ -43,6 +44,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.dont_write_bytecode = True
@@ -78,6 +80,10 @@ SOURCE_FILE = "deepspeed/runtime/zero/stage3.py"
 FUNCTIONS = ("__add_grad_to_ipg_bucket",)
 NOT_ACCEPTED = ("partition_grads", "__reduce_and_partition_ipg_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "z3", "deepspeed")
+SOLVER = os.path.join(HERE, "solver")
+# the starting layouts of the reference solver (its robust_presets) that the real allocator log does not contradict;
+# "ohole"/"ohole2" (a free hole of the optimizer buffer's size at the start) make it wrong on 44 entries
+SOLVER_PRESETS = ("base", "isolated_low", "pad", "twofree", "isolated_high", "isolated_low_exact")
 EXTRA_MODULES = """deepspeed.runtime.zero.linear deepspeed.runtime.zero.parameter_offload
 deepspeed.runtime.zero.partition_parameters deepspeed.runtime.zero.partitioned_param_coordinator
 deepspeed.runtime.zero.partitioned_param_profiler deepspeed.runtime.zero.stage3
@@ -153,11 +159,14 @@ CLOSE_US = 1000.0
 # buffer of a backward pass taken as free once its bucket is reduced; backward()'s local buf_0 holds it to the end
 # of the pass), no_clone (the bucket copy reads the matmul output, held until the hook returns: the model of the
 # pilots that passed versions 12-14), no_clone_at_swap, nothing_wrong (record_stream taken as working).
+# Version 16b: solver_no_hold is the reference solver without the hold (what both pilots of version 16 did), wrong
+# under every starting layout; 6 of the 10 graded entries need the hold.
 PLAN = {
-    "local_gradient": [{"no_hold", "no_clone"}, {"no_hold", "nothing_wrong"}, {"no_hold", "delayed_wrong"},
-                       {"no_clone", "nothing_wrong"}, {"no_clone", "delayed_wrong"}, {"delayed_wrong", "all_copied"}],
-    "applied": [{"no_hold", "no_clone"}, {"no_hold", "nothing_wrong"}, {"no_clone", "delayed_wrong"},
-                {"no_clone_at_swap", "nothing_wrong"}],
+    "local_gradient": [{"solver_no_hold", "no_hold"}, {"solver_no_hold", "no_clone"},
+                       {"solver_no_hold", "delayed_wrong"}, {"solver_no_hold", "nothing_wrong"},
+                       {"no_clone", "nothing_wrong"}, {"delayed_wrong", "all_copied"}],
+    "applied": [{"solver_no_hold", "no_hold"}, {"solver_no_hold", "no_clone"},
+                {"no_clone", "delayed_wrong"}, {"no_clone_at_swap", "nothing_wrong"}],
 }
 
 
@@ -360,12 +369,38 @@ def main():
         "local_gradient": {k: base["local_gradient"][(k[0], 1, k[2])] if k[1] == 0 else v
                            for k, v in base["local_gradient"].items()},
         "applied": {k: base["applied"][(1, k[1])] if k[0] == 0 else v for k, v in base["applied"].items()}}
+    # the reference solver (taskgen/z3/solver: only the agent's files and the standard library) under every starting
+    # layout it knows, and the same solver without the hold of backward()'s local buf_0 (the model of the pilots of
+    # version 16) as an idea
+    def run_solver(preset, hold):
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = os.path.join(tmp, "all.json")
+            subprocess.run([sys.executable, "-I", "-B", os.path.join(SOLVER, "solve.py"), "--preset", preset, "--all", dst],
+                           env=dict(os.environ, APP_DIR=data, HOLD_BUF0=hold), check=True)
+            ent = json.load(open(dst))
+        lab = {r: {} for r in range(world)}
+        for k, v in ent.items():
+            r, st, n = k.split("|")
+            lab[int(r)][(int(st), n)] = "unknown" if v == "ambiguous" else v
+        return {r: {k: lab[r].get(k, "correct") for k in reads[r]} for r in range(world)}
+    solver = {pr: tables(run_solver(pr, "1"), world, n_steps, large) for pr in SOLVER_PRESETS}
+    no_hold_runs = {pr: tables(run_solver(pr, "0"), world, n_steps, large) for pr in SOLVER_PRESETS}
     acc = {}
     for t in TABLES:
         acc[t] = {}
         for key in replay[(GAPS_US[0], None)][t]:
             vals = [replay[gv][t][key] for gv in replay]
             acc[t][key] = [vals[0]] if len(set(vals)) == 1 and vals[0] != "unknown" else list(STATES)
+            # graded only if the reference solver gives the gold answer under every starting layout
+            if len(acc[t][key]) == 1 and any(solver[pr][t][key] != vals[0] for pr in SOLVER_PRESETS):
+                acc[t][key] = list(STATES)
+    # the pilots' model: wrong on an entry only if it is wrong under every starting layout
+    ideas["solver_no_hold"] = {t: {k: next((x[t][k] for x in no_hold_runs.values() if len(acc[t][k]) == 1
+                                            and x[t][k] == acc[t][k][0]), no_hold_runs["base"][t][k])
+                                   for k in acc[t]} for t in TABLES}
+    for t in TABLES:
+        print(t, "graded entries the solver gets right only with the hold of buf_0:",
+              sum(1 for k, v in acc[t].items() if len(v) == 1 and ideas["solver_no_hold"][t][k] != v[0]))
     copied = collections.Counter((p.split(".")[-2] if p.startswith("blocks.") else p, e["copied"])
                                  for r in range(world) for (s, p), e in reads[r].items())
     print("large gradients copied into the bucket (kind, copied): count", dict(copied))
@@ -418,16 +453,14 @@ def main():
     json.dump(gold, open(os.path.join(out, "tests", "gold.json"), "w"), indent=1)
     json.dump({t: [list(k) + [v] for k, v in acc[t].items()] for t in acc},
               open(os.path.join(out, "tests", "gold_all_entries.json"), "w"))
-    # oracle for the harness: writes the known answers (does NOT derive them)
-    known = {"source_file": rename_path(SOURCE_FILE), "function": rename(FUNCTIONS[0]),
-             "explanation": "oracle: known answers"}
-    for t in TABLES:
-        known[t] = [dict(e, value=acc[t][k][0]) for e, k in zip(questions[t], q[t])]
+    # reference solution: the solver, which derives the answers from /app only
+    shutil.copytree(SOLVER, os.path.join(out, "solution", "solver"), ignore=shutil.ignore_patterns("__pycache__"))
     with open(os.path.join(out, "solution", "solve.py"), "w") as f:
-        f.write('"""Oracle for the harness: writes the known answers. It does NOT derive them from /app."""\n'
-                "import json, os\n"
-                f"ANSWER = {json.dumps(known, indent=1)}\n"
-                'json.dump(ANSWER, open(os.path.join(os.environ.get("APP_DIR", "/app"), "answer.json"), "w"), indent=1)\n')
+        f.write('"""Reference solution: derives the answers from /app only (solver/solve.py)."""\n'
+                "import os, runpy, sys\n"
+                "sys.argv = sys.argv[:1]\n"
+                'runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "solver", "solve.py"), '
+                'run_name="__main__")\n')
 
     fill = {"@NTENSORS@": len(names), "@NQUESTIONS@": n_listed, "@HARDWARE@": hardware}
     for src, dst in ((os.path.join(STATIC, "instruction.md"), os.path.join(out, "instruction.md")),
@@ -464,6 +497,19 @@ def main():
     for pattern in INSTRUCTION_MUST_NOT_MATCH:
         assert not re.search(pattern, instr), f"instruction matches {pattern!r}"
     assert "recorder" not in open(os.path.join(data, "src", "train.py")).read()
+
+    # the shipped reference solution, run on a copy of the agent's files, must be accepted with every entry right
+    with tempfile.TemporaryDirectory() as tmp:
+        app = os.path.join(tmp, "app")
+        shutil.copytree(data, app)
+        subprocess.run([sys.executable, "-I", "-B", os.path.join(out, "solution", "solve.py")],
+                       env=dict(os.environ, APP_DIR=app), check=True)
+        res = subprocess.run([sys.executable, "-I", os.path.join(out, "tests", "grade.py")], capture_output=True,
+                             text=True, env=dict(os.environ, ANSWER_PATH=os.path.join(app, "answer.json"),
+                                                 GOLD_PATH=os.path.join(out, "tests", "gold.json")))
+        res = json.loads(res.stdout)
+        assert res["accepted"] and res["graded_right"] == res["graded_total"], res
+        print("reference solution:", res["graded_right"], "/", res["graded_total"])
 
     def count(t):
         return dict(collections.Counter(v[0] if len(v) == 1 else "not graded" for v in acc[t].values()))

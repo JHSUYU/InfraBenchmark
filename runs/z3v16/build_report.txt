@@ -5,6 +5,8 @@ rank 0: 17 delayed frees within 1 ms of an allocation; answers that depend on on
 rank 1: 15 delayed frees within 1 ms of an allocation; answers that depend on one: 12
 rank 2: 14 delayed frees within 1 ms of an allocation; answers that depend on one: 1
 rank 3: 0 delayed frees within 1 ms of an allocation; answers that depend on one: 0
+local_gradient graded entries the solver gets right only with the hold of buf_0: 31
+applied graded entries the solver gets right only with the hold of buf_0: 14
 large gradients copied into the bucket (kind, copied): count {('fc2', True): 192, ('fc1', True): 192, ('attn', False): 192, ('tok.weight', False): 32}
 local_gradient: decided 575 {'correct': 486, 'wrong': 89} undecided 33
     idea all_copied             wrong on 123: gold {'correct': 123}
@@ -18,6 +20,7 @@ local_gradient: decided 575 {'correct': 486, 'wrong': 89} undecided 33
     idea no_hold                wrong on 23: gold {'wrong': 16, 'correct': 7}
     idea nothing_wrong          wrong on 89: gold {'wrong': 89}
     idea same_size_only         wrong on 96: gold {'correct': 58, 'wrong': 38}
+    idea solver_no_hold         wrong on 31: gold {'correct': 27, 'wrong': 4}
 applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
     idea all_copied             wrong on 42: gold {'correct': 42}
     idea at_swap                wrong on 21: gold {'wrong': 19, 'correct': 2}
@@ -30,6 +33,8 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
     idea no_hold                wrong on 16: gold {'correct': 5, 'wrong': 11}
     idea nothing_wrong          wrong on 49: gold {'wrong': 49}
     idea same_size_only         wrong on 29: gold {'wrong': 19, 'correct': 10}
+    idea solver_no_hold         wrong on 14: gold {'correct': 14}
+reference solution: 10 / 10
 {
  "task_dir": "tasks/sharded-divergence",
  "library_py_files": 50,
@@ -67,62 +72,9 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
   "local_gradient": [
    [
     [
-     1,
-     4,
-     "blocks.2.fc1.weight"
-    ],
-    "wrong",
-    [
-     "at_swap",
-     "no_bufs",
-     "no_clone",
-     "no_clone_at_swap",
-     "nothing_wrong",
-     "same_size_only"
-    ]
-   ],
-   [
-    [
-     0,
-     5,
-     "blocks.1.fc1.weight"
-    ],
-    "?",
-    null
-   ],
-   [
-    [
-     2,
-     3,
-     "blocks.2.fc2.weight"
-    ],
-    "wrong",
-    [
-     "no_bufs",
-     "no_clone",
-     "no_hold",
-     "nothing_wrong"
-    ]
-   ],
-   [
-    [
-     2,
-     6,
-     "blocks.4.fc1.weight"
-    ],
-    "correct",
-    [
-     "delayed_wrong",
-     "next_alloc_overwrites",
-     "no_bufs",
-     "no_hold"
-    ]
-   ],
-   [
-    [
      3,
      5,
-     "blocks.1.attn.in_proj_weight"
+     "blocks.2.attn.in_proj_weight"
     ],
     "correct",
     [
@@ -132,24 +84,18 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
    ],
    [
     [
-     2,
-     5,
-     "blocks.4.fc2.weight"
+     1,
+     1,
+     "blocks.0.fc2.weight"
     ],
-    "wrong",
-    [
-     "at_swap",
-     "no_bufs",
-     "no_clone_at_swap",
-     "no_hold",
-     "nothing_wrong"
-    ]
+    "?",
+    null
    ],
    [
     [
      0,
-     7,
-     "blocks.1.fc2.weight"
+     4,
+     "blocks.4.fc2.weight"
     ],
     "correct",
     [
@@ -158,11 +104,109 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
      "next_alloc_overwrites",
      "no_bufs",
      "no_clone",
-     "same_size_only"
+     "same_size_only",
+     "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     1,
+     6,
+     "blocks.4.fc1.weight"
+    ],
+    "correct",
+    [
+     "delayed_wrong",
+     "next_alloc_overwrites",
+     "no_bufs",
+     "no_clone",
+     "no_clone_at_swap",
+     "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     0,
+     3,
+     "blocks.1.fc1.weight"
+    ],
+    "wrong",
+    [
+     "no_bufs",
+     "nothing_wrong",
+     "same_size_only",
+     "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     2,
+     2,
+     "blocks.3.fc1.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "no_clone",
+     "no_hold",
+     "nothing_wrong",
+     "same_size_only",
+     "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     2,
+     7,
+     "blocks.2.fc2.weight"
+    ],
+    "wrong",
+    [
+     "no_bufs",
+     "no_clone",
+     "no_hold",
+     "nothing_wrong"
     ]
    ]
   ],
   "applied": [
+   [
+    [
+     5,
+     "blocks.4.fc2.weight"
+    ],
+    "wrong",
+    [
+     "no_bufs",
+     "no_clone_at_swap",
+     "no_hold",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     "blocks.0.fc2.weight"
+    ],
+    "correct",
+    [
+     "at_swap",
+     "delayed_wrong",
+     "next_alloc_overwrites",
+     "no_bufs",
+     "no_clone",
+     "same_size_only",
+     "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     1,
+     "blocks.4.fc1.weight"
+    ],
+    "?",
+    null
+   ],
    [
     [
      2,
@@ -175,16 +219,9 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
      "no_bufs",
      "no_clone",
      "no_clone_at_swap",
-     "no_hold"
+     "no_hold",
+     "solver_no_hold"
     ]
-   ],
-   [
-    [
-     1,
-     "blocks.2.fc1.weight"
-    ],
-    "?",
-    null
    ],
    [
     [
@@ -196,31 +233,8 @@ applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
      "delayed_wrong",
      "next_alloc_overwrites",
      "no_bufs",
-     "no_clone"
-    ]
-   ],
-   [
-    [
-     4,
-     "blocks.0.fc2.weight"
-    ],
-    "wrong",
-    [
-     "no_clone_at_swap",
-     "no_hold",
-     "nothing_wrong"
-    ]
-   ],
-   [
-    [
-     6,
-     "blocks.4.fc2.weight"
-    ],
-    "wrong",
-    [
-     "no_clone_at_swap",
-     "no_hold",
-     "nothing_wrong"
+     "no_clone",
+     "solver_no_hold"
     ]
    ]
   ]
