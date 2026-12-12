@@ -5,35 +5,35 @@ rank 0: 17 delayed frees within 1 ms of an allocation; answers that depend on on
 rank 1: 15 delayed frees within 1 ms of an allocation; answers that depend on one: 12
 rank 2: 14 delayed frees within 1 ms of an allocation; answers that depend on one: 1
 rank 3: 0 delayed frees within 1 ms of an allocation; answers that depend on one: 0
-local_gradient graded entries the solver gets right only with the hold of buf_0: 31
-applied graded entries the solver gets right only with the hold of buf_0: 14
+local_gradient graded entries the solver gets right only with the hold of buf_0: 30
+applied graded entries the solver gets right only with the hold of buf_0: 13
 large gradients copied into the bucket (kind, copied): count {('fc2', True): 192, ('fc1', True): 192, ('attn', False): 192, ('tok.weight', False): 32}
-local_gradient: decided 575 {'correct': 486, 'wrong': 89} undecided 33
+local_gradient: decided 572 {'correct': 483, 'wrong': 89} undecided 36
     idea all_copied             wrong on 123: gold {'correct': 123}
-    idea at_swap                wrong on 99: gold {'wrong': 66, 'correct': 33}
-    idea delayed_wrong          wrong on 328: gold {'correct': 328}
+    idea at_swap                wrong on 98: gold {'wrong': 66, 'correct': 32}
+    idea delayed_wrong          wrong on 325: gold {'correct': 325}
     idea first_step_like_later  wrong on 16: gold {'correct': 16}
-    idea next_alloc_overwrites  wrong on 102: gold {'correct': 102}
-    idea no_bufs                wrong on 132: gold {'correct': 79, 'wrong': 53}
-    idea no_clone               wrong on 103: gold {'correct': 90, 'wrong': 13}
-    idea no_clone_at_swap       wrong on 49: gold {'wrong': 31, 'correct': 18}
+    idea next_alloc_overwrites  wrong on 99: gold {'correct': 99}
+    idea no_bufs                wrong on 130: gold {'correct': 77, 'wrong': 53}
+    idea no_clone               wrong on 100: gold {'correct': 87, 'wrong': 13}
+    idea no_clone_at_swap       wrong on 47: gold {'wrong': 31, 'correct': 16}
     idea no_hold                wrong on 23: gold {'wrong': 16, 'correct': 7}
     idea nothing_wrong          wrong on 89: gold {'wrong': 89}
-    idea same_size_only         wrong on 96: gold {'correct': 58, 'wrong': 38}
-    idea solver_no_hold         wrong on 31: gold {'correct': 27, 'wrong': 4}
-applied: decided 144 {'correct': 95, 'wrong': 49} undecided 8
+    idea same_size_only         wrong on 93: gold {'correct': 55, 'wrong': 38}
+    idea solver_no_hold         wrong on 30: gold {'correct': 26, 'wrong': 4}
+applied: decided 143 {'correct': 94, 'wrong': 49} undecided 9
     idea all_copied             wrong on 42: gold {'correct': 42}
-    idea at_swap                wrong on 21: gold {'wrong': 19, 'correct': 2}
-    idea delayed_wrong          wrong on 95: gold {'correct': 95}
+    idea at_swap                wrong on 20: gold {'wrong': 19, 'correct': 1}
+    idea delayed_wrong          wrong on 94: gold {'correct': 94}
     idea first_step_like_later  wrong on 8: gold {'correct': 8}
-    idea next_alloc_overwrites  wrong on 22: gold {'correct': 22}
-    idea no_bufs                wrong on 30: gold {'wrong': 8, 'correct': 22}
-    idea no_clone               wrong on 22: gold {'correct': 21, 'wrong': 1}
+    idea next_alloc_overwrites  wrong on 21: gold {'correct': 21}
+    idea no_bufs                wrong on 29: gold {'wrong': 8, 'correct': 21}
+    idea no_clone               wrong on 21: gold {'correct': 20, 'wrong': 1}
     idea no_clone_at_swap       wrong on 17: gold {'correct': 5, 'wrong': 12}
     idea no_hold                wrong on 16: gold {'correct': 5, 'wrong': 11}
     idea nothing_wrong          wrong on 49: gold {'wrong': 49}
-    idea same_size_only         wrong on 29: gold {'wrong': 19, 'correct': 10}
-    idea solver_no_hold         wrong on 14: gold {'correct': 14}
+    idea same_size_only         wrong on 28: gold {'wrong': 19, 'correct': 9}
+    idea solver_no_hold         wrong on 13: gold {'correct': 13}
 reference solution: 10 / 10
 {
  "task_dir": "tasks/sharded-divergence",
@@ -58,28 +58,32 @@ reference solution: 10 / 10
  },
  "entries": {
   "local_gradient": {
-   "correct": 486,
-   "not graded": 33,
+   "correct": 483,
+   "not graded": 36,
    "wrong": 89
   },
   "applied": {
-   "correct": 95,
+   "correct": 94,
    "wrong": 49,
-   "not graded": 8
+   "not graded": 9
   }
  },
  "questions": {
   "local_gradient": [
    [
     [
-     3,
-     5,
-     "blocks.2.attn.in_proj_weight"
+     2,
+     2,
+     "blocks.3.fc1.weight"
     ],
-    "correct",
+    "wrong",
     [
-     "all_copied",
-     "delayed_wrong"
+     "at_swap",
+     "no_clone",
+     "no_hold",
+     "nothing_wrong",
+     "same_size_only",
+     "solver_no_hold"
     ]
    ],
    [
@@ -106,6 +110,32 @@ reference solution: 10 / 10
      "no_clone",
      "same_size_only",
      "solver_no_hold"
+    ]
+   ],
+   [
+    [
+     3,
+     5,
+     "blocks.2.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     2,
+     7,
+     "blocks.2.fc2.weight"
+    ],
+    "wrong",
+    [
+     "no_bufs",
+     "no_clone",
+     "no_hold",
+     "nothing_wrong"
     ]
    ],
    [
@@ -137,36 +167,6 @@ reference solution: 10 / 10
      "same_size_only",
      "solver_no_hold"
     ]
-   ],
-   [
-    [
-     2,
-     2,
-     "blocks.3.fc1.weight"
-    ],
-    "wrong",
-    [
-     "at_swap",
-     "no_clone",
-     "no_hold",
-     "nothing_wrong",
-     "same_size_only",
-     "solver_no_hold"
-    ]
-   ],
-   [
-    [
-     2,
-     7,
-     "blocks.2.fc2.weight"
-    ],
-    "wrong",
-    [
-     "no_bufs",
-     "no_clone",
-     "no_hold",
-     "nothing_wrong"
-    ]
    ]
   ],
   "applied": [
@@ -185,27 +185,31 @@ reference solution: 10 / 10
    ],
    [
     [
-     3,
-     "blocks.0.fc2.weight"
+     1,
+     "blocks.5.fc2.weight"
     ],
     "correct",
     [
-     "at_swap",
      "delayed_wrong",
      "next_alloc_overwrites",
      "no_bufs",
      "no_clone",
-     "same_size_only",
-     "solver_no_hold"
+     "same_size_only"
     ]
    ],
    [
     [
-     1,
-     "blocks.4.fc1.weight"
+     3,
+     "blocks.5.fc1.weight"
     ],
-    "?",
-    null
+    "correct",
+    [
+     "delayed_wrong",
+     "next_alloc_overwrites",
+     "no_bufs",
+     "no_clone",
+     "solver_no_hold"
+    ]
    ],
    [
     [
@@ -226,16 +230,10 @@ reference solution: 10 / 10
    [
     [
      1,
-     "blocks.5.fc1.weight"
+     "blocks.4.fc2.weight"
     ],
-    "correct",
-    [
-     "delayed_wrong",
-     "next_alloc_overwrites",
-     "no_bufs",
-     "no_clone",
-     "solver_no_hold"
-    ]
+    "?",
+    null
    ]
   ]
  },

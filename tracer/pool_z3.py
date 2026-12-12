@@ -384,7 +384,57 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
                 return i
         return None
 
+    def claimers(kind, g, until_us):
+        """Every later allocation that takes a part of g's block not yet taken by an earlier one (allocated before
+        until_us, in the order of kind). The first one alone is what overwriter() looks at."""
+        seq, pos, where = res[kind]
+        done = pair.get(g, {}).get("done")
+        if done is None or g not in where or done not in pos:
+            return []
+        free = [(where[g], where[g] + ev[g]["size"])]
+        out = []
+        for i in seq[pos[done] + 1:]:
+            if ev[i]["time_us"] - t0 > until_us or not free:
+                break
+            if ev[i]["action"] != "alloc" or i not in where:
+                continue
+            lo, hi = where[i], where[i] + ev[i]["size"]
+            rest, hit = [], False
+            for a1, a2 in free:
+                o1, o2 = max(a1, lo), min(a2, hi)
+                if o1 < o2:
+                    hit = True
+                    rest += [x for x in ((a1, o1), (o2, a2)) if x[0] < x[1]]
+                else:
+                    rest.append((a1, a2))
+            if hit:
+                out.append(i)
+            free = rest
+        return out
+
     out = collections.defaultdict(dict)
+    if os.environ.get("Z3_ALL_CLAIMS"):
+        for c in copies:
+            if not c["op_param"].endswith(FC):
+                continue
+            g, src = grad_blocks[c["seq"]]
+            cl = claimers("real", g, c["t_end_us"])
+            labs = []
+            for j in cl:
+                w = fw.get(j)
+                if w is None or w["stream"] == reduce_stream:
+                    labs.append("correct")
+                elif w["t_end_us"] <= c["t_start_us"]:
+                    labs.append("wrong")
+                elif w["t_start_us"] >= c["t_end_us"]:
+                    labs.append("correct")
+                else:
+                    labs.append("unknown")
+            first = labs[0] if labs else "correct"
+            every = "wrong" if "wrong" in labs else "unknown" if "unknown" in labs else "correct"
+            if first != every or os.environ.get("Z3_SHOW_ENTRY") == f"{rank}|{c['step']}|{c['op_param']}":
+                print(f"ALL_CLAIMS rank {rank} step {c['step']} {c['op_param']}: first {first}, every claimer {every}:",
+                      [(ev[j]["size"], hex(ev[j]["addr"]), labs[k]) for k, j in enumerate(cl)])
     for c in copies:
         if not c["op_param"].endswith(FC):
             continue

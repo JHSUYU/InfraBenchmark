@@ -1,0 +1,134 @@
+11578565.0 MALLOC F1                                       size=1146880 -> addr 88080384 (returned 0)
+11578565.1 FREE   Finit                                    addr 12524544 -> free block 12524544+1146880
+11617227.5 MALLOC Mtok0                                    size=1310720 -> addr 89227264 (returned 0)
+11921032.5 MALLOC M:blocks.5.fc2.weight:0                  size=1146880 -> addr 12524544 (returned 0)
+11922186.5 MALLOC C:blocks.5.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 0)
+12201629.8 MALLOC F2                                       size=1146880 -> addr 91684864 (returned 0)
+12203531.5 FREE   C:blocks.5.fc2.weight:0                  addr 90537984 -> free block 90537984+1146880
+12213390.1 MALLOC F3                                       size=1146880 -> addr 90537984 (returned 0)
+12213390.2 DFREE  F2                                       addr 91684864 done@12259507.0
+12213390.5 FREE   M:blocks.5.fc2.weight:0                  addr 12524544 -> free block 12524544+1146880
+12251168.5 MALLOC M:blocks.5.fc1.weight:0                  size=1146880 -> addr 12524544 (returned 0)
+12252956.5 MALLOC C:blocks.5.fc1.weight:0                  size=1146880 -> addr 92831744 (returned 0)
+12269900.1 MALLOC F4                                       size=1146880 -> addr 91684864 (returned 1)
+12269900.2 DFREE  F3                                       addr 90537984 done@12317130.0
+12272682.5 FREE   C:blocks.5.fc1.weight:0                  addr 92831744 -> free block 92831744+16220160
+12288280.5 MALLOC F5                                       size=1146880 -> addr 92831744 (returned 0)
+12288280.6 DFREE  F4                                       addr 91684864 done@12339250.0
+12288280.9 FREE   M:blocks.5.fc1.weight:0                  addr 12524544 -> free block 12524544+1146880
+12436839.5 MALLOC Win:blocks.5.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 2)
+12456785.3 MALLOC F6                                       size=1146880 -> addr 12524544 (returned 0)
+12456785.4 DFREE  F5                                       addr 92831744 done@12493530.0
+12466087.3 DFREE  Win:blocks.5.attn.in_proj_weight:0       addr 90537984 done@12521667.0
+12575562.5 MALLOC M:blocks.4.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 2)
+12576720.5 MALLOC C:blocks.4.fc2.weight:0                  size=1146880 -> addr 91684864 (returned 0)
+12608599.8 MALLOC F7                                       size=1146880 -> addr 92831744 (returned 0)
+12608599.9 DFREE  F6                                       addr 12524544 done@12678040.0
+12610551.5 FREE   C:blocks.4.fc2.weight:0                  addr 91684864 -> free block 91684864+1146880
+12620664.8 MALLOC F8                                       size=1146880 -> addr 91684864 (returned 0)
+12620664.9 DFREE  F7                                       addr 92831744 done@12714198.0
+12620665.2 FREE   M:blocks.4.fc2.weight:0                  addr 90537984 -> free block 90537984+1146880
+12650082.5 MALLOC M:blocks.4.fc1.weight:0                  size=1146880 -> addr 90537984 (returned 0)
+12651109.5 MALLOC C:blocks.4.fc1.weight:0                  size=1146880 -> addr 93978624 (returned 0)
+12660169.1 MALLOC F9                                       size=1146880 -> addr 95125504 (returned 0)
+12660169.2 DFREE  F8                                       addr 91684864 done@12795819.0
+12661787.5 FREE   C:blocks.4.fc1.weight:0                  addr 93978624 -> free block 93978624+1146880
+12687779.3 MALLOC F10                                      size=1146880 -> addr 12524544 (returned 1)
+12687779.4 DFREE  F9                                       addr 95125504 done@12830507.0
+12687779.7 FREE   M:blocks.4.fc1.weight:0                  addr 90537984 -> free block 90537984+1146880
+12989560.5 MALLOC Win:blocks.4.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 3)
+13009554.5 MALLOC F11                                      size=1146880 -> addr 91766784 (returned 0)
+13009554.6 DFREE  F10                                      addr 12524544 done@13051732.0
+13018800.7 DFREE  Win:blocks.4.attn.in_proj_weight:0       addr 90537984 done@13077830.0
+13121350.5 MALLOC M:blocks.3.fc2.weight:0                  size=1146880 -> addr 12524544 (returned 2)
+13122401.5 MALLOC C:blocks.3.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 0)
+13155554.5 MALLOC F12                                      size=1146880 -> addr 92913664 (returned 0)
+13155554.6 DFREE  F11                                      addr 91766784 done@13208046.0
+13157340.5 FREE   C:blocks.3.fc2.weight:0                  addr 90537984 -> free block 90537984+1228800
+13167427.1 MALLOC F13                                      size=1146880 -> addr 90537984 (returned 0)
+13167427.2 DFREE  F12                                      addr 92913664 done@13240830.0
+13167427.5 FREE   M:blocks.3.fc2.weight:0                  addr 12524544 -> free block 12524544+1146880
+13196071.5 MALLOC M:blocks.3.fc1.weight:0                  size=1146880 -> addr 12524544 (returned 0)
+13198953.5 MALLOC C:blocks.3.fc1.weight:0                  size=1146880 -> addr 94060544 (returned 0)
+13209565.5 MALLOC F14                                      size=1146880 -> addr 91766784 (returned 1)
+13209565.6 DFREE  F13                                      addr 90537984 done@13286054.0
+13211706.5 FREE   C:blocks.3.fc1.weight:0                  addr 94060544 -> free block 94060544+14991360
+13221700.8 MALLOC F15                                      size=1146880 -> addr 94060544 (returned 0)
+13221700.9 DFREE  F14                                      addr 91766784 done@13308418.0
+13221701.2 FREE   M:blocks.3.fc1.weight:0                  addr 12524544 -> free block 12524544+1146880
+13396157.5 MALLOC Win:blocks.3.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 3)
+13416357.3 MALLOC F16                                      size=1146880 -> addr 12524544 (returned 0)
+13416357.4 DFREE  F15                                      addr 94060544 done@13433328.0
+13425183.0 DFREE  Win:blocks.3.attn.in_proj_weight:0       addr 90537984 done@13461984.0
+13516139.5 MALLOC M:blocks.2.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 2)
+13517154.5 MALLOC C:blocks.2.fc2.weight:0                  size=1146880 -> addr 91684864 (returned 0)
+13549226.8 MALLOC F17                                      size=1146880 -> addr 92831744 (returned 0)
+13549226.9 DFREE  F16                                      addr 12524544 done@13623910.0
+13550909.5 FREE   C:blocks.2.fc2.weight:0                  addr 91684864 -> free block 91684864+1146880
+13560952.3 MALLOC F18                                      size=1146880 -> addr 91684864 (returned 0)
+13560952.4 DFREE  F17                                      addr 92831744 done@13657156.0
+13560952.7 FREE   M:blocks.2.fc2.weight:0                  addr 90537984 -> free block 90537984+1146880
+13592023.5 MALLOC M:blocks.2.fc1.weight:0                  size=1146880 -> addr 90537984 (returned 0)
+13593156.5 MALLOC C:blocks.2.fc1.weight:0                  size=1146880 -> addr 93978624 (returned 0)
+13602310.5 MALLOC F19                                      size=1146880 -> addr 95125504 (returned 0)
+13602310.6 DFREE  F18                                      addr 91684864 done@13701792.0
+13604078.5 FREE   C:blocks.2.fc1.weight:0                  addr 93978624 -> free block 93978624+1146880
+13633643.1 MALLOC F20                                      size=1146880 -> addr 12524544 (returned 1)
+13633643.2 DFREE  F19                                      addr 95125504 done@13724403.0
+13633643.5 FREE   M:blocks.2.fc1.weight:0                  addr 90537984 -> free block 90537984+1146880
+13808895.5 MALLOC Win:blocks.2.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 3)
+13828538.1 MALLOC F21                                      size=1146880 -> addr 91766784 (returned 0)
+13828538.2 DFREE  F20                                      addr 12524544 done@13848562.0
+13837709.3 DFREE  Win:blocks.2.attn.in_proj_weight:0       addr 90537984 done@13874395.0
+13917719.5 MALLOC M:blocks.1.fc2.weight:0                  size=1146880 -> addr 12524544 (returned 2)
+13918770.5 MALLOC C:blocks.1.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 0)
+13951099.3 MALLOC F22                                      size=1146880 -> addr 92913664 (returned 0)
+13951099.4 DFREE  F21                                      addr 91766784 done@14000567.0
+13953051.5 FREE   C:blocks.1.fc2.weight:0                  addr 90537984 -> free block 90537984+1228800
+13963439.3 MALLOC F23                                      size=1146880 -> addr 90537984 (returned 0)
+13963439.4 DFREE  F22                                      addr 92913664 done@14033334.0
+13963439.7 FREE   M:blocks.1.fc2.weight:0                  addr 12524544 -> free block 12524544+1146880
+13992028.5 MALLOC M:blocks.1.fc1.weight:0                  size=1146880 -> addr 12524544 (returned 0)
+13993153.5 MALLOC C:blocks.1.fc1.weight:0                  size=1146880 -> addr 94060544 (returned 0)
+14003825.3 MALLOC F24                                      size=1146880 -> addr 91766784 (returned 1)
+14003825.4 DFREE  F23                                      addr 90537984 done@14078087.0
+14005734.5 FREE   C:blocks.1.fc1.weight:0                  addr 94060544 -> free block 94060544+14991360
+14015312.5 MALLOC F25                                      size=1146880 -> addr 94060544 (returned 0)
+14015312.6 DFREE  F24                                      addr 91766784 done@14100520.0
+14015312.9 FREE   M:blocks.1.fc1.weight:0                  addr 12524544 -> free block 12524544+1146880
+14510757.5 MALLOC Win:blocks.1.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 3)
+14530751.1 MALLOC F26                                      size=1146880 -> addr 12524544 (returned 0)
+14530751.2 DFREE  F25                                      addr 94060544 done@14529870.0
+14540495.7 DFREE  Win:blocks.1.attn.in_proj_weight:0       addr 90537984 done@14541596.0
+14612749.5 MALLOC M:blocks.0.fc2.weight:0                  size=1146880 -> addr 90537984 (returned 2)
+14613843.5 MALLOC C:blocks.0.fc2.weight:0                  size=1146880 -> addr 91684864 (returned 0)
+14647161.8 MALLOC F27                                      size=1146880 -> addr 92831744 (returned 0)
+14647161.9 DFREE  F26                                      addr 12524544 done@14646295.0
+14648813.5 FREE   C:blocks.0.fc2.weight:0                  addr 91684864 -> free block 91684864+1146880
+14659087.1 MALLOC F28                                      size=1146880 -> addr 12524544 (returned 1)
+14659087.2 DFREE  F27                                      addr 92831744 done@14658205.0
+14659087.5 FREE   M:blocks.0.fc2.weight:0                  addr 90537984 -> free block 90537984+2293760
+14687680.5 MALLOC M:blocks.0.fc1.weight:0                  size=1146880 -> addr 90537984 (returned 1)
+14688677.5 MALLOC C:blocks.0.fc1.weight:0                  size=1146880 -> addr 91684864 (returned 0)
+14697920.8 MALLOC F29                                      size=1146880 -> addr 92831744 (returned 0)
+14697920.9 DFREE  F28                                      addr 12524544 done@14696892.0
+14699869.5 FREE   C:blocks.0.fc1.weight:0                  addr 91684864 -> free block 91684864+1146880
+14709864.3 MALLOC F30                                      size=1146880 -> addr 12524544 (returned 1)
+14709864.4 DFREE  F29                                      addr 92831744 done@14708995.0
+14709864.7 FREE   M:blocks.0.fc1.weight:0                  addr 90537984 -> free block 90537984+2293760
+14792440.5 MALLOC Win:blocks.0.attn.in_proj_weight:0       size=1228800 -> addr 90537984 (returned 1)
+14811098.1 MALLOC F31                                      size=1146880 -> addr 91766784 (returned 0)
+14811098.2 DFREE  F30                                      addr 12524544 done@14823415.0
+14820046.5 DFREE  Win:blocks.0.attn.in_proj_weight:0       addr 90537984 done@14849158.0
+14870037.5 MALLOC E0                                       size=1310720 -> addr 92913664 (returned 2)
+14876357.5 MALLOC A0                                       size=1310720 -> addr 94224384 (returned 0)
+14876357.6 FREE   Mtok0                                    addr 89227264 -> free block 89227264+2539520
+14876357.7 FREE   E0                                       addr 92913664 -> free block 92913664+1310720
+14876943.5 MALLOC Ctok0                                    size=1310720 -> addr 92913664 (returned 0)
+14906820.5 MALLOC F32                                      size=1146880 -> addr 12524544 (returned 0)
+14906820.6 DFREE  F31                                      addr 91766784 done@14939832.0
+14915676.0 DFREE  Ctok0                                    addr 92913664 done@14970529.0
+14915676.2 FREE   A0                                       addr 94224384 -> free block 94224384+14827520
+14915676.3 DFREE  F1                                       addr 88080384 done@14970529.0
+15534021.5 MALLOC P0                                       size=6262272 -> addr 88080384 (returned 3)
+15616804.5 FREE   P0                                       addr 88080384 -> free block 88080384+20971520

@@ -18,11 +18,11 @@
  ],
  "local_gradient": [
   {
-   "rank": 3,
-   "step": 5,
-   "tensor": "blocks.2.attn.in_proj_weight",
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.3.fc1.weight",
    "accepted": [
-    "correct"
+    "wrong"
    ],
    "graded": true
   },
@@ -47,6 +47,24 @@
    "graded": true
   },
   {
+   "rank": 3,
+   "step": 5,
+   "tensor": "blocks.2.attn.in_proj_weight",
+   "accepted": [
+    "correct"
+   ],
+   "graded": true
+  },
+  {
+   "rank": 2,
+   "step": 7,
+   "tensor": "blocks.2.fc2.weight",
+   "accepted": [
+    "wrong"
+   ],
+   "graded": true
+  },
+  {
    "rank": 1,
    "step": 6,
    "tensor": "blocks.4.fc1.weight",
@@ -63,24 +81,6 @@
     "wrong"
    ],
    "graded": true
-  },
-  {
-   "rank": 2,
-   "step": 2,
-   "tensor": "blocks.3.fc1.weight",
-   "accepted": [
-    "wrong"
-   ],
-   "graded": true
-  },
-  {
-   "rank": 2,
-   "step": 7,
-   "tensor": "blocks.2.fc2.weight",
-   "accepted": [
-    "wrong"
-   ],
-   "graded": true
   }
  ],
  "applied": [
@@ -93,22 +93,20 @@
    "graded": true
   },
   {
-   "step": 3,
-   "tensor": "blocks.0.fc2.weight",
+   "step": 1,
+   "tensor": "blocks.5.fc2.weight",
    "accepted": [
     "correct"
    ],
    "graded": true
   },
   {
-   "step": 1,
-   "tensor": "blocks.4.fc1.weight",
+   "step": 3,
+   "tensor": "blocks.5.fc1.weight",
    "accepted": [
-    "correct",
-    "wrong",
-    "unknown"
+    "correct"
    ],
-   "graded": false
+   "graded": true
   },
   {
    "step": 2,
@@ -120,11 +118,13 @@
   },
   {
    "step": 1,
-   "tensor": "blocks.5.fc1.weight",
+   "tensor": "blocks.4.fc2.weight",
    "accepted": [
-    "correct"
+    "correct",
+    "wrong",
+    "unknown"
    ],
-   "graded": true
+   "graded": false
   }
  ]
 }

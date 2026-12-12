@@ -1,0 +1,384 @@
+0 0 blocks.5.fc2.weight copy 785 12219550.0 12219552.0 early s7: [] 0
+0 0 blocks.5.fc1.weight copy 827 12317132.0 12317136.0 early s7: [] 0
+0 0 blocks.4.fc2.weight copy 1011 12678042.0 12678050.0 early s7: [(1024, 'gelu_backward')] 1
+0 0 blocks.4.fc1.weight copy 1053 12795821.0 12795826.0 early s7: [] 0
+0 0 blocks.3.fc2.weight copy 1240 13208048.0 13208056.0 early s7: [(1253, 'gelu_backward')] 1
+0 0 blocks.3.fc1.weight copy 1282 13286055.0 13286060.0 early s7: [] 0
+0 0 blocks.2.fc2.weight copy 1468 13623911.0 13623918.0 early s7: [(1481, 'gelu_backward')] 1
+0 0 blocks.2.fc1.weight copy 1510 13701795.0 13701800.0 early s7: [] 0
+0 0 blocks.1.fc2.weight copy 1697 14000568.0 14000576.0 early s7: [(1710, 'gelu_backward')] 1
+0 0 blocks.1.fc1.weight copy 1739 14078089.0 14078093.0 early s7: [] 0
+0 0 blocks.0.fc2.weight copy 1917 14648837.0 14648839.0 early s7: [] 0
+0 0 blocks.0.fc1.weight copy 1959 14699895.0 14699897.0 early s7: [] 0
+0 1 blocks.5.fc2.weight copy 3040 27169118.0 27169123.0 early s7: [(3053, 'gelu_backward'), (3056, 'mm'), (3057, 'mm'), (3058, 'sum'), (3059, 'copy_')] 5
+0 1 blocks.5.fc1.weight copy 3071 27245857.0 27245863.0 early s7: [(3087, 'native_layer_norm_backward'), (3094, 'add'), (3097, 'clone'), (3098, 'mm'), (3099, 'mm'), (3100, 'sum'), (3101, 'copy_'), (3102, 'bmm')] 32
+0 1 blocks.4.fc2.weight copy 3201 27419722.0 27419728.0 early s7: [(3215, 'gelu_backward'), (3218, 'mm'), (3219, 'mm'), (3220, 'sum'), (3221, 'copy_')] 5
+0 1 blocks.4.fc1.weight copy 3234 27470936.0 27470938.0 early s7: [(3250, 'native_layer_norm_backward'), (3257, 'add'), (3260, 'clone'), (3261, 'mm'), (3262, 'mm'), (3263, 'sum'), (3264, 'copy_'), (3265, 'bmm')] 32
+0 1 blocks.3.fc2.weight copy 3362 27630957.0 27630963.0 early s7: [(3375, 'gelu_backward'), (3378, 'mm'), (3379, 'mm'), (3380, 'sum'), (3381, 'copy_')] 5
+0 1 blocks.3.fc1.weight copy 3394 27682755.0 27682757.0 early s7: [(3410, 'native_layer_norm_backward'), (3417, 'add'), (3420, 'clone'), (3421, 'mm'), (3422, 'mm'), (3423, 'sum'), (3424, 'copy_'), (3425, 'bmm')] 32
+0 1 blocks.2.fc2.weight copy 3522 27911441.0 27911446.0 early s7: [(3535, 'gelu_backward'), (3538, 'mm'), (3539, 'mm'), (3540, 'sum'), (3541, 'copy_')] 5
+0 1 blocks.2.fc1.weight copy 3554 27976959.0 27976965.0 early s7: [(3570, 'native_layer_norm_backward'), (3577, 'add'), (3580, 'clone'), (3581, 'mm'), (3582, 'mm'), (3583, 'sum'), (3584, 'copy_'), (3585, 'bmm')] 32
+0 1 blocks.1.fc2.weight copy 3683 28182546.0 28182551.0 early s7: [(3697, 'gelu_backward'), (3700, 'mm'), (3701, 'mm'), (3702, 'sum'), (3703, 'copy_')] 5
+0 1 blocks.1.fc1.weight copy 3716 28247784.0 28247786.0 early s7: [(3732, 'native_layer_norm_backward'), (3739, 'add'), (3742, 'clone'), (3743, 'mm'), (3744, 'mm'), (3745, 'sum'), (3746, 'copy_'), (3747, 'bmm')] 32
+0 1 blocks.0.fc2.weight copy 3845 28447251.0 28447256.0 early s7: [(3859, 'gelu_backward'), (3862, 'mm'), (3863, 'mm'), (3864, 'sum'), (3865, 'copy_')] 5
+0 1 blocks.0.fc1.weight copy 3878 28497576.0 28497581.0 early s7: [(3894, 'native_layer_norm_backward'), (3901, 'add'), (3909, 'clone'), (3910, 'mm'), (3911, 'mm'), (3912, 'sum'), (3913, 'copy_'), (3914, 'bmm')] 27
+0 2 blocks.5.fc2.weight copy 4900 41300439.0 41300444.0 early s7: [(4913, 'gelu_backward'), (4916, 'mm'), (4917, 'mm'), (4918, 'sum'), (4919, 'copy_')] 5
+0 2 blocks.5.fc1.weight copy 4931 41347130.0 41347136.0 early s7: [(4947, 'native_layer_norm_backward'), (4954, 'add'), (4957, 'clone'), (4958, 'mm'), (4959, 'mm'), (4960, 'sum'), (4961, 'copy_'), (4962, 'bmm')] 32
+0 2 blocks.4.fc2.weight copy 5059 41508000.0 41508005.0 early s7: [(5072, 'gelu_backward'), (5075, 'mm'), (5076, 'mm'), (5077, 'sum'), (5078, 'copy_')] 5
+0 2 blocks.4.fc1.weight copy 5090 41559549.0 41559555.0 early s7: [(5106, 'native_layer_norm_backward'), (5113, 'add'), (5116, 'clone'), (5117, 'mm'), (5118, 'mm'), (5119, 'sum'), (5120, 'copy_'), (5121, 'bmm')] 32
+0 2 blocks.3.fc2.weight copy 5218 41720774.0 41720779.0 early s7: [(5232, 'gelu_backward'), (5235, 'mm'), (5236, 'mm'), (5237, 'sum'), (5238, 'copy_')] 5
+0 2 blocks.3.fc1.weight copy 5251 41776256.0 41776261.0 early s7: [(5267, 'native_layer_norm_backward'), (5274, 'add'), (5277, 'clone'), (5278, 'mm'), (5279, 'mm'), (5280, 'sum'), (5281, 'copy_'), (5282, 'bmm')] 32
+0 2 blocks.2.fc2.weight copy 5379 41938239.0 41938243.0 early s7: [(5393, 'gelu_backward'), (5396, 'mm'), (5397, 'mm'), (5398, 'sum'), (5399, 'copy_')] 5
+0 2 blocks.2.fc1.weight copy 5412 41989170.0 41989173.0 early s7: [(5428, 'native_layer_norm_backward'), (5435, 'add'), (5438, 'clone'), (5439, 'mm'), (5440, 'mm'), (5441, 'sum'), (5442, 'copy_'), (5443, 'bmm')] 32
+0 2 blocks.1.fc2.weight copy 5540 42150362.0 42150367.0 early s7: [(5553, 'gelu_backward'), (5556, 'mm'), (5557, 'mm'), (5558, 'sum'), (5559, 'copy_')] 5
+0 2 blocks.1.fc1.weight copy 5572 42201540.0 42201546.0 early s7: [(5588, 'native_layer_norm_backward'), (5595, 'add'), (5598, 'clone'), (5599, 'mm'), (5600, 'mm'), (5601, 'sum'), (5602, 'copy_'), (5603, 'bmm')] 32
+0 2 blocks.0.fc2.weight copy 5700 42363326.0 42363330.0 early s7: [(5713, 'gelu_backward'), (5716, 'mm'), (5717, 'mm'), (5718, 'sum'), (5719, 'copy_')] 5
+0 2 blocks.0.fc1.weight copy 5732 42415498.0 42415504.0 early s7: [(5748, 'native_layer_norm_backward'), (5755, 'add'), (5763, 'clone'), (5764, 'mm'), (5765, 'mm'), (5766, 'sum'), (5767, 'copy_'), (5768, 'bmm')] 28
+0 3 blocks.5.fc2.weight copy 6755 55104618.0 55104623.0 early s7: [(6768, 'gelu_backward'), (6771, 'mm'), (6772, 'mm'), (6773, 'sum'), (6774, 'copy_')] 5
+0 3 blocks.5.fc1.weight copy 6786 55171848.0 55171854.0 early s7: [(6802, 'native_layer_norm_backward'), (6809, 'add'), (6812, 'clone'), (6813, 'mm'), (6814, 'mm'), (6815, 'sum'), (6816, 'copy_'), (6817, 'bmm')] 32
+0 3 blocks.4.fc2.weight copy 6914 55376841.0 55376846.0 early s7: [(6928, 'gelu_backward'), (6931, 'mm'), (6932, 'mm'), (6933, 'sum'), (6934, 'copy_')] 5
+0 3 blocks.4.fc1.weight copy 6947 55443193.0 55443199.0 early s7: [(6963, 'native_layer_norm_backward'), (6970, 'add'), (6973, 'clone'), (6974, 'mm'), (6975, 'mm'), (6976, 'sum'), (6977, 'copy_'), (6978, 'bmm')] 32
+0 3 blocks.3.fc2.weight copy 7076 55648328.0 55648333.0 early s7: [(7090, 'gelu_backward'), (7093, 'mm'), (7094, 'mm'), (7095, 'sum'), (7096, 'copy_')] 5
+0 3 blocks.3.fc1.weight copy 7109 55709982.0 55709984.0 early s7: [(7125, 'native_layer_norm_backward'), (7132, 'add'), (7135, 'clone'), (7136, 'mm'), (7137, 'mm'), (7138, 'sum'), (7139, 'copy_'), (7140, 'bmm')] 32
+0 3 blocks.2.fc2.weight copy 7237 55871548.0 55871554.0 early s7: [(7251, 'gelu_backward'), (7254, 'mm'), (7255, 'mm'), (7256, 'sum'), (7257, 'copy_')] 5
+0 3 blocks.2.fc1.weight copy 7270 55923446.0 55923448.0 early s7: [(7286, 'native_layer_norm_backward'), (7293, 'add'), (7296, 'clone'), (7297, 'mm'), (7298, 'mm'), (7299, 'sum'), (7300, 'copy_'), (7301, 'bmm')] 32
+0 3 blocks.1.fc2.weight copy 7398 56082762.0 56082768.0 early s7: [(7411, 'gelu_backward'), (7414, 'mm'), (7415, 'mm'), (7416, 'sum'), (7417, 'copy_')] 5
+0 3 blocks.1.fc1.weight copy 7429 56133417.0 56133419.0 early s7: [(7445, 'native_layer_norm_backward'), (7452, 'add'), (7455, 'clone'), (7456, 'mm'), (7457, 'mm'), (7458, 'sum'), (7459, 'copy_'), (7460, 'bmm')] 32
+0 3 blocks.0.fc2.weight copy 7557 56293287.0 56293293.0 early s7: [(7570, 'gelu_backward'), (7573, 'mm'), (7574, 'mm'), (7575, 'sum'), (7576, 'copy_')] 5
+0 3 blocks.0.fc1.weight copy 7589 56347029.0 56347035.0 early s7: [(7605, 'native_layer_norm_backward'), (7612, 'add'), (7620, 'clone'), (7621, 'mm'), (7622, 'mm'), (7623, 'sum'), (7624, 'copy_'), (7625, 'bmm')] 30
+0 4 blocks.5.fc2.weight copy 8612 69124092.0 69124097.0 early s7: [(8625, 'gelu_backward'), (8628, 'mm'), (8629, 'mm'), (8630, 'sum'), (8631, 'copy_')] 5
+0 4 blocks.5.fc1.weight copy 8643 69198438.0 69198444.0 early s7: [(8659, 'native_layer_norm_backward'), (8666, 'add'), (8669, 'clone'), (8670, 'mm'), (8671, 'mm'), (8672, 'sum'), (8673, 'copy_'), (8674, 'bmm')] 32
+0 4 blocks.4.fc2.weight copy 8773 69430207.0 69430213.0 early s7: [(8787, 'gelu_backward'), (8790, 'mm'), (8791, 'mm'), (8792, 'sum'), (8793, 'copy_')] 5
+0 4 blocks.4.fc1.weight copy 8806 69496516.0 69496518.0 early s7: [(8822, 'native_layer_norm_backward'), (8829, 'add'), (8832, 'clone'), (8833, 'mm'), (8834, 'mm'), (8835, 'sum'), (8836, 'copy_'), (8837, 'bmm')] 32
+0 4 blocks.3.fc2.weight copy 8935 69701406.0 69701411.0 early s7: [(8949, 'gelu_backward'), (8952, 'mm'), (8953, 'mm'), (8954, 'sum'), (8955, 'copy_')] 5
+0 4 blocks.3.fc1.weight copy 8968 69768675.0 69768677.0 early s7: [(8984, 'native_layer_norm_backward'), (8991, 'add'), (8994, 'clone'), (8995, 'mm'), (8996, 'mm'), (8997, 'sum'), (8998, 'copy_'), (8999, 'bmm')] 32
+0 4 blocks.2.fc2.weight copy 9097 69937642.0 69937647.0 early s7: [(9111, 'gelu_backward'), (9114, 'mm'), (9115, 'mm'), (9116, 'sum'), (9117, 'copy_')] 5
+0 4 blocks.2.fc1.weight copy 9130 69988355.0 69988357.0 early s7: [(9146, 'native_layer_norm_backward'), (9153, 'add'), (9156, 'clone'), (9157, 'mm'), (9158, 'mm'), (9159, 'sum'), (9160, 'copy_'), (9161, 'bmm')] 32
+0 4 blocks.1.fc2.weight copy 9258 70149692.0 70149697.0 early s7: [(9271, 'gelu_backward'), (9274, 'mm'), (9275, 'mm'), (9276, 'sum'), (9277, 'copy_')] 5
+0 4 blocks.1.fc1.weight copy 9289 70200655.0 70200661.0 early s7: [(9305, 'native_layer_norm_backward'), (9312, 'add'), (9315, 'clone'), (9316, 'mm'), (9317, 'mm'), (9318, 'sum'), (9319, 'copy_'), (9320, 'bmm')] 32
+0 4 blocks.0.fc2.weight copy 9417 70361302.0 70361307.0 early s7: [(9430, 'gelu_backward'), (9433, 'mm'), (9434, 'mm'), (9435, 'sum'), (9436, 'copy_')] 5
+0 4 blocks.0.fc1.weight copy 9449 70412495.0 70412501.0 early s7: [(9465, 'native_layer_norm_backward'), (9472, 'add'), (9480, 'clone'), (9481, 'mm'), (9482, 'mm'), (9483, 'sum'), (9484, 'copy_'), (9485, 'bmm')] 25
+0 5 blocks.5.fc2.weight copy 10472 83326149.0 83326155.0 early s7: [(10485, 'gelu_backward'), (10488, 'mm'), (10489, 'mm'), (10490, 'sum'), (10491, 'copy_')] 5
+0 5 blocks.5.fc1.weight copy 10503 83373059.0 83373065.0 early s7: [(10519, 'native_layer_norm_backward'), (10526, 'add'), (10529, 'clone'), (10530, 'mm'), (10531, 'mm'), (10532, 'sum'), (10533, 'copy_'), (10534, 'bmm')] 32
+0 5 blocks.4.fc2.weight copy 10631 83534133.0 83534138.0 early s7: [(10644, 'gelu_backward'), (10647, 'mm'), (10648, 'mm'), (10649, 'sum'), (10650, 'copy_')] 5
+0 5 blocks.4.fc1.weight copy 10662 83585413.0 83585419.0 early s7: [(10678, 'native_layer_norm_backward'), (10685, 'add'), (10688, 'clone'), (10689, 'mm'), (10690, 'mm'), (10691, 'sum'), (10692, 'copy_'), (10693, 'bmm')] 32
+0 5 blocks.3.fc2.weight copy 10790 83748193.0 83748198.0 early s7: [(10803, 'gelu_backward'), (10806, 'mm'), (10807, 'mm'), (10808, 'sum'), (10809, 'copy_')] 5
+0 5 blocks.3.fc1.weight copy 10822 83799870.0 83799872.0 early s7: [(10838, 'native_layer_norm_backward'), (10845, 'add'), (10848, 'clone'), (10849, 'mm'), (10850, 'mm'), (10851, 'sum'), (10852, 'copy_'), (10853, 'bmm')] 32
+0 5 blocks.2.fc2.weight copy 10950 83980436.0 83980441.0 early s7: [(10963, 'gelu_backward'), (10966, 'mm'), (10967, 'mm'), (10968, 'sum'), (10969, 'copy_')] 5
+0 5 blocks.2.fc1.weight copy 10982 84058532.0 84058537.0 early s7: [(10998, 'native_layer_norm_backward'), (11005, 'add'), (11008, 'clone'), (11009, 'mm'), (11010, 'mm'), (11011, 'sum'), (11012, 'copy_'), (11013, 'bmm')] 32
+0 5 blocks.1.fc2.weight copy 11112 84249104.0 84249108.0 early s7: [(11126, 'gelu_backward'), (11129, 'mm'), (11130, 'mm'), (11131, 'sum'), (11132, 'copy_')] 5
+0 5 blocks.1.fc1.weight copy 11145 84330928.0 84330934.0 early s7: [(11161, 'native_layer_norm_backward'), (11168, 'add'), (11171, 'clone'), (11172, 'mm'), (11173, 'mm'), (11174, 'sum'), (11175, 'copy_'), (11176, 'bmm')] 32
+0 5 blocks.0.fc2.weight copy 11274 84541737.0 84541742.0 early s7: [(11288, 'gelu_backward'), (11291, 'mm'), (11292, 'mm'), (11293, 'sum'), (11294, 'copy_')] 5
+0 5 blocks.0.fc1.weight copy 11307 84603912.0 84603918.0 early s7: [(11323, 'native_layer_norm_backward'), (11330, 'add'), (11338, 'clone'), (11339, 'mm'), (11340, 'mm'), (11341, 'sum'), (11342, 'copy_'), (11343, 'bmm')] 32
+0 6 blocks.5.fc2.weight copy 12330 97058309.0 97058315.0 early s7: [(12343, 'gelu_backward'), (12346, 'mm'), (12347, 'mm'), (12348, 'sum'), (12349, 'copy_')] 5
+0 6 blocks.5.fc1.weight copy 12361 97104304.0 97104309.0 early s7: [(12377, 'native_layer_norm_backward'), (12384, 'add'), (12387, 'clone'), (12388, 'mm'), (12389, 'mm'), (12390, 'sum'), (12391, 'copy_'), (12392, 'bmm')] 32
+0 6 blocks.4.fc2.weight copy 12489 97264344.0 97264349.0 early s7: [(12502, 'gelu_backward'), (12505, 'mm'), (12506, 'mm'), (12507, 'sum'), (12508, 'copy_')] 5
+0 6 blocks.4.fc1.weight copy 12521 97315516.0 97315522.0 early s7: [(12537, 'native_layer_norm_backward'), (12544, 'add'), (12547, 'clone'), (12548, 'mm'), (12549, 'mm'), (12550, 'sum'), (12551, 'copy_'), (12552, 'bmm')] 32
+0 6 blocks.3.fc2.weight copy 12649 97476173.0 97476178.0 early s7: [(12662, 'gelu_backward'), (12665, 'mm'), (12666, 'mm'), (12667, 'sum'), (12668, 'copy_')] 5
+0 6 blocks.3.fc1.weight copy 12681 97527132.0 97527138.0 early s7: [(12697, 'native_layer_norm_backward'), (12704, 'add'), (12707, 'clone'), (12708, 'mm'), (12709, 'mm'), (12710, 'sum'), (12711, 'copy_'), (12712, 'bmm')] 32
+0 6 blocks.2.fc2.weight copy 12809 97703957.0 97703962.0 early s7: [(12822, 'gelu_backward'), (12825, 'mm'), (12826, 'mm'), (12827, 'sum'), (12828, 'copy_')] 5
+0 6 blocks.2.fc1.weight copy 12841 97778205.0 97778211.0 early s7: [(12857, 'native_layer_norm_backward'), (12864, 'add'), (12867, 'clone'), (12868, 'mm'), (12869, 'mm'), (12870, 'sum'), (12871, 'copy_'), (12872, 'bmm')] 32
+0 6 blocks.1.fc2.weight copy 12970 97938380.0 97938385.0 early s7: [(12984, 'gelu_backward'), (12987, 'mm'), (12988, 'mm'), (12989, 'sum'), (12990, 'copy_')] 5
+0 6 blocks.1.fc1.weight copy 13003 97988290.0 97988296.0 early s7: [(13019, 'native_layer_norm_backward'), (13026, 'add'), (13029, 'clone'), (13030, 'mm'), (13031, 'mm'), (13032, 'sum'), (13033, 'copy_'), (13034, 'bmm')] 32
+0 6 blocks.0.fc2.weight copy 13131 98148043.0 98148048.0 early s7: [(13144, 'gelu_backward'), (13147, 'mm'), (13148, 'mm'), (13149, 'sum'), (13150, 'copy_')] 5
+0 6 blocks.0.fc1.weight copy 13163 98198530.0 98198536.0 early s7: [(13179, 'native_layer_norm_backward'), (13186, 'add'), (13194, 'clone'), (13195, 'mm'), (13196, 'mm'), (13197, 'sum'), (13198, 'copy_'), (13199, 'bmm')] 26
+0 7 blocks.5.fc2.weight copy 14186 111083599.0 111083604.0 early s7: [(14199, 'gelu_backward'), (14202, 'mm'), (14203, 'mm'), (14204, 'sum'), (14205, 'copy_')] 5
+0 7 blocks.5.fc1.weight copy 14217 111129684.0 111129690.0 early s7: [(14233, 'native_layer_norm_backward'), (14240, 'add'), (14243, 'clone'), (14244, 'mm'), (14245, 'mm'), (14246, 'sum'), (14247, 'copy_'), (14248, 'bmm')] 32
+0 7 blocks.4.fc2.weight copy 14345 111291195.0 111291200.0 early s7: [(14358, 'gelu_backward'), (14361, 'mm'), (14362, 'mm'), (14363, 'sum'), (14364, 'copy_')] 5
+0 7 blocks.4.fc1.weight copy 14376 111341537.0 111341543.0 early s7: [(14392, 'native_layer_norm_backward'), (14399, 'add'), (14402, 'clone'), (14403, 'mm'), (14404, 'mm'), (14405, 'sum'), (14406, 'copy_'), (14407, 'bmm')] 32
+0 7 blocks.3.fc2.weight copy 14504 111503097.0 111503102.0 early s7: [(14517, 'gelu_backward'), (14520, 'mm'), (14521, 'mm'), (14522, 'sum'), (14523, 'copy_')] 5
+0 7 blocks.3.fc1.weight copy 14536 111555656.0 111555662.0 early s7: [(14552, 'native_layer_norm_backward'), (14559, 'add'), (14562, 'clone'), (14563, 'mm'), (14564, 'mm'), (14565, 'sum'), (14566, 'copy_'), (14567, 'bmm')] 32
+0 7 blocks.2.fc2.weight copy 14664 111719174.0 111719179.0 early s7: [(14678, 'gelu_backward'), (14681, 'mm'), (14682, 'mm'), (14683, 'sum'), (14684, 'copy_')] 5
+0 7 blocks.2.fc1.weight copy 14697 111769996.0 111769998.0 early s7: [(14713, 'native_layer_norm_backward'), (14720, 'add'), (14723, 'clone'), (14724, 'mm'), (14725, 'mm'), (14726, 'sum'), (14727, 'copy_'), (14728, 'bmm')] 32
+0 7 blocks.1.fc2.weight copy 14825 111931647.0 111931653.0 early s7: [(14838, 'gelu_backward'), (14841, 'mm'), (14842, 'mm'), (14843, 'sum'), (14844, 'copy_')] 5
+0 7 blocks.1.fc1.weight copy 14857 111982227.0 111982229.0 early s7: [(14873, 'native_layer_norm_backward'), (14880, 'add'), (14883, 'clone'), (14884, 'mm'), (14885, 'mm'), (14886, 'sum'), (14887, 'copy_'), (14888, 'bmm')] 32
+0 7 blocks.0.fc2.weight copy 14985 112146768.0 112146773.0 early s7: [(14999, 'gelu_backward'), (15002, 'mm'), (15003, 'mm'), (15004, 'sum'), (15005, 'copy_')] 5
+0 7 blocks.0.fc1.weight copy 15018 112197386.0 112197391.0 early s7: [(15034, 'native_layer_norm_backward'), (15041, 'add'), (15049, 'clone'), (15050, 'mm'), (15051, 'mm'), (15052, 'sum'), (15053, 'copy_'), (15054, 'bmm')] 27
+1 0 blocks.5.fc2.weight copy 785 12217966.0 12217968.0 early s7: [] 0
+1 0 blocks.5.fc1.weight copy 827 12320975.0 12320980.0 early s7: [] 0
+1 0 blocks.4.fc2.weight copy 1012 12681009.0 12681018.0 early s7: [(1025, 'gelu_backward')] 1
+1 0 blocks.4.fc1.weight copy 1054 12799663.0 12799667.0 early s7: [] 0
+1 0 blocks.3.fc2.weight copy 1241 13211280.0 13211289.0 early s7: [(1254, 'gelu_backward')] 1
+1 0 blocks.3.fc1.weight copy 1283 13289897.0 13289902.0 early s7: [] 0
+1 0 blocks.2.fc2.weight copy 1469 13626912.0 13626921.0 early s7: [(1482, 'gelu_backward')] 1
+1 0 blocks.2.fc1.weight copy 1511 13705633.0 13705639.0 early s7: [] 0
+1 0 blocks.1.fc2.weight copy 1698 14003989.0 14003997.0 early s7: [(1711, 'gelu_backward')] 1
+1 0 blocks.1.fc1.weight copy 1740 14081930.0 14081934.0 early s7: [] 0
+1 0 blocks.0.fc2.weight copy 1918 14637397.0 14637405.0 early s7: [(1931, 'gelu_backward')] 1
+1 0 blocks.0.fc1.weight copy 1960 14698240.0 14698244.0 early s7: [] 0
+1 1 blocks.5.fc2.weight copy 3040 27172957.0 27172962.0 early s7: [(3053, 'gelu_backward'), (3056, 'mm'), (3057, 'mm'), (3058, 'sum'), (3059, 'copy_')] 5
+1 1 blocks.5.fc1.weight copy 3071 27249702.0 27249708.0 early s7: [(3087, 'native_layer_norm_backward'), (3094, 'add'), (3097, 'clone'), (3098, 'mm'), (3099, 'mm'), (3100, 'sum'), (3101, 'copy_'), (3102, 'bmm')] 32
+1 1 blocks.4.fc2.weight copy 3201 27422989.0 27422995.0 early s7: [(3215, 'gelu_backward'), (3218, 'mm'), (3219, 'mm'), (3220, 'sum'), (3221, 'copy_')] 5
+1 1 blocks.4.fc1.weight copy 3234 27474777.0 27474779.0 early s7: [(3250, 'native_layer_norm_backward'), (3257, 'add'), (3260, 'clone'), (3261, 'mm'), (3262, 'mm'), (3263, 'sum'), (3264, 'copy_'), (3265, 'bmm')] 32
+1 1 blocks.3.fc2.weight copy 3362 27634355.0 27634360.0 early s7: [(3376, 'gelu_backward'), (3379, 'mm'), (3380, 'mm'), (3381, 'sum'), (3382, 'copy_')] 5
+1 1 blocks.3.fc1.weight copy 3395 27686595.0 27686597.0 early s7: [(3411, 'native_layer_norm_backward'), (3418, 'add'), (3421, 'clone'), (3422, 'mm'), (3423, 'mm'), (3424, 'sum'), (3425, 'copy_'), (3426, 'bmm')] 32
+1 1 blocks.2.fc2.weight copy 3523 27914699.0 27914703.0 early s7: [(3536, 'gelu_backward'), (3539, 'mm'), (3540, 'mm'), (3541, 'sum'), (3542, 'copy_')] 5
+1 1 blocks.2.fc1.weight copy 3555 27980799.0 27980805.0 early s7: [(3571, 'native_layer_norm_backward'), (3578, 'add'), (3581, 'clone'), (3582, 'mm'), (3583, 'mm'), (3584, 'sum'), (3585, 'copy_'), (3586, 'bmm')] 32
+1 1 blocks.1.fc2.weight copy 3684 28185928.0 28185933.0 early s7: [(3698, 'gelu_backward'), (3701, 'mm'), (3702, 'mm'), (3703, 'sum'), (3704, 'copy_')] 5
+1 1 blocks.1.fc1.weight copy 3717 28251624.0 28251626.0 early s7: [(3733, 'native_layer_norm_backward'), (3740, 'add'), (3743, 'clone'), (3744, 'mm'), (3745, 'mm'), (3746, 'sum'), (3747, 'copy_'), (3748, 'bmm')] 32
+1 1 blocks.0.fc2.weight copy 3846 28450679.0 28450685.0 early s7: [(3860, 'gelu_backward'), (3863, 'mm'), (3864, 'mm'), (3865, 'sum'), (3866, 'copy_')] 5
+1 1 blocks.0.fc1.weight copy 3879 28501415.0 28501421.0 early s7: [(3895, 'native_layer_norm_backward'), (3902, 'add'), (3910, 'clone'), (3911, 'mm'), (3912, 'mm'), (3913, 'sum'), (3914, 'copy_'), (3915, 'bmm')] 27
+1 2 blocks.5.fc2.weight copy 4899 41304278.0 41304283.0 early s7: [(4912, 'gelu_backward'), (4915, 'mm'), (4916, 'mm'), (4917, 'sum'), (4918, 'copy_')] 5
+1 2 blocks.5.fc1.weight copy 4930 41350972.0 41350978.0 early s7: [(4946, 'native_layer_norm_backward'), (4953, 'add'), (4956, 'clone'), (4957, 'mm'), (4958, 'mm'), (4959, 'sum'), (4960, 'copy_'), (4961, 'bmm')] 32
+1 2 blocks.4.fc2.weight copy 5058 41511229.0 41511235.0 early s7: [(5071, 'gelu_backward'), (5074, 'mm'), (5075, 'mm'), (5076, 'sum'), (5077, 'copy_')] 5
+1 2 blocks.4.fc1.weight copy 5090 41563391.0 41563397.0 early s7: [(5106, 'native_layer_norm_backward'), (5113, 'add'), (5116, 'clone'), (5117, 'mm'), (5118, 'mm'), (5119, 'sum'), (5120, 'copy_'), (5121, 'bmm')] 32
+1 2 blocks.3.fc2.weight copy 5218 41724087.0 41724091.0 early s7: [(5232, 'gelu_backward'), (5235, 'mm'), (5236, 'mm'), (5237, 'sum'), (5238, 'copy_')] 5
+1 2 blocks.3.fc1.weight copy 5251 41780097.0 41780103.0 early s7: [(5267, 'native_layer_norm_backward'), (5274, 'add'), (5277, 'clone'), (5278, 'mm'), (5279, 'mm'), (5280, 'sum'), (5281, 'copy_'), (5282, 'bmm')] 32
+1 2 blocks.2.fc2.weight copy 5379 41941659.0 41941663.0 early s7: [(5393, 'gelu_backward'), (5396, 'mm'), (5397, 'mm'), (5398, 'sum'), (5399, 'copy_')] 5
+1 2 blocks.2.fc1.weight copy 5412 41993011.0 41993013.0 early s7: [(5428, 'native_layer_norm_backward'), (5435, 'add'), (5438, 'clone'), (5439, 'mm'), (5440, 'mm'), (5441, 'sum'), (5442, 'copy_'), (5443, 'bmm')] 32
+1 2 blocks.1.fc2.weight copy 5540 42153744.0 42153748.0 early s7: [(5554, 'gelu_backward'), (5557, 'mm'), (5558, 'mm'), (5559, 'sum'), (5560, 'copy_')] 5
+1 2 blocks.1.fc1.weight copy 5573 42205381.0 42205387.0 early s7: [(5589, 'native_layer_norm_backward'), (5596, 'add'), (5599, 'clone'), (5600, 'mm'), (5601, 'mm'), (5602, 'sum'), (5603, 'copy_'), (5604, 'bmm')] 32
+1 2 blocks.0.fc2.weight copy 5701 42366285.0 42366288.0 early s7: [(5715, 'gelu_backward'), (5718, 'mm'), (5719, 'mm'), (5720, 'sum'), (5721, 'copy_')] 5
+1 2 blocks.0.fc1.weight copy 5734 42419343.0 42419349.0 early s7: [(5750, 'native_layer_norm_backward'), (5757, 'add'), (5765, 'clone'), (5766, 'mm'), (5767, 'mm'), (5768, 'sum'), (5769, 'copy_'), (5770, 'bmm')] 29
+1 3 blocks.5.fc2.weight copy 6755 55108457.0 55108462.0 early s7: [(6768, 'gelu_backward'), (6771, 'mm'), (6772, 'mm'), (6773, 'sum'), (6774, 'copy_')] 5
+1 3 blocks.5.fc1.weight copy 6786 55175694.0 55175700.0 early s7: [(6802, 'native_layer_norm_backward'), (6809, 'add'), (6812, 'clone'), (6813, 'mm'), (6814, 'mm'), (6815, 'sum'), (6816, 'copy_'), (6817, 'bmm')] 32
+1 3 blocks.4.fc2.weight copy 6914 55379802.0 55379808.0 early s7: [(6928, 'gelu_backward'), (6931, 'mm'), (6932, 'mm'), (6933, 'sum'), (6934, 'copy_')] 5
+1 3 blocks.4.fc1.weight copy 6947 55447033.0 55447039.0 early s7: [(6963, 'native_layer_norm_backward'), (6970, 'add'), (6973, 'clone'), (6974, 'mm'), (6975, 'mm'), (6976, 'sum'), (6977, 'copy_'), (6978, 'bmm')] 32
+1 3 blocks.3.fc2.weight copy 7076 55651560.0 55651565.0 early s7: [(7090, 'gelu_backward'), (7093, 'mm'), (7094, 'mm'), (7095, 'sum'), (7096, 'copy_')] 5
+1 3 blocks.3.fc1.weight copy 7109 55713823.0 55713825.0 early s7: [(7125, 'native_layer_norm_backward'), (7132, 'add'), (7135, 'clone'), (7136, 'mm'), (7137, 'mm'), (7138, 'sum'), (7139, 'copy_'), (7140, 'bmm')] 32
+1 3 blocks.2.fc2.weight copy 7237 55874781.0 55874786.0 early s7: [(7251, 'gelu_backward'), (7254, 'mm'), (7255, 'mm'), (7256, 'sum'), (7257, 'copy_')] 5
+1 3 blocks.2.fc1.weight copy 7270 55927291.0 55927293.0 early s7: [(7286, 'native_layer_norm_backward'), (7293, 'add'), (7296, 'clone'), (7297, 'mm'), (7298, 'mm'), (7299, 'sum'), (7300, 'copy_'), (7301, 'bmm')] 32
+1 3 blocks.1.fc2.weight copy 7398 56086033.0 56086039.0 early s7: [(7411, 'gelu_backward'), (7414, 'mm'), (7415, 'mm'), (7416, 'sum'), (7417, 'copy_')] 5
+1 3 blocks.1.fc1.weight copy 7430 56137263.0 56137265.0 early s7: [(7446, 'native_layer_norm_backward'), (7453, 'add'), (7456, 'clone'), (7457, 'mm'), (7458, 'mm'), (7459, 'sum'), (7460, 'copy_'), (7461, 'bmm')] 32
+1 3 blocks.0.fc2.weight copy 7558 56296524.0 56296530.0 early s7: [(7571, 'gelu_backward'), (7574, 'mm'), (7575, 'mm'), (7576, 'sum'), (7577, 'copy_')] 5
+1 3 blocks.0.fc1.weight copy 7590 56350870.0 56350872.0 early s7: [(7606, 'native_layer_norm_backward'), (7613, 'add'), (7621, 'clone'), (7622, 'mm'), (7623, 'mm'), (7624, 'sum'), (7625, 'copy_'), (7626, 'bmm')] 32
+1 4 blocks.5.fc2.weight copy 8611 69127933.0 69127938.0 early s7: [(8624, 'gelu_backward'), (8627, 'mm'), (8628, 'mm'), (8629, 'sum'), (8630, 'copy_')] 5
+1 4 blocks.5.fc1.weight copy 8642 69202283.0 69202289.0 early s7: [(8658, 'native_layer_norm_backward'), (8665, 'add'), (8668, 'clone'), (8669, 'mm'), (8670, 'mm'), (8671, 'sum'), (8672, 'copy_'), (8673, 'bmm')] 32
+1 4 blocks.4.fc2.weight copy 8772 69433117.0 69433123.0 early s7: [(8786, 'gelu_backward'), (8789, 'mm'), (8790, 'mm'), (8791, 'sum'), (8792, 'copy_')] 5
+1 4 blocks.4.fc1.weight copy 8805 69500361.0 69500363.0 early s7: [(8821, 'native_layer_norm_backward'), (8828, 'add'), (8831, 'clone'), (8832, 'mm'), (8833, 'mm'), (8834, 'sum'), (8835, 'copy_'), (8836, 'bmm')] 32
+1 4 blocks.3.fc2.weight copy 8934 69704664.0 69704668.0 early s7: [(8948, 'gelu_backward'), (8951, 'mm'), (8952, 'mm'), (8953, 'sum'), (8954, 'copy_')] 5
+1 4 blocks.3.fc1.weight copy 8967 69772518.0 69772520.0 early s7: [(8983, 'native_layer_norm_backward'), (8990, 'add'), (8993, 'clone'), (8994, 'mm'), (8995, 'mm'), (8996, 'sum'), (8997, 'copy_'), (8998, 'bmm')] 32
+1 4 blocks.2.fc2.weight copy 9096 69940904.0 69940908.0 early s7: [(9110, 'gelu_backward'), (9113, 'mm'), (9114, 'mm'), (9115, 'sum'), (9116, 'copy_')] 5
+1 4 blocks.2.fc1.weight copy 9129 69992194.0 69992196.0 early s7: [(9145, 'native_layer_norm_backward'), (9152, 'add'), (9155, 'clone'), (9156, 'mm'), (9157, 'mm'), (9158, 'sum'), (9159, 'copy_'), (9160, 'bmm')] 32
+1 4 blocks.1.fc2.weight copy 9257 70153124.0 70153130.0 early s7: [(9270, 'gelu_backward'), (9273, 'mm'), (9274, 'mm'), (9275, 'sum'), (9276, 'copy_')] 5
+1 4 blocks.1.fc1.weight copy 9289 70204501.0 70204507.0 early s7: [(9305, 'native_layer_norm_backward'), (9312, 'add'), (9315, 'clone'), (9316, 'mm'), (9317, 'mm'), (9318, 'sum'), (9319, 'copy_'), (9320, 'bmm')] 32
+1 4 blocks.0.fc2.weight copy 9417 70364736.0 70364741.0 early s7: [(9430, 'gelu_backward'), (9433, 'mm'), (9434, 'mm'), (9435, 'sum'), (9436, 'copy_')] 5
+1 4 blocks.0.fc1.weight copy 9449 70416341.0 70416347.0 early s7: [(9465, 'native_layer_norm_backward'), (9472, 'add'), (9480, 'clone'), (9481, 'mm'), (9482, 'mm'), (9483, 'sum'), (9484, 'copy_'), (9485, 'bmm')] 27
+1 5 blocks.5.fc2.weight copy 10470 83329989.0 83329994.0 early s7: [(10483, 'gelu_backward'), (10486, 'mm'), (10487, 'mm'), (10488, 'sum'), (10489, 'copy_')] 5
+1 5 blocks.5.fc1.weight copy 10501 83376901.0 83376907.0 early s7: [(10517, 'native_layer_norm_backward'), (10524, 'add'), (10527, 'clone'), (10528, 'mm'), (10529, 'mm'), (10530, 'sum'), (10531, 'copy_'), (10532, 'bmm')] 32
+1 5 blocks.4.fc2.weight copy 10629 83537591.0 83537596.0 early s7: [(10642, 'gelu_backward'), (10645, 'mm'), (10646, 'mm'), (10647, 'sum'), (10648, 'copy_')] 5
+1 5 blocks.4.fc1.weight copy 10660 83589253.0 83589259.0 early s7: [(10676, 'native_layer_norm_backward'), (10683, 'add'), (10686, 'clone'), (10687, 'mm'), (10688, 'mm'), (10689, 'sum'), (10690, 'copy_'), (10691, 'bmm')] 32
+1 5 blocks.3.fc2.weight copy 10788 83751630.0 83751636.0 early s7: [(10801, 'gelu_backward'), (10804, 'mm'), (10805, 'mm'), (10806, 'sum'), (10807, 'copy_')] 5
+1 5 blocks.3.fc1.weight copy 10820 83803711.0 83803713.0 early s7: [(10836, 'native_layer_norm_backward'), (10843, 'add'), (10846, 'clone'), (10847, 'mm'), (10848, 'mm'), (10849, 'sum'), (10850, 'copy_'), (10851, 'bmm')] 32
+1 5 blocks.2.fc2.weight copy 10948 83983812.0 83983817.0 early s7: [(10962, 'gelu_backward'), (10965, 'mm'), (10966, 'mm'), (10967, 'sum'), (10968, 'copy_')] 5
+1 5 blocks.2.fc1.weight copy 10981 84062372.0 84062377.0 early s7: [(10997, 'native_layer_norm_backward'), (11004, 'add'), (11007, 'clone'), (11008, 'mm'), (11009, 'mm'), (11010, 'sum'), (11011, 'copy_'), (11012, 'bmm')] 32
+1 5 blocks.1.fc2.weight copy 11111 84252427.0 84252431.0 early s7: [(11125, 'gelu_backward'), (11128, 'mm'), (11129, 'mm'), (11130, 'sum'), (11131, 'copy_')] 5
+1 5 blocks.1.fc1.weight copy 11144 84334694.0 84334696.0 early s7: [(11160, 'native_layer_norm_backward'), (11167, 'add'), (11170, 'clone'), (11171, 'mm'), (11172, 'mm'), (11173, 'sum'), (11174, 'copy_'), (11175, 'bmm')] 32
+1 5 blocks.0.fc2.weight copy 11273 84545000.0 84545006.0 early s7: [(11287, 'gelu_backward'), (11290, 'mm'), (11291, 'mm'), (11292, 'sum'), (11293, 'copy_')] 5
+1 5 blocks.0.fc1.weight copy 11306 84607100.0 84607102.0 early s7: [(11322, 'native_layer_norm_backward'), (11329, 'add'), (11337, 'clone'), (11338, 'mm'), (11339, 'mm'), (11340, 'sum'), (11341, 'copy_'), (11342, 'bmm')] 32
+1 6 blocks.5.fc2.weight copy 12327 97062150.0 97062155.0 early s7: [(12340, 'gelu_backward'), (12343, 'mm'), (12344, 'mm'), (12345, 'sum'), (12346, 'copy_')] 5
+1 6 blocks.5.fc1.weight copy 12358 97108150.0 97108156.0 early s7: [(12374, 'native_layer_norm_backward'), (12381, 'add'), (12384, 'clone'), (12385, 'mm'), (12386, 'mm'), (12387, 'sum'), (12388, 'copy_'), (12389, 'bmm')] 32
+1 6 blocks.4.fc2.weight copy 12486 97267713.0 97267718.0 early s7: [(12499, 'gelu_backward'), (12502, 'mm'), (12503, 'mm'), (12504, 'sum'), (12505, 'copy_')] 5
+1 6 blocks.4.fc1.weight copy 12517 97319356.0 97319362.0 early s7: [(12533, 'native_layer_norm_backward'), (12540, 'add'), (12543, 'clone'), (12544, 'mm'), (12545, 'mm'), (12546, 'sum'), (12547, 'copy_'), (12548, 'bmm')] 32
+1 6 blocks.3.fc2.weight copy 12645 97479561.0 97479565.0 early s7: [(12658, 'gelu_backward'), (12661, 'mm'), (12662, 'mm'), (12663, 'sum'), (12664, 'copy_')] 5
+1 6 blocks.3.fc1.weight copy 12677 97530973.0 97530979.0 early s7: [(12693, 'native_layer_norm_backward'), (12700, 'add'), (12703, 'clone'), (12704, 'mm'), (12705, 'mm'), (12706, 'sum'), (12707, 'copy_'), (12708, 'bmm')] 32
+1 6 blocks.2.fc2.weight copy 12805 97707320.0 97707325.0 early s7: [(12818, 'gelu_backward'), (12821, 'mm'), (12822, 'mm'), (12823, 'sum'), (12824, 'copy_')] 5
+1 6 blocks.2.fc1.weight copy 12837 97782049.0 97782055.0 early s7: [(12853, 'native_layer_norm_backward'), (12860, 'add'), (12863, 'clone'), (12864, 'mm'), (12865, 'mm'), (12866, 'sum'), (12867, 'copy_'), (12868, 'bmm')] 32
+1 6 blocks.1.fc2.weight copy 12966 97941836.0 97941840.0 early s7: [(12980, 'gelu_backward'), (12983, 'mm'), (12984, 'mm'), (12985, 'sum'), (12986, 'copy_')] 5
+1 6 blocks.1.fc1.weight copy 12999 97992129.0 97992135.0 early s7: [(13015, 'native_layer_norm_backward'), (13022, 'add'), (13025, 'clone'), (13026, 'mm'), (13027, 'mm'), (13028, 'sum'), (13029, 'copy_'), (13030, 'bmm')] 32
+1 6 blocks.0.fc2.weight copy 13127 98151283.0 98151288.0 early s7: [(13140, 'gelu_backward'), (13143, 'mm'), (13144, 'mm'), (13145, 'sum'), (13146, 'copy_')] 5
+1 6 blocks.0.fc1.weight copy 13159 98202371.0 98202377.0 early s7: [(13175, 'native_layer_norm_backward'), (13182, 'add'), (13190, 'clone'), (13191, 'mm'), (13192, 'mm'), (13193, 'sum'), (13194, 'copy_'), (13195, 'bmm')] 25
+1 7 blocks.5.fc2.weight copy 14180 111087439.0 111087444.0 early s7: [(14193, 'gelu_backward'), (14196, 'mm'), (14197, 'mm'), (14198, 'sum'), (14199, 'copy_')] 5
+1 7 blocks.5.fc1.weight copy 14211 111133526.0 111133532.0 early s7: [(14227, 'native_layer_norm_backward'), (14234, 'add'), (14237, 'clone'), (14238, 'mm'), (14239, 'mm'), (14240, 'sum'), (14241, 'copy_'), (14242, 'bmm')] 32
+1 7 blocks.4.fc2.weight copy 14339 111294604.0 111294609.0 early s7: [(14352, 'gelu_backward'), (14355, 'mm'), (14356, 'mm'), (14357, 'sum'), (14358, 'copy_')] 5
+1 7 blocks.4.fc1.weight copy 14370 111345378.0 111345384.0 early s7: [(14386, 'native_layer_norm_backward'), (14393, 'add'), (14396, 'clone'), (14397, 'mm'), (14398, 'mm'), (14399, 'sum'), (14400, 'copy_'), (14401, 'bmm')] 32
+1 7 blocks.3.fc2.weight copy 14498 111506317.0 111506321.0 early s7: [(14511, 'gelu_backward'), (14514, 'mm'), (14515, 'mm'), (14516, 'sum'), (14517, 'copy_')] 5
+1 7 blocks.3.fc1.weight copy 14530 111559497.0 111559503.0 early s7: [(14546, 'native_layer_norm_backward'), (14553, 'add'), (14556, 'clone'), (14557, 'mm'), (14558, 'mm'), (14559, 'sum'), (14560, 'copy_'), (14561, 'bmm')] 32
+1 7 blocks.2.fc2.weight copy 14658 111722621.0 111722625.0 early s7: [(14672, 'gelu_backward'), (14675, 'mm'), (14676, 'mm'), (14677, 'sum'), (14678, 'copy_')] 5
+1 7 blocks.2.fc1.weight copy 14691 111773836.0 111773838.0 early s7: [(14707, 'native_layer_norm_backward'), (14714, 'add'), (14717, 'clone'), (14718, 'mm'), (14719, 'mm'), (14720, 'sum'), (14721, 'copy_'), (14722, 'bmm')] 32
+1 7 blocks.1.fc2.weight copy 14819 111935092.0 111935098.0 early s7: [(14832, 'gelu_backward'), (14835, 'mm'), (14836, 'mm'), (14837, 'sum'), (14838, 'copy_')] 5
+1 7 blocks.1.fc1.weight copy 14850 111986069.0 111986071.0 early s7: [(14866, 'native_layer_norm_backward'), (14873, 'add'), (14876, 'clone'), (14877, 'mm'), (14878, 'mm'), (14879, 'sum'), (14880, 'copy_'), (14881, 'bmm')] 32
+1 7 blocks.0.fc2.weight copy 14978 112150207.0 112150211.0 early s7: [(14992, 'gelu_backward'), (14995, 'mm'), (14996, 'mm'), (14997, 'sum'), (14998, 'copy_')] 5
+1 7 blocks.0.fc1.weight copy 15011 112201226.0 112201232.0 early s7: [(15027, 'native_layer_norm_backward'), (15034, 'add'), (15042, 'clone'), (15043, 'mm'), (15044, 'mm'), (15045, 'sum'), (15046, 'copy_'), (15047, 'bmm')] 27
+2 0 blocks.5.fc2.weight copy 773 12249762.0 12249768.0 early s7: [] 0
+2 0 blocks.5.fc1.weight copy 815 12342070.0 12342072.0 early s7: [] 0
+2 0 blocks.4.fc2.weight copy 997 12719246.0 12719250.0 early s7: [] 0
+2 0 blocks.4.fc1.weight copy 1039 12816083.0 12816085.0 early s7: [] 0
+2 0 blocks.3.fc2.weight copy 1224 13227037.0 13227044.0 early s7: [(1237, 'gelu_backward')] 1
+2 0 blocks.3.fc1.weight copy 1266 13306357.0 13306360.0 early s7: [] 0
+2 0 blocks.2.fc2.weight copy 1449 13642800.0 13642807.0 early s7: [(1462, 'gelu_backward')] 1
+2 0 blocks.2.fc1.weight copy 1491 13722072.0 13722075.0 early s7: [] 0
+2 0 blocks.1.fc2.weight copy 1675 14019552.0 14019556.0 early s7: [] 0
+2 0 blocks.1.fc1.weight copy 1717 14098385.0 14098388.0 early s7: [] 0
+2 0 blocks.0.fc2.weight copy 1894 14655490.0 14655493.0 early s7: [] 0
+2 0 blocks.0.fc1.weight copy 1936 14714754.0 14714756.0 early s7: [] 0
+2 1 blocks.5.fc2.weight copy 3015 27189462.0 27189468.0 early s7: [(3028, 'gelu_backward'), (3031, 'mm'), (3032, 'mm'), (3033, 'sum'), (3034, 'copy_')] 5
+2 1 blocks.5.fc1.weight copy 3046 27266210.0 27266216.0 early s7: [(3062, 'native_layer_norm_backward'), (3069, 'add'), (3072, 'clone'), (3073, 'mm'), (3074, 'mm'), (3075, 'sum'), (3076, 'copy_'), (3077, 'bmm')] 32
+2 1 blocks.4.fc2.weight copy 3174 27438692.0 27438698.0 early s7: [(3187, 'gelu_backward'), (3190, 'mm'), (3191, 'mm'), (3192, 'sum'), (3193, 'copy_')] 5
+2 1 blocks.4.fc1.weight copy 3205 27491251.0 27491257.0 early s7: [(3220, 'native_layer_norm_backward'), (3227, 'add'), (3230, 'clone'), (3231, 'mm'), (3232, 'mm'), (3233, 'sum'), (3234, 'copy_'), (3235, 'bmm')] 12
+2 1 blocks.3.fc2.weight copy 3332 27651566.0 27651570.0 early s7: [] 0
+2 1 blocks.3.fc1.weight copy 3363 27703090.0 27703093.0 early s7: [] 0
+2 1 blocks.2.fc2.weight copy 3490 27930488.0 27930494.0 early s7: [(3503, 'gelu_backward'), (3506, 'mm'), (3507, 'mm'), (3508, 'sum'), (3509, 'copy_')] 5
+2 1 blocks.2.fc1.weight copy 3521 27997306.0 27997312.0 early s7: [(3537, 'native_layer_norm_backward'), (3544, 'add'), (3547, 'clone'), (3548, 'mm'), (3549, 'mm'), (3550, 'sum'), (3551, 'copy_'), (3552, 'bmm')] 32
+2 1 blocks.1.fc2.weight copy 3649 28201655.0 28201661.0 early s7: [(3663, 'gelu_backward'), (3666, 'mm'), (3667, 'mm'), (3668, 'sum'), (3669, 'copy_')] 5
+2 1 blocks.1.fc1.weight copy 3682 28268132.0 28268138.0 early s7: [(3698, 'native_layer_norm_backward'), (3705, 'add'), (3708, 'clone'), (3709, 'mm'), (3710, 'mm'), (3711, 'sum'), (3712, 'copy_'), (3713, 'bmm')] 32
+2 1 blocks.0.fc2.weight copy 3810 28466418.0 28466423.0 early s7: [(3824, 'gelu_backward'), (3827, 'mm'), (3828, 'mm'), (3829, 'sum'), (3830, 'copy_')] 5
+2 1 blocks.0.fc1.weight copy 3843 28517916.0 28517922.0 early s7: [(3859, 'native_layer_norm_backward'), (3866, 'add'), (3874, 'clone'), (3875, 'mm'), (3876, 'mm'), (3877, 'sum'), (3878, 'copy_'), (3879, 'bmm')] 15
+2 2 blocks.5.fc2.weight copy 4862 41320789.0 41320794.0 early s7: [(4875, 'gelu_backward'), (4878, 'mm'), (4879, 'mm'), (4880, 'sum'), (4881, 'copy_')] 5
+2 2 blocks.5.fc1.weight copy 4893 41367467.0 41367473.0 early s7: [(4909, 'native_layer_norm_backward'), (4916, 'add'), (4919, 'clone'), (4920, 'mm'), (4921, 'mm'), (4922, 'sum'), (4923, 'copy_'), (4924, 'bmm')] 25
+2 2 blocks.4.fc2.weight copy 5021 41527010.0 41527015.0 early s7: [(5034, 'gelu_backward'), (5037, 'mm'), (5038, 'mm'), (5039, 'sum'), (5040, 'copy_')] 5
+2 2 blocks.4.fc1.weight copy 5052 41579875.0 41579881.0 early s7: [(5068, 'native_layer_norm_backward'), (5075, 'add'), (5078, 'clone'), (5079, 'mm'), (5080, 'mm'), (5081, 'sum'), (5082, 'copy_'), (5083, 'bmm')] 31
+2 2 blocks.3.fc2.weight copy 5180 41739846.0 41739848.0 early s7: [(5193, 'gelu_backward'), (5196, 'mm'), (5197, 'mm'), (5198, 'sum'), (5199, 'copy_')] 5
+2 2 blocks.3.fc1.weight copy 5211 41796585.0 41796591.0 early s7: [(5227, 'native_layer_norm_backward'), (5234, 'add'), (5237, 'clone'), (5238, 'mm'), (5239, 'mm'), (5240, 'sum'), (5241, 'copy_'), (5242, 'bmm')] 32
+2 2 blocks.2.fc2.weight copy 5339 41957460.0 41957464.0 early s7: [(5352, 'gelu_backward'), (5355, 'mm'), (5356, 'mm'), (5357, 'sum'), (5358, 'copy_')] 5
+2 2 blocks.2.fc1.weight copy 5370 42009495.0 42009501.0 early s7: [(5386, 'native_layer_norm_backward'), (5393, 'add'), (5396, 'clone'), (5397, 'mm'), (5398, 'mm'), (5399, 'sum'), (5400, 'copy_'), (5401, 'bmm')] 31
+2 2 blocks.1.fc2.weight copy 5498 42169349.0 42169351.0 early s7: [(5511, 'gelu_backward'), (5514, 'mm'), (5515, 'mm'), (5516, 'sum'), (5517, 'copy_')] 5
+2 2 blocks.1.fc1.weight copy 5529 42221867.0 42221873.0 early s7: [(5545, 'native_layer_norm_backward'), (5552, 'add'), (5555, 'clone'), (5556, 'mm'), (5557, 'mm'), (5558, 'sum'), (5559, 'copy_'), (5560, 'bmm')] 31
+2 2 blocks.0.fc2.weight copy 5657 42382309.0 42382312.0 early s7: [(5670, 'gelu_backward'), (5673, 'mm'), (5674, 'mm'), (5675, 'sum'), (5676, 'copy_')] 5
+2 2 blocks.0.fc1.weight copy 5688 42435866.0 42435872.0 early s7: [(5704, 'native_layer_norm_backward'), (5711, 'add'), (5719, 'clone'), (5720, 'mm'), (5721, 'mm'), (5722, 'sum'), (5723, 'copy_'), (5724, 'bmm')] 17
+2 3 blocks.5.fc2.weight copy 6708 55124990.0 55124996.0 early s7: [(6721, 'gelu_backward'), (6724, 'mm'), (6725, 'mm'), (6726, 'sum'), (6727, 'copy_')] 5
+2 3 blocks.5.fc1.weight copy 6739 55192227.0 55192233.0 early s7: [(6755, 'native_layer_norm_backward'), (6762, 'add'), (6765, 'clone'), (6766, 'mm'), (6767, 'mm'), (6768, 'sum'), (6769, 'copy_'), (6770, 'bmm')] 32
+2 3 blocks.4.fc2.weight copy 6867 55395994.0 55396000.0 early s7: [(6880, 'gelu_backward'), (6883, 'mm'), (6884, 'mm'), (6885, 'sum'), (6886, 'copy_')] 5
+2 3 blocks.4.fc1.weight copy 6898 55463429.0 55463435.0 early s7: [(6914, 'native_layer_norm_backward'), (6921, 'add'), (6924, 'clone'), (6925, 'mm'), (6926, 'mm'), (6927, 'sum'), (6928, 'copy_'), (6929, 'bmm')] 32
+2 3 blocks.3.fc2.weight copy 7026 55667461.0 55667466.0 early s7: [(7039, 'gelu_backward'), (7042, 'mm'), (7043, 'mm'), (7044, 'sum'), (7045, 'copy_')] 5
+2 3 blocks.3.fc1.weight copy 7057 55730281.0 55730287.0 early s7: [(7073, 'native_layer_norm_backward'), (7080, 'add'), (7083, 'clone'), (7084, 'mm'), (7085, 'mm'), (7086, 'sum'), (7087, 'copy_'), (7088, 'bmm')] 32
+2 3 blocks.2.fc2.weight copy 7185 55890542.0 55890547.0 early s7: [(7198, 'gelu_backward'), (7201, 'mm'), (7202, 'mm'), (7203, 'sum'), (7204, 'copy_')] 5
+2 3 blocks.2.fc1.weight copy 7216 55943823.0 55943829.0 early s7: [(7232, 'native_layer_norm_backward'), (7239, 'add'), (7242, 'clone'), (7243, 'mm'), (7244, 'mm'), (7245, 'sum'), (7246, 'copy_'), (7247, 'bmm')] 32
+2 3 blocks.1.fc2.weight copy 7344 56101919.0 56101922.0 early s7: [(7357, 'gelu_backward'), (7360, 'mm'), (7361, 'mm'), (7362, 'sum'), (7363, 'copy_')] 5
+2 3 blocks.1.fc1.weight copy 7375 56153786.0 56153792.0 early s7: [(7391, 'native_layer_norm_backward'), (7398, 'add'), (7401, 'clone'), (7402, 'mm'), (7403, 'mm'), (7404, 'sum'), (7405, 'copy_'), (7406, 'bmm')] 31
+2 3 blocks.0.fc2.weight copy 7503 56312277.0 56312282.0 early s7: [(7516, 'gelu_backward'), (7519, 'mm'), (7520, 'mm'), (7521, 'sum'), (7522, 'copy_')] 5
+2 3 blocks.0.fc1.weight copy 7534 56367321.0 56367327.0 early s7: [(7550, 'native_layer_norm_backward'), (7557, 'add'), (7565, 'clone'), (7566, 'mm'), (7567, 'mm'), (7568, 'sum'), (7569, 'copy_'), (7570, 'bmm')] 20
+2 4 blocks.5.fc2.weight copy 8554 69144473.0 69144479.0 early s7: [(8567, 'gelu_backward'), (8570, 'mm'), (8571, 'mm'), (8572, 'sum'), (8573, 'copy_')] 5
+2 4 blocks.5.fc1.weight copy 8585 69218750.0 69218756.0 early s7: [(8601, 'native_layer_norm_backward'), (8608, 'add'), (8611, 'clone'), (8612, 'mm'), (8613, 'mm'), (8614, 'sum'), (8615, 'copy_'), (8616, 'bmm')] 32
+2 4 blocks.4.fc2.weight copy 8713 69449344.0 69449350.0 early s7: [(8727, 'gelu_backward'), (8730, 'mm'), (8731, 'mm'), (8732, 'sum'), (8733, 'copy_')] 5
+2 4 blocks.4.fc1.weight copy 8746 69516894.0 69516900.0 early s7: [(8762, 'native_layer_norm_backward'), (8769, 'add'), (8772, 'clone'), (8773, 'mm'), (8774, 'mm'), (8775, 'sum'), (8776, 'copy_'), (8777, 'bmm')] 32
+2 4 blocks.3.fc2.weight copy 8874 69720546.0 69720552.0 early s7: [(8888, 'gelu_backward'), (8891, 'mm'), (8892, 'mm'), (8893, 'sum'), (8894, 'copy_')] 5
+2 4 blocks.3.fc1.weight copy 8907 69788962.0 69788968.0 early s7: [(8923, 'native_layer_norm_backward'), (8930, 'add'), (8933, 'clone'), (8934, 'mm'), (8935, 'mm'), (8936, 'sum'), (8937, 'copy_'), (8938, 'bmm')] 32
+2 4 blocks.2.fc2.weight copy 9035 69956783.0 69956789.0 early s7: [(9048, 'gelu_backward'), (9051, 'mm'), (9052, 'mm'), (9053, 'sum'), (9054, 'copy_')] 5
+2 4 blocks.2.fc1.weight copy 9066 70008663.0 70008669.0 early s7: [(9082, 'native_layer_norm_backward'), (9089, 'add'), (9092, 'clone'), (9093, 'mm'), (9094, 'mm'), (9095, 'sum'), (9096, 'copy_'), (9097, 'bmm')] 32
+2 4 blocks.1.fc2.weight copy 9194 70168921.0 70168924.0 early s7: [(9207, 'gelu_backward'), (9210, 'mm'), (9211, 'mm'), (9212, 'sum'), (9213, 'copy_')] 5
+2 4 blocks.1.fc1.weight copy 9225 70221034.0 70221040.0 early s7: [(9241, 'native_layer_norm_backward'), (9248, 'add'), (9251, 'clone'), (9252, 'mm'), (9253, 'mm'), (9254, 'sum'), (9255, 'copy_'), (9256, 'bmm')] 31
+2 4 blocks.0.fc2.weight copy 9353 70380304.0 70380307.0 early s7: [(9366, 'gelu_backward'), (9369, 'mm'), (9370, 'mm'), (9371, 'sum'), (9372, 'copy_')] 5
+2 4 blocks.0.fc1.weight copy 9384 70432877.0 70432883.0 early s7: [(9400, 'native_layer_norm_backward'), (9407, 'add'), (9415, 'clone'), (9416, 'mm'), (9417, 'mm'), (9418, 'sum'), (9419, 'copy_'), (9420, 'bmm')] 17
+2 5 blocks.5.fc2.weight copy 10404 83346487.0 83346493.0 early s7: [(10417, 'gelu_backward'), (10420, 'mm'), (10421, 'mm'), (10422, 'sum'), (10423, 'copy_')] 5
+2 5 blocks.5.fc1.weight copy 10435 83393441.0 83393447.0 early s7: [(10451, 'native_layer_norm_backward'), (10458, 'add'), (10461, 'clone'), (10462, 'mm'), (10463, 'mm'), (10464, 'sum'), (10465, 'copy_'), (10466, 'bmm')] 25
+2 5 blocks.4.fc2.weight copy 10563 83553208.0 83553213.0 early s7: [(10576, 'gelu_backward'), (10579, 'mm'), (10580, 'mm'), (10581, 'sum'), (10582, 'copy_')] 5
+2 5 blocks.4.fc1.weight copy 10594 83605803.0 83605809.0 early s7: [(10610, 'native_layer_norm_backward'), (10617, 'add'), (10620, 'clone'), (10621, 'mm'), (10622, 'mm'), (10623, 'sum'), (10624, 'copy_'), (10625, 'bmm')] 31
+2 5 blocks.3.fc2.weight copy 10722 83767252.0 83767255.0 early s7: [(10735, 'gelu_backward'), (10738, 'mm'), (10739, 'mm'), (10740, 'sum'), (10741, 'copy_')] 5
+2 5 blocks.3.fc1.weight copy 10753 83820261.0 83820267.0 early s7: [(10769, 'native_layer_norm_backward'), (10776, 'add'), (10779, 'clone'), (10780, 'mm'), (10781, 'mm'), (10782, 'sum'), (10783, 'copy_'), (10784, 'bmm')] 31
+2 5 blocks.2.fc2.weight copy 10881 84038209.0 84038213.0 early s7: [] 0
+2 5 blocks.2.fc1.weight copy 10912 84086631.0 84086633.0 early s7: [] 0
+2 5 blocks.1.fc2.weight copy 11039 84292475.0 84292479.0 early s7: [] 0
+2 5 blocks.1.fc1.weight copy 11070 84362645.0 84362647.0 early s7: [] 0
+2 5 blocks.0.fc2.weight copy 11197 84583348.0 84583352.0 early s7: [] 0
+2 5 blocks.0.fc1.weight copy 11228 84631472.0 84631474.0 early s7: [] 0
+2 6 blocks.5.fc2.weight copy 12247 97078689.0 97078695.0 early s7: [(12260, 'gelu_backward'), (12263, 'mm'), (12264, 'mm'), (12265, 'sum'), (12266, 'copy_')] 5
+2 6 blocks.5.fc1.weight copy 12278 97124831.0 97124837.0 early s7: [(12294, 'native_layer_norm_backward'), (12301, 'add'), (12304, 'clone'), (12305, 'mm'), (12306, 'mm'), (12307, 'sum'), (12308, 'copy_'), (12309, 'bmm')] 25
+2 6 blocks.4.fc2.weight copy 12406 97283475.0 97283480.0 early s7: [(12419, 'gelu_backward'), (12422, 'mm'), (12423, 'mm'), (12424, 'sum'), (12425, 'copy_')] 5
+2 6 blocks.4.fc1.weight copy 12437 97335882.0 97335888.0 early s7: [(12453, 'native_layer_norm_backward'), (12460, 'add'), (12463, 'clone'), (12464, 'mm'), (12465, 'mm'), (12466, 'sum'), (12467, 'copy_'), (12468, 'bmm')] 31
+2 6 blocks.3.fc2.weight copy 12565 97495341.0 97495344.0 early s7: [(12578, 'gelu_backward'), (12581, 'mm'), (12582, 'mm'), (12583, 'sum'), (12584, 'copy_')] 5
+2 6 blocks.3.fc1.weight copy 12596 97547488.0 97547494.0 early s7: [(12612, 'native_layer_norm_backward'), (12619, 'add'), (12622, 'clone'), (12623, 'mm'), (12624, 'mm'), (12625, 'sum'), (12626, 'copy_'), (12627, 'bmm')] 31
+2 6 blocks.2.fc2.weight copy 12724 97723081.0 97723084.0 early s7: [(12737, 'gelu_backward'), (12740, 'mm'), (12741, 'mm'), (12742, 'sum'), (12743, 'copy_')] 5
+2 6 blocks.2.fc1.weight copy 12755 97798583.0 97798589.0 early s7: [(12771, 'native_layer_norm_backward'), (12778, 'add'), (12781, 'clone'), (12782, 'mm'), (12783, 'mm'), (12784, 'sum'), (12785, 'copy_'), (12786, 'bmm')] 32
+2 6 blocks.1.fc2.weight copy 12883 97957588.0 97957594.0 early s7: [(12896, 'gelu_backward'), (12899, 'mm'), (12900, 'mm'), (12901, 'sum'), (12902, 'copy_')] 5
+2 6 blocks.1.fc1.weight copy 12914 98008611.0 98008617.0 early s7: [(12930, 'native_layer_norm_backward'), (12937, 'add'), (12940, 'clone'), (12941, 'mm'), (12942, 'mm'), (12943, 'sum'), (12944, 'copy_'), (12945, 'bmm')] 28
+2 6 blocks.0.fc2.weight copy 13042 98167247.0 98167249.0 early s7: [(13055, 'gelu_backward'), (13058, 'mm'), (13059, 'mm'), (13060, 'sum'), (13061, 'copy_')] 5
+2 6 blocks.0.fc1.weight copy 13073 98218926.0 98218932.0 early s7: [(13089, 'native_layer_norm_backward'), (13096, 'add'), (13104, 'clone'), (13105, 'mm'), (13106, 'mm'), (13107, 'sum'), (13108, 'copy_'), (13109, 'bmm')] 15
+2 7 blocks.5.fc2.weight copy 14093 111104030.0 111104036.0 early s7: [(14106, 'gelu_backward'), (14109, 'mm'), (14110, 'mm'), (14111, 'sum'), (14112, 'copy_')] 5
+2 7 blocks.5.fc1.weight copy 14124 111150116.0 111150122.0 early s7: [(14140, 'native_layer_norm_backward'), (14147, 'add'), (14150, 'clone'), (14151, 'mm'), (14152, 'mm'), (14153, 'sum'), (14154, 'copy_'), (14155, 'bmm')] 24
+2 7 blocks.4.fc2.weight copy 14252 111310436.0 111310441.0 early s7: [(14265, 'gelu_backward'), (14268, 'mm'), (14269, 'mm'), (14270, 'sum'), (14271, 'copy_')] 5
+2 7 blocks.4.fc1.weight copy 14283 111361926.0 111361932.0 early s7: [(14299, 'native_layer_norm_backward'), (14306, 'add'), (14309, 'clone'), (14310, 'mm'), (14311, 'mm'), (14312, 'sum'), (14313, 'copy_'), (14314, 'bmm')] 31
+2 7 blocks.3.fc2.weight copy 14411 111522174.0 111522177.0 early s7: [(14424, 'gelu_backward'), (14427, 'mm'), (14428, 'mm'), (14429, 'sum'), (14430, 'copy_')] 5
+2 7 blocks.3.fc1.weight copy 14442 111576059.0 111576065.0 early s7: [(14458, 'native_layer_norm_backward'), (14465, 'add'), (14468, 'clone'), (14469, 'mm'), (14470, 'mm'), (14471, 'sum'), (14472, 'copy_'), (14473, 'bmm')] 31
+2 7 blocks.2.fc2.weight copy 14570 111738399.0 111738402.0 early s7: [(14583, 'gelu_backward'), (14586, 'mm'), (14587, 'mm'), (14588, 'sum'), (14589, 'copy_')] 5
+2 7 blocks.2.fc1.weight copy 14601 111790408.0 111790414.0 early s7: [(14617, 'native_layer_norm_backward'), (14624, 'add'), (14627, 'clone'), (14628, 'mm'), (14629, 'mm'), (14630, 'sum'), (14631, 'copy_'), (14632, 'bmm')] 31
+2 7 blocks.1.fc2.weight copy 14729 111950932.0 111950934.0 early s7: [(14742, 'gelu_backward'), (14745, 'mm'), (14746, 'mm'), (14747, 'sum'), (14748, 'copy_')] 5
+2 7 blocks.1.fc1.weight copy 14760 112002636.0 112002642.0 early s7: [(14776, 'native_layer_norm_backward'), (14783, 'add'), (14786, 'clone'), (14787, 'mm'), (14788, 'mm'), (14789, 'sum'), (14790, 'copy_'), (14791, 'bmm')] 30
+2 7 blocks.0.fc2.weight copy 14888 112165963.0 112165966.0 early s7: [(14901, 'gelu_backward'), (14904, 'mm'), (14905, 'mm'), (14906, 'sum'), (14907, 'copy_')] 5
+2 7 blocks.0.fc1.weight copy 14919 112217795.0 112217801.0 early s7: [(14935, 'native_layer_norm_backward'), (14942, 'add'), (14950, 'clone'), (14951, 'mm'), (14952, 'mm'), (14953, 'sum'), (14954, 'copy_'), (14955, 'bmm')] 15
+3 0 blocks.5.fc2.weight copy 768 12254639.0 12254645.0 early s7: [] 0
+3 0 blocks.5.fc1.weight copy 810 12344614.0 12344617.0 early s7: [] 0
+3 0 blocks.4.fc2.weight copy 992 12703555.0 12703559.0 early s7: [] 0
+3 0 blocks.4.fc1.weight copy 1034 12825754.0 12825757.0 early s7: [] 0
+3 0 blocks.3.fc2.weight copy 1216 13245667.0 13245671.0 early s7: [] 0
+3 0 blocks.3.fc1.weight copy 1258 13313371.0 13313374.0 early s7: [] 0
+3 0 blocks.2.fc2.weight copy 1440 13661555.0 13661559.0 early s7: [] 0
+3 0 blocks.2.fc1.weight copy 1482 13729231.0 13729234.0 early s7: [] 0
+3 0 blocks.1.fc2.weight copy 1664 14037914.0 14037918.0 early s7: [] 0
+3 0 blocks.1.fc1.weight copy 1706 14105430.0 14105433.0 early s7: [] 0
+3 0 blocks.0.fc2.weight copy 1882 14655428.0 14655431.0 early s7: [] 0
+3 0 blocks.0.fc1.weight copy 1924 14715526.0 14715529.0 early s7: [] 0
+3 1 blocks.5.fc2.weight copy 3003 27202733.0 27202735.0 early s7: [] 0
+3 1 blocks.5.fc1.weight copy 3034 27281630.0 27281632.0 early s7: [] 0
+3 1 blocks.4.fc2.weight copy 3161 27458111.0 27458115.0 early s7: [] 0
+3 1 blocks.4.fc1.weight copy 3192 27498892.0 27498894.0 early s7: [] 0
+3 1 blocks.3.fc2.weight copy 3319 27669534.0 27669538.0 early s7: [] 0
+3 1 blocks.3.fc1.weight copy 3350 27711548.0 27711550.0 early s7: [] 0
+3 1 blocks.2.fc2.weight copy 3477 27954688.0 27954692.0 early s7: [] 0
+3 1 blocks.2.fc1.weight copy 3508 28007218.0 28007220.0 early s7: [] 0
+3 1 blocks.1.fc2.weight copy 3635 28225609.0 28225613.0 early s7: [] 0
+3 1 blocks.1.fc1.weight copy 3666 28277830.0 28277833.0 early s7: [] 0
+3 1 blocks.0.fc2.weight copy 3793 28484887.0 28484891.0 early s7: [] 0
+3 1 blocks.0.fc1.weight copy 3824 28525765.0 28525768.0 early s7: [] 0
+3 2 blocks.5.fc2.weight copy 4842 41333871.0 41333873.0 early s7: [] 0
+3 2 blocks.5.fc1.weight copy 4873 41375069.0 41375071.0 early s7: [] 0
+3 2 blocks.4.fc2.weight copy 5000 41546577.0 41546581.0 early s7: [] 0
+3 2 blocks.4.fc1.weight copy 5031 41587532.0 41587535.0 early s7: [] 0
+3 2 blocks.3.fc2.weight copy 5158 41761317.0 41761321.0 early s7: [] 0
+3 2 blocks.3.fc1.weight copy 5189 41804326.0 41804328.0 early s7: [] 0
+3 2 blocks.2.fc2.weight copy 5316 41976320.0 41976324.0 early s7: [] 0
+3 2 blocks.2.fc1.weight copy 5347 42017178.0 42017180.0 early s7: [] 0
+3 2 blocks.1.fc2.weight copy 5474 42188357.0 42188361.0 early s7: [] 0
+3 2 blocks.1.fc1.weight copy 5505 42229591.0 42229593.0 early s7: [] 0
+3 2 blocks.0.fc2.weight copy 5632 42401826.0 42401830.0 early s7: [] 0
+3 2 blocks.0.fc1.weight copy 5663 42443426.0 42443428.0 early s7: [] 0
+3 3 blocks.5.fc2.weight copy 6682 55144766.0 55144769.0 early s7: [] 0
+3 3 blocks.5.fc1.weight copy 6713 55202632.0 55202635.0 early s7: [] 0
+3 3 blocks.4.fc2.weight copy 6840 55420726.0 55420730.0 early s7: [] 0
+3 3 blocks.4.fc1.weight copy 6871 55472944.0 55472947.0 early s7: [] 0
+3 3 blocks.3.fc2.weight copy 6998 55692043.0 55692047.0 early s7: [] 0
+3 3 blocks.3.fc1.weight copy 7029 55738087.0 55738090.0 early s7: [] 0
+3 3 blocks.2.fc2.weight copy 7156 55909433.0 55909437.0 early s7: [] 0
+3 3 blocks.2.fc1.weight copy 7187 55951423.0 55951426.0 early s7: [] 0
+3 3 blocks.1.fc2.weight copy 7314 56120767.0 56120771.0 early s7: [] 0
+3 3 blocks.1.fc1.weight copy 7345 56161448.0 56161451.0 early s7: [] 0
+3 3 blocks.0.fc2.weight copy 7472 56331480.0 56331484.0 early s7: [] 0
+3 3 blocks.0.fc1.weight copy 7503 56374997.0 56375000.0 early s7: [] 0
+3 4 blocks.5.fc2.weight copy 8522 69157482.0 69157485.0 early s7: [] 0
+3 4 blocks.5.fc1.weight copy 8553 69233226.0 69233229.0 early s7: [] 0
+3 4 blocks.4.fc2.weight copy 8680 69473876.0 69473880.0 early s7: [] 0
+3 4 blocks.4.fc1.weight copy 8711 69526323.0 69526326.0 early s7: [] 0
+3 4 blocks.3.fc2.weight copy 8838 69745874.0 69745879.0 early s7: [] 0
+3 4 blocks.3.fc1.weight copy 8869 69798453.0 69798456.0 early s7: [] 0
+3 4 blocks.2.fc2.weight copy 8996 69975710.0 69975715.0 early s7: [] 0
+3 4 blocks.2.fc1.weight copy 9027 70016503.0 70016506.0 early s7: [] 0
+3 4 blocks.1.fc2.weight copy 9154 70187766.0 70187770.0 early s7: [] 0
+3 4 blocks.1.fc1.weight copy 9185 70228717.0 70228720.0 early s7: [] 0
+3 4 blocks.0.fc2.weight copy 9312 70399241.0 70399245.0 early s7: [] 0
+3 4 blocks.0.fc1.weight copy 9343 70440478.0 70440481.0 early s7: [] 0
+3 5 blocks.5.fc2.weight copy 10362 83360322.0 83360325.0 early s7: [] 0
+3 5 blocks.5.fc1.weight copy 10393 83401223.0 83401226.0 early s7: [] 0
+3 5 blocks.4.fc2.weight copy 10520 83572355.0 83572359.0 early s7: [] 0
+3 5 blocks.4.fc1.weight copy 10551 83614150.0 83614153.0 early s7: [] 0
+3 5 blocks.3.fc2.weight copy 10678 83786419.0 83786423.0 early s7: [] 0
+3 5 blocks.3.fc1.weight copy 10709 83828715.0 83828718.0 early s7: [] 0
+3 5 blocks.2.fc2.weight copy 10836 83999653.0 83999657.0 early s7: [] 0
+3 5 blocks.2.fc1.weight copy 10867 84079536.0 84079542.0 early s7: [(10882, 'native_layer_norm_backward'), (10889, 'add'), (10892, 'clone'), (10893, 'mm'), (10894, 'mm'), (10895, 'sum'), (10896, 'copy_'), (10897, 'bmm')] 16
+3 5 blocks.1.fc2.weight copy 10994 84268409.0 84268415.0 early s7: [(11007, 'gelu_backward'), (11010, 'mm'), (11011, 'mm'), (11012, 'sum'), (11013, 'copy_')] 5
+3 5 blocks.1.fc1.weight copy 11025 84351830.0 84351836.0 early s7: [(11041, 'native_layer_norm_backward'), (11048, 'add'), (11051, 'clone'), (11052, 'mm'), (11053, 'mm'), (11054, 'sum'), (11055, 'copy_'), (11056, 'bmm')] 32
+3 5 blocks.0.fc2.weight copy 11154 84561090.0 84561092.0 early s7: [(11168, 'gelu_backward'), (11171, 'mm'), (11172, 'mm'), (11173, 'sum'), (11174, 'copy_')] 5
+3 5 blocks.0.fc1.weight copy 11186 84624258.0 84624264.0 early s7: [(11202, 'native_layer_norm_backward'), (11209, 'add'), (11217, 'clone'), (11218, 'mm'), (11219, 'mm'), (11220, 'sum'), (11221, 'copy_'), (11222, 'bmm')] 24
+3 6 blocks.5.fc2.weight copy 12206 97091680.0 97091682.0 early s7: [] 0
+3 6 blocks.5.fc1.weight copy 12237 97132383.0 97132385.0 early s7: [] 0
+3 6 blocks.4.fc2.weight copy 12364 97302715.0 97302719.0 early s7: [] 0
+3 6 blocks.4.fc1.weight copy 12395 97343497.0 97343500.0 early s7: [] 0
+3 6 blocks.3.fc2.weight copy 12522 97514245.0 97514249.0 early s7: [] 0
+3 6 blocks.3.fc1.weight copy 12553 97555181.0 97555183.0 early s7: [] 0
+3 6 blocks.2.fc2.weight copy 12680 97749476.0 97749480.0 early s7: [] 0
+3 6 blocks.2.fc1.weight copy 12711 97806012.0 97806014.0 early s7: [] 0
+3 6 blocks.1.fc2.weight copy 12838 97976076.0 97976080.0 early s7: [] 0
+3 6 blocks.1.fc1.weight copy 12869 98016031.0 98016033.0 early s7: [] 0
+3 6 blocks.0.fc2.weight copy 12996 98186067.0 98186071.0 early s7: [] 0
+3 6 blocks.0.fc1.weight copy 13027 98227265.0 98227268.0 early s7: [] 0
+3 7 blocks.5.fc2.weight copy 14046 111116902.0 111116905.0 early s7: [] 0
+3 7 blocks.5.fc1.weight copy 14077 111158483.0 111158486.0 early s7: [] 0
+3 7 blocks.4.fc2.weight copy 14204 111329258.0 111329262.0 early s7: [] 0
+3 7 blocks.4.fc1.weight copy 14235 111370435.0 111370438.0 early s7: [] 0
+3 7 blocks.3.fc2.weight copy 14362 111542251.0 111542255.0 early s7: [] 0
+3 7 blocks.3.fc1.weight copy 14393 111583815.0 111583818.0 early s7: [] 0
+3 7 blocks.2.fc2.weight copy 14520 111757150.0 111757154.0 early s7: [] 0
+3 7 blocks.2.fc1.weight copy 14551 111798817.0 111798820.0 early s7: [] 0
+3 7 blocks.1.fc2.weight copy 14678 111969691.0 111969695.0 early s7: [] 0
+3 7 blocks.1.fc1.weight copy 14709 112011052.0 112011055.0 early s7: [] 0
+3 7 blocks.0.fc2.weight copy 14836 112184652.0 112184657.0 early s7: [] 0
+3 7 blocks.0.fc1.weight copy 14867 112225503.0 112225506.0 early s7: [] 0

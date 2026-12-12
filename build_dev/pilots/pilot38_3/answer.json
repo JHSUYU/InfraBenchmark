@@ -1,0 +1,91 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "host_accumulate_grad_async",
+ "kept": [
+  {
+   "rank": 1,
+   "step": 0,
+   "micro_batch": 1,
+   "tensor": "blocks.0.fc1.weight",
+   "value": "wrong"
+  },
+  {
+   "rank": 2,
+   "step": 5,
+   "micro_batch": 1,
+   "tensor": "blocks.3.ln2.bias",
+   "value": "wrong"
+  },
+  {
+   "rank": 1,
+   "step": 2,
+   "micro_batch": 1,
+   "tensor": "blocks.1.ln1.weight",
+   "value": "correct"
+  },
+  {
+   "rank": 0,
+   "step": 1,
+   "micro_batch": 1,
+   "tensor": "pos",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "micro_batch": 1,
+   "tensor": "blocks.0.fc2.bias",
+   "value": "correct"
+  }
+ ],
+ "handed_over": [
+  {
+   "rank": 2,
+   "step": 0,
+   "tensor": "blocks.3.attn.in_proj_weight",
+   "value": "wrong"
+  },
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.1.attn.out_proj.weight",
+   "value": "wrong"
+  },
+  {
+   "rank": 2,
+   "step": 4,
+   "tensor": "blocks.3.fc1.bias",
+   "value": "correct"
+  },
+  {
+   "rank": 0,
+   "step": 1,
+   "tensor": "pos",
+   "value": "correct"
+  },
+  {
+   "rank": 1,
+   "step": 3,
+   "tensor": "blocks.0.fc1.weight",
+   "value": "wrong"
+  }
+ ],
+ "applied": [
+  {
+   "step": 3,
+   "tensor": "blocks.3.attn.in_proj_bias",
+   "value": "wrong"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.5.fc1.weight",
+   "value": "unknown"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.0.fc1.weight",
+   "value": "wrong"
+  }
+ ],
+ "explanation": "With async_grad_sync + CPU offload, the accumulation staging buffers (accumulate_gradients inside host_accumulate_grad_async, and the prefetch in backward) are allocated on offload_copy_stream but consumed on the sync stream (add_ of the averaged grad, then DtoH copy to the host accumulator). No record_stream / no wait of the offload stream on the sync stream is done. When the grad tensor holding the staging storage is released (end of flush_grad_queue, when grad_queue_tensors is cleared; the last prefetched staging only when backward() returns, because its local 'staging' still points to it; micro-batch 2 stagings only in step() via param_grad_norms), the caching allocator hands the block to the next staging allocated on offload_copy_stream. Its HtoD copy runs at once, while the sync stream is still blocked behind the all-reduce, so it overwrites the old staging before the old add_/DtoH, and the old add_ then also writes into the new staging. Both parameters' accumulated sums become wrong. Simulating the allocator per rank with the trace times gives the values above; step 3 norm 0.8465 < clip 0.85, so for a tensor with correct sums the applied value depends on the unknown correct norm."
+}

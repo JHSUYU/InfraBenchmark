@@ -1,0 +1,21 @@
+{
+  "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+  "function": "flush_grad_queue",
+  "handed_over": [
+    {"rank": 1, "step": 5, "tensor": "blocks.1.fc1.bias", "value": "corrupted"},
+    {"rank": 3, "step": 2, "tensor": "blocks.5.attn.in_proj_weight", "value": "intact"},
+    {"rank": 2, "step": 1, "tensor": "blocks.1.ln2.weight", "value": "not_recorded"},
+    {"rank": 3, "step": 5, "tensor": "blocks.4.fc2.bias", "value": "intact"},
+    {"rank": 3, "step": 6, "tensor": "blocks.5.ln1.bias", "value": "intact"},
+    {"rank": 1, "step": 6, "tensor": "blocks.1.fc1.bias", "value": "corrupted"},
+    {"rank": 2, "step": 2, "tensor": "blocks.1.fc1.bias", "value": "corrupted"}
+  ],
+  "applied": [
+    {"step": 3, "tensor": "blocks.5.attn.in_proj_weight", "value": "correct"},
+    {"step": 1, "tensor": "blocks.3.attn.out_proj.weight", "value": "not_recorded"},
+    {"step": 3, "tensor": "blocks.4.attn.out_proj.weight", "value": "correct"},
+    {"step": 4, "tensor": "blocks.5.attn.in_proj_weight", "value": "correct"},
+    {"step": 5, "tensor": "blocks.1.fc2.weight", "value": "wrong"}
+  ],
+  "explanation": "With async_grad_sync and packed_grads, every flush reduces the packed gradient buffer on sync_stream (div_, cat, all_reduce, copy-back, keep_owned_grad copies). flush_grad_queue then releases the buffer with buf.record_stream(current_stream()). That is the compute stream, which is the buffer's own allocation stream, so the call does nothing. When the list is reset, the last reference is gone and the caching allocator gives the same block to the next torch.empty in push_grad_to_queue. The next bucket's gradient copies on the compute stream then race with the previous flush's sync-stream work. The fix is record_stream(self.sync_stream), or double buffering. The first buffer of each backward is held by the local buf_0 in backward(), so bucket 2 never shares memory with bucket 1. Single-span buckets (2,4,5,7,8) are all-reduced in place, and ProcessGroupNCCL records them on its stream, so their blocks are not reused while the all-reduce runs. The cat buckets 3 and 6 are freed at once, so buckets 4 and 7 are overwritten by the previous flush's div_ and copy-back (on ranks 1 and 2 for bucket 7). Step 1 is cut off at the start of every rank's trace; recorded steps are 2-7."
+}

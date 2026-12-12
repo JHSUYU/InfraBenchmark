@@ -1,0 +1,552 @@
+3 5 blocks.2.attn.in_proj_weight no copy
+== r1 s1 blocks.0.fc2.weight push@3844 copy seq 3846 [28450679.0,28450685.0]
+    3863 aten::mm [28369562.0,28369618.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    3864 aten::mm [28370728.0,28370772.0] BEFORE k=volta_sgemm_128x64_nt
+    3866 aten::copy_ [28371777.0,28371795.0] BEFORE k=void at::native::elementw
+    3902 aten::add [28471633.0,28471638.0] AFTER k=void at::native::vectoriz
+== r0 s4 blocks.4.fc2.weight push@8771 copy seq 8773 [69430207.0,69430213.0]
+    8790 aten::mm [69341940.0,69341994.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    8791 aten::mm [69343122.0,69343165.0] BEFORE k=volta_sgemm_128x64_nt
+    8793 aten::copy_ [69344331.0,69344349.0] BEFORE k=void at::native::elementw
+    8829 aten::add [69451587.0,69451592.0] AFTER k=void at::native::vectoriz
+== r1 s6 blocks.4.fc1.weight push@12515 copy seq 12517 [97319356.0,97319362.0]
+    12540 aten::add [97288790.0,97288795.0] BEFORE k=void at::native::vectoriz
+    12544 aten::mm [97290704.0,97290726.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12545 aten::mm [97291317.0,97291336.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12547 aten::copy_ [97292317.0,97292327.0] BEFORE k=void at::native::elementw
+    12556 aten::mm [97300646.0,97300666.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12558 aten::mm [97302308.0,97302326.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12561 aten::mm [97304377.0,97304398.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12564 aten::mm [97306090.0,97306108.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12566 aten::mm [97307814.0,97307835.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12568 aten::mm [97309241.0,97309258.0] BEFORE k=volta_sgemm_64x32_sliced1
+    12570 aten::cat [97310056.0,97310059.0] BEFORE k=void at::native::
+    12571 aten::cat [97310651.0,97310668.0] BEFORE k=void at::native::
+    12572 aten::add [97311798.0,97311803.0] BEFORE k=void at::native::vectoriz
+    12605 aten::add [97352551.0,97352555.0] AFTER k=void at::native::vectoriz
+== r0 s3 blocks.1.fc1.weight push@7427 copy seq 7429 [56133417.0,56133419.0]
+    7452 aten::add [56104183.0,56104188.0] BEFORE k=void at::native::vectoriz
+    7456 aten::mm [56106135.0,56106157.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7457 aten::mm [56106739.0,56106757.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7459 aten::copy_ [56107858.0,56107866.0] BEFORE k=void at::native::elementw
+    7468 aten::mm [56116419.0,56116438.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7470 aten::mm [56117856.0,56117874.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7473 aten::mm [56119982.0,56120002.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7476 aten::mm [56121781.0,56121799.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7478 aten::mm [56123578.0,56123598.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7480 aten::mm [56125157.0,56125173.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7482 aten::cat [56125974.0,56125978.0] BEFORE k=void at::native::
+    7483 aten::cat [56126572.0,56126588.0] BEFORE k=void at::native::
+    7484 aten::add [56127848.0,56127853.0] BEFORE k=void at::native::vectoriz
+    7517 aten::add [56169660.0,56169665.0] AFTER k=void at::native::vectoriz
+== r2 s2 blocks.3.fc1.weight push@5209 copy seq 5211 [41796585.0,41796591.0]
+    5234 aten::add [41765277.0,41765280.0] BEFORE k=void at::native::vectoriz
+    5238 aten::mm [41767591.0,41767604.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5239 aten::mm [41768288.0,41768304.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5241 aten::copy_ [41769515.0,41769520.0] BEFORE k=void at::native::elementw
+    5250 aten::mm [41779081.0,41779099.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5252 aten::mm [41780836.0,41780852.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5255 aten::mm [41783294.0,41783308.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5258 aten::mm [41785393.0,41785406.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5260 aten::mm [41787555.0,41787568.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5262 aten::mm [41789758.0,41789772.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5264 aten::cat [41790775.0,41790777.0] BEFORE k=void at::native::
+    5265 aten::cat [41791536.0,41791549.0] BEFORE k=void at::native::
+    5266 aten::add [41792974.0,41792978.0] BEFORE k=void at::native::vectoriz
+    5299 aten::add [41843813.0,41843817.0] AFTER k=void at::native::vectoriz
+== r2 s7 blocks.2.fc2.weight push@14568 copy seq 14570 [111738399.0,111738402.0]
+    14586 aten::mm [111710108.0,111710138.0] BEFORE k=sgemm_32x32x32_NN_vec
+    14587 aten::mm [111711565.0,111711593.0] BEFORE k=maxwell_sgemm_128x64_nt
+    14589 aten::copy_ [111712764.0,111712776.0] BEFORE k=void at::native::elementw
+    14624 aten::add [111763746.0,111763750.0] AFTER k=void at::native::vectoriz
+== r0 s5 blocks.4.fc2.weight push@10629 copy seq 10631 [83534133.0,83534138.0]
+    10647 aten::mm [83475311.0,83475363.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    10648 aten::mm [83476769.0,83476812.0] BEFORE k=volta_sgemm_128x64_nt
+    10650 aten::copy_ [83477959.0,83477977.0] BEFORE k=void at::native::elementw
+    10685 aten::add [83557779.0,83557784.0] AFTER k=void at::native::vectoriz
+== r1 s5 blocks.4.fc2.weight push@10627 copy seq 10629 [83537591.0,83537596.0]
+    10645 aten::mm [83478937.0,83478986.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    10646 aten::mm [83480443.0,83480487.0] BEFORE k=volta_sgemm_128x64_nt
+    10648 aten::copy_ [83481730.0,83481747.0] BEFORE k=void at::native::elementw
+    10683 aten::add [83562235.0,83562240.0] AFTER k=void at::native::vectoriz
+== r2 s5 blocks.4.fc2.weight push@10561 copy seq 10563 [83553208.0,83553213.0]
+    10579 aten::mm [83526659.0,83526688.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10580 aten::mm [83528198.0,83528225.0] BEFORE k=maxwell_sgemm_128x64_nt
+    10582 aten::copy_ [83529404.0,83529416.0] BEFORE k=void at::native::elementw
+    10617 aten::add [83579462.0,83579465.0] AFTER k=void at::native::vectoriz
+== r3 s5 blocks.4.fc2.weight push@10518 copy seq 10520 [83572355.0,83572359.0]
+    10536 aten::mm [83595638.0,83595665.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s5 blocks.0.fc2.weight push@11272 copy seq 11274 [84541737.0,84541742.0]
+    11291 aten::mm [84462157.0,84462213.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    11292 aten::mm [84463359.0,84463401.0] BEFORE k=volta_sgemm_128x64_nt
+    11294 aten::copy_ [84465584.0,84465603.0] BEFORE k=void at::native::elementw
+    11330 aten::add [84563000.0,84563005.0] AFTER k=void at::native::vectoriz
+== r1 s5 blocks.0.fc2.weight push@11271 copy seq 11273 [84545000.0,84545006.0]
+    11290 aten::mm [84465905.0,84465963.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    11291 aten::mm [84467089.0,84467134.0] BEFORE k=volta_sgemm_128x64_nt
+    11293 aten::copy_ [84468091.0,84468109.0] BEFORE k=void at::native::elementw
+    11329 aten::add [84566633.0,84566639.0] AFTER k=void at::native::vectoriz
+== r2 s5 blocks.0.fc2.weight push@11195 copy seq 11197 [84583348.0,84583352.0]
+    11213 aten::mm [84610683.0,84610706.0] AFTER k=sgemm_32x32x32_NN_vec
+== r3 s5 blocks.0.fc2.weight push@11152 copy seq 11154 [84561090.0,84561092.0]
+    11171 aten::mm [84487596.0,84487623.0] BEFORE k=sgemm_32x32x32_NN_vec
+    11172 aten::mm [84489526.0,84489553.0] BEFORE k=maxwell_sgemm_128x64_nt
+    11174 aten::copy_ [84491134.0,84491145.0] BEFORE k=void at::native::elementw
+    11209 aten::add [84589434.0,84589437.0] AFTER k=void at::native::vectoriz
+== r0 s5 blocks.4.fc1.weight push@10660 copy seq 10662 [83585413.0,83585419.0]
+    10685 aten::add [83557779.0,83557784.0] BEFORE k=void at::native::vectoriz
+    10689 aten::mm [83560018.0,83560040.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10690 aten::mm [83560738.0,83560755.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10692 aten::copy_ [83561927.0,83561935.0] BEFORE k=void at::native::elementw
+    10701 aten::mm [83570160.0,83570180.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10703 aten::mm [83572189.0,83572207.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10706 aten::mm [83574312.0,83574332.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10709 aten::mm [83576195.0,83576213.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10711 aten::mm [83577957.0,83577977.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10713 aten::mm [83579400.0,83579417.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10715 aten::cat [83580215.0,83580218.0] BEFORE k=void at::native::
+    10716 aten::cat [83580810.0,83580827.0] BEFORE k=void at::native::
+    10717 aten::add [83581969.0,83581974.0] BEFORE k=void at::native::vectoriz
+    10750 aten::add [83624450.0,83624454.0] AFTER k=void at::native::vectoriz
+== r1 s5 blocks.4.fc1.weight push@10658 copy seq 10660 [83589253.0,83589259.0]
+    10683 aten::add [83562235.0,83562240.0] BEFORE k=void at::native::vectoriz
+    10687 aten::mm [83564471.0,83564493.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10688 aten::mm [83565179.0,83565197.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10690 aten::copy_ [83566386.0,83566394.0] BEFORE k=void at::native::elementw
+    10699 aten::mm [83574398.0,83574418.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10701 aten::mm [83576491.0,83576509.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10704 aten::mm [83578550.0,83578571.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10707 aten::mm [83580468.0,83580486.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10709 aten::mm [83582275.0,83582295.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10711 aten::mm [83583718.0,83583735.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10713 aten::cat [83584518.0,83584521.0] BEFORE k=void at::native::
+    10714 aten::cat [83585108.0,83585124.0] BEFORE k=void at::native::
+    10715 aten::add [83586266.0,83586271.0] BEFORE k=void at::native::vectoriz
+    10748 aten::add [83627582.0,83627587.0] AFTER k=void at::native::vectoriz
+== r2 s5 blocks.4.fc1.weight push@10592 copy seq 10594 [83605803.0,83605809.0]
+    10617 aten::add [83579462.0,83579465.0] BEFORE k=void at::native::vectoriz
+    10621 aten::mm [83582036.0,83582049.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10622 aten::mm [83582768.0,83582785.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10624 aten::copy_ [83584152.0,83584157.0] BEFORE k=void at::native::elementw
+    10633 aten::mm [83593187.0,83593205.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10635 aten::mm [83595011.0,83595031.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10638 aten::mm [83597446.0,83597460.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10641 aten::mm [83599611.0,83599624.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10643 aten::mm [83601821.0,83601834.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10645 aten::mm [83603615.0,83603629.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10647 aten::cat [83604595.0,83604597.0] BEFORE k=void at::native::
+    10648 aten::cat [83605328.0,83605341.0] BEFORE k=void at::native::
+    10649 aten::add [83606831.0,83606835.0] AFTER k=void at::native::vectoriz
+== r3 s5 blocks.4.fc1.weight push@10549 copy seq 10551 [83614150.0,83614153.0]
+    10573 aten::add [83643157.0,83643159.0] AFTER k=void at::native::vectoriz
+== r0 s5 blocks.5.fc1.weight push@10501 copy seq 10503 [83373059.0,83373065.0]
+    10526 aten::add [83347560.0,83347565.0] BEFORE k=void at::native::vectoriz
+    10530 aten::mm [83349787.0,83349808.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10531 aten::mm [83350486.0,83350503.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10533 aten::copy_ [83351669.0,83351677.0] BEFORE k=void at::native::elementw
+    10542 aten::mm [83359436.0,83359456.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10544 aten::mm [83360852.0,83360870.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10547 aten::mm [83362829.0,83362849.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10550 aten::mm [83364561.0,83364578.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10552 aten::mm [83366367.0,83366387.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10554 aten::mm [83367898.0,83367914.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10556 aten::cat [83368711.0,83368714.0] BEFORE k=void at::native::
+    10557 aten::cat [83369320.0,83369337.0] BEFORE k=void at::native::
+    10558 aten::add [83370476.0,83370482.0] BEFORE k=void at::native::vectoriz
+    10591 aten::add [83411097.0,83411101.0] AFTER k=void at::native::vectoriz
+== r1 s5 blocks.5.fc1.weight push@10499 copy seq 10501 [83376901.0,83376907.0]
+    10524 aten::add [83350916.0,83350921.0] BEFORE k=void at::native::vectoriz
+    10528 aten::mm [83353156.0,83353178.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10529 aten::mm [83353894.0,83353913.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10531 aten::copy_ [83355091.0,83355100.0] BEFORE k=void at::native::elementw
+    10540 aten::mm [83363175.0,83363195.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10542 aten::mm [83364600.0,83364618.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10545 aten::mm [83366560.0,83366581.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10548 aten::mm [83368301.0,83368319.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10550 aten::mm [83370107.0,83370127.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10552 aten::mm [83371524.0,83371541.0] BEFORE k=volta_sgemm_64x32_sliced1
+    10554 aten::cat [83372336.0,83372339.0] BEFORE k=void at::native::
+    10555 aten::cat [83372936.0,83372953.0] BEFORE k=void at::native::
+    10556 aten::add [83374100.0,83374105.0] BEFORE k=void at::native::vectoriz
+    10589 aten::add [83414890.0,83414894.0] AFTER k=void at::native::vectoriz
+== r2 s5 blocks.5.fc1.weight push@10433 copy seq 10435 [83393441.0,83393447.0]
+    10458 aten::add [83372188.0,83372191.0] BEFORE k=void at::native::vectoriz
+    10462 aten::mm [83374729.0,83374742.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10463 aten::mm [83375492.0,83375508.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10465 aten::copy_ [83376723.0,83376728.0] BEFORE k=void at::native::elementw
+    10474 aten::mm [83385472.0,83385490.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10476 aten::mm [83387257.0,83387274.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10479 aten::mm [83389661.0,83389675.0] BEFORE k=sgemm_32x32x32_NN_vec
+    10482 aten::mm [83391781.0,83391795.0] BEFORE k=sgemm_32x32x32_TN_vec
+    10484 aten::mm [83394015.0,83394027.0] AFTER k=sgemm_32x32x32_NN_vec
+== r3 s5 blocks.5.fc1.weight push@10391 copy seq 10393 [83401223.0,83401226.0]
+    10415 aten::add [83429423.0,83429425.0] AFTER k=void at::native::vectoriz
+== r0 s3 blocks.4.fc2.weight push@6912 copy seq 6914 [55376841.0,55376846.0]
+    6931 aten::mm [55289100.0,55289155.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    6932 aten::mm [55290264.0,55290307.0] BEFORE k=volta_sgemm_128x64_nt
+    6934 aten::copy_ [55291321.0,55291339.0] BEFORE k=void at::native::elementw
+    6970 aten::add [55398513.0,55398518.0] AFTER k=void at::native::vectoriz
+== r1 s3 blocks.4.fc2.weight push@6912 copy seq 6914 [55379802.0,55379808.0]
+    6931 aten::mm [55292437.0,55292492.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    6932 aten::mm [55293590.0,55293634.0] BEFORE k=volta_sgemm_128x64_nt
+    6934 aten::copy_ [55294597.0,55294615.0] BEFORE k=void at::native::elementw
+    6970 aten::add [55401059.0,55401064.0] AFTER k=void at::native::vectoriz
+== r2 s3 blocks.4.fc2.weight push@6865 copy seq 6867 [55395994.0,55396000.0]
+    6883 aten::mm [55354726.0,55354754.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6884 aten::mm [55356540.0,55356568.0] BEFORE k=maxwell_sgemm_128x64_nt
+    6886 aten::copy_ [55358093.0,55358105.0] BEFORE k=void at::native::elementw
+    6921 aten::add [55428517.0,55428520.0] AFTER k=void at::native::vectoriz
+== r3 s3 blocks.4.fc2.weight push@6838 copy seq 6840 [55420726.0,55420730.0]
+    6856 aten::mm [55450342.0,55450371.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s3 blocks.0.fc2.weight push@7555 copy seq 7557 [56293287.0,56293293.0]
+    7573 aten::mm [56234591.0,56234645.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    7574 aten::mm [56236010.0,56236055.0] BEFORE k=volta_sgemm_128x64_nt
+    7576 aten::copy_ [56237216.0,56237233.0] BEFORE k=void at::native::elementw
+    7612 aten::add [56314624.0,56314629.0] AFTER k=void at::native::vectoriz
+== r1 s3 blocks.0.fc2.weight push@7556 copy seq 7558 [56296524.0,56296530.0]
+    7574 aten::mm [56234559.0,56234615.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    7575 aten::mm [56235915.0,56235959.0] BEFORE k=volta_sgemm_128x64_nt
+    7577 aten::copy_ [56237095.0,56237114.0] BEFORE k=void at::native::elementw
+    7613 aten::add [56317336.0,56317342.0] AFTER k=void at::native::vectoriz
+== r2 s3 blocks.0.fc2.weight push@7501 copy seq 7503 [56312277.0,56312282.0]
+    7519 aten::mm [56281005.0,56281034.0] BEFORE k=sgemm_32x32x32_NN_vec
+    7520 aten::mm [56282435.0,56282462.0] BEFORE k=maxwell_sgemm_128x64_nt
+    7522 aten::copy_ [56283658.0,56283670.0] BEFORE k=void at::native::elementw
+    7557 aten::add [56337700.0,56337704.0] AFTER k=void at::native::vectoriz
+== r3 s3 blocks.0.fc2.weight push@7470 copy seq 7472 [56331480.0,56331484.0]
+    7488 aten::mm [56357283.0,56357312.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s3 blocks.4.fc1.weight push@6945 copy seq 6947 [55443193.0,55443199.0]
+    6970 aten::add [55398513.0,55398518.0] BEFORE k=void at::native::vectoriz
+    6974 aten::mm [55400676.0,55400697.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6975 aten::mm [55401272.0,55401290.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6977 aten::copy_ [55402269.0,55402277.0] BEFORE k=void at::native::elementw
+    6986 aten::mm [55409713.0,55409734.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6988 aten::mm [55411137.0,55411157.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6991 aten::mm [55413588.0,55413609.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6994 aten::mm [55416007.0,55416025.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6996 aten::mm [55417978.0,55417996.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6998 aten::mm [55419708.0,55419725.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7000 aten::cat [55420664.0,55420668.0] BEFORE k=void at::native::
+    7001 aten::cat [55421269.0,55421285.0] BEFORE k=void at::native::
+    7002 aten::add [55422428.0,55422433.0] BEFORE k=void at::native::vectoriz
+    7036 aten::add [55465053.0,55465057.0] AFTER k=void at::native::vectoriz
+== r1 s3 blocks.4.fc1.weight push@6945 copy seq 6947 [55447033.0,55447039.0]
+    6970 aten::add [55401059.0,55401064.0] BEFORE k=void at::native::vectoriz
+    6974 aten::mm [55403098.0,55403120.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6975 aten::mm [55403810.0,55403828.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6977 aten::copy_ [55404908.0,55404916.0] BEFORE k=void at::native::elementw
+    6986 aten::mm [55412348.0,55412369.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6988 aten::mm [55413742.0,55413761.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6991 aten::mm [55415880.0,55415901.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6994 aten::mm [55417908.0,55417927.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6996 aten::mm [55419981.0,55420001.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6998 aten::mm [55421594.0,55421611.0] BEFORE k=volta_sgemm_64x32_sliced1
+    7000 aten::cat [55422530.0,55422533.0] BEFORE k=void at::native::
+    7001 aten::cat [55423244.0,55423261.0] BEFORE k=void at::native::
+    7002 aten::add [55424540.0,55424546.0] BEFORE k=void at::native::vectoriz
+    7036 aten::add [55468141.0,55468148.0] AFTER k=void at::native::vectoriz
+== r2 s3 blocks.4.fc1.weight push@6896 copy seq 6898 [55463429.0,55463435.0]
+    6921 aten::add [55428517.0,55428520.0] BEFORE k=void at::native::vectoriz
+    6925 aten::mm [55431525.0,55431538.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6926 aten::mm [55432444.0,55432460.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6928 aten::copy_ [55434030.0,55434035.0] BEFORE k=void at::native::elementw
+    6937 aten::mm [55445240.0,55445258.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6939 aten::mm [55447471.0,55447487.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6942 aten::mm [55450559.0,55450574.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6945 aten::mm [55453256.0,55453269.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6947 aten::mm [55455980.0,55455993.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6949 aten::mm [55458246.0,55458260.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6951 aten::cat [55459543.0,55459545.0] BEFORE k=void at::native::
+    6952 aten::cat [55460496.0,55460509.0] BEFORE k=void at::native::
+    6953 aten::add [55462294.0,55462299.0] BEFORE k=void at::native::vectoriz
+    6986 aten::add [55525412.0,55525416.0] AFTER k=void at::native::vectoriz
+== r3 s3 blocks.4.fc1.weight push@6869 copy seq 6871 [55472944.0,55472947.0]
+    6893 aten::add [55508931.0,55508934.0] AFTER k=void at::native::vectoriz
+== r0 s3 blocks.5.fc1.weight push@6784 copy seq 6786 [55171848.0,55171854.0]
+    6809 aten::add [55129325.0,55129330.0] BEFORE k=void at::native::vectoriz
+    6813 aten::mm [55131590.0,55131611.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6814 aten::mm [55132437.0,55132455.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6816 aten::copy_ [55133608.0,55133617.0] BEFORE k=void at::native::elementw
+    6825 aten::mm [55142024.0,55142045.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6827 aten::mm [55143756.0,55143775.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6830 aten::mm [55146097.0,55146117.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6833 aten::mm [55147964.0,55147981.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6835 aten::mm [55149770.0,55149790.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6837 aten::mm [55151220.0,55151237.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6839 aten::cat [55152205.0,55152208.0] BEFORE k=void at::native::
+    6840 aten::cat [55152871.0,55152888.0] BEFORE k=void at::native::
+    6841 aten::add [55154038.0,55154043.0] BEFORE k=void at::native::vectoriz
+    6874 aten::add [55195590.0,55195596.0] AFTER k=void at::native::vectoriz
+== r1 s3 blocks.5.fc1.weight push@6784 copy seq 6786 [55175694.0,55175700.0]
+    6809 aten::add [55133397.0,55133403.0] BEFORE k=void at::native::vectoriz
+    6813 aten::mm [55135628.0,55135650.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6814 aten::mm [55136339.0,55136358.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6816 aten::copy_ [55137509.0,55137518.0] BEFORE k=void at::native::elementw
+    6825 aten::mm [55145998.0,55146020.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6827 aten::mm [55147712.0,55147730.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6830 aten::mm [55150100.0,55150120.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6833 aten::mm [55152001.0,55152019.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6835 aten::mm [55153796.0,55153816.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6837 aten::mm [55155271.0,55155287.0] BEFORE k=volta_sgemm_64x32_sliced1
+    6839 aten::cat [55156219.0,55156222.0] BEFORE k=void at::native::
+    6840 aten::cat [55156852.0,55156868.0] BEFORE k=void at::native::
+    6841 aten::add [55158007.0,55158012.0] BEFORE k=void at::native::vectoriz
+    6874 aten::add [55199244.0,55199251.0] AFTER k=void at::native::vectoriz
+== r2 s3 blocks.5.fc1.weight push@6737 copy seq 6739 [55192227.0,55192233.0]
+    6762 aten::add [55157833.0,55157837.0] BEFORE k=void at::native::vectoriz
+    6766 aten::mm [55160860.0,55160872.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6767 aten::mm [55161779.0,55161795.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6769 aten::copy_ [55163688.0,55163694.0] BEFORE k=void at::native::elementw
+    6778 aten::mm [55174765.0,55174783.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6780 aten::mm [55177024.0,55177040.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6783 aten::mm [55180227.0,55180242.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6786 aten::mm [55182964.0,55182977.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6788 aten::mm [55185685.0,55185697.0] BEFORE k=sgemm_32x32x32_NN_vec
+    6790 aten::mm [55187949.0,55187963.0] BEFORE k=sgemm_32x32x32_TN_vec
+    6792 aten::cat [55189199.0,55189201.0] BEFORE k=void at::native::
+    6793 aten::cat [55190155.0,55190169.0] BEFORE k=void at::native::
+    6794 aten::add [55192027.0,55192031.0] BEFORE k=void at::native::vectoriz
+    6827 aten::add [55254918.0,55254922.0] AFTER k=void at::native::vectoriz
+== r3 s3 blocks.5.fc1.weight push@6711 copy seq 6713 [55202632.0,55202635.0]
+    6735 aten::add [55238561.0,55238563.0] AFTER k=void at::native::vectoriz
+== r0 s1 blocks.4.fc2.weight push@3199 copy seq 3201 [27419722.0,27419728.0]
+    3218 aten::mm [27353877.0,27353934.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    3219 aten::mm [27355200.0,27355243.0] BEFORE k=volta_sgemm_128x64_nt
+    3221 aten::copy_ [27356460.0,27356479.0] BEFORE k=void at::native::elementw
+    3257 aten::add [27440900.0,27440905.0] AFTER k=void at::native::vectoriz
+== r1 s1 blocks.4.fc2.weight push@3199 copy seq 3201 [27422989.0,27422995.0]
+    3218 aten::mm [27357455.0,27357510.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    3219 aten::mm [27358727.0,27358771.0] BEFORE k=volta_sgemm_128x64_nt
+    3221 aten::copy_ [27359954.0,27359972.0] BEFORE k=void at::native::elementw
+    3257 aten::add [27443676.0,27443681.0] AFTER k=void at::native::vectoriz
+== r2 s1 blocks.4.fc2.weight push@3172 copy seq 3174 [27438692.0,27438698.0]
+    3190 aten::mm [27423056.0,27423086.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3191 aten::mm [27424877.0,27424905.0] BEFORE k=maxwell_sgemm_128x64_nt
+    3193 aten::copy_ [27426409.0,27426421.0] BEFORE k=void at::native::elementw
+    3227 aten::add [27479230.0,27479233.0] AFTER k=void at::native::vectoriz
+== r3 s1 blocks.4.fc2.weight push@3159 copy seq 3161 [27458111.0,27458115.0]
+    3177 aten::mm [27481316.0,27481340.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s1 blocks.0.fc2.weight push@3843 copy seq 3845 [28447251.0,28447256.0]
+    3862 aten::mm [28366817.0,28366871.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    3863 aten::mm [28368004.0,28368047.0] BEFORE k=volta_sgemm_128x64_nt
+    3865 aten::copy_ [28369013.0,28369032.0] BEFORE k=void at::native::elementw
+    3901 aten::add [28468107.0,28468112.0] AFTER k=void at::native::vectoriz
+== r1 s1 blocks.0.fc2.weight push@3844 copy seq 3846 [28450679.0,28450685.0]
+    3863 aten::mm [28369562.0,28369618.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    3864 aten::mm [28370728.0,28370772.0] BEFORE k=volta_sgemm_128x64_nt
+    3866 aten::copy_ [28371777.0,28371795.0] BEFORE k=void at::native::elementw
+    3902 aten::add [28471633.0,28471638.0] AFTER k=void at::native::vectoriz
+== r2 s1 blocks.0.fc2.weight push@3808 copy seq 3810 [28466418.0,28466423.0]
+    3827 aten::mm [28389343.0,28389374.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3828 aten::mm [28390793.0,28390822.0] BEFORE k=maxwell_sgemm_128x64_nt
+    3830 aten::copy_ [28392072.0,28392084.0] BEFORE k=void at::native::elementw
+    3866 aten::add [28492122.0,28492126.0] AFTER k=void at::native::vectoriz
+== r3 s1 blocks.0.fc2.weight push@3791 copy seq 3793 [28484887.0,28484891.0]
+    3809 aten::mm [28507760.0,28507783.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s1 blocks.4.fc1.weight push@3232 copy seq 3234 [27470936.0,27470938.0]
+    3257 aten::add [27440900.0,27440905.0] BEFORE k=void at::native::vectoriz
+    3261 aten::mm [27442985.0,27443007.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3262 aten::mm [27443598.0,27443616.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3264 aten::copy_ [27444622.0,27444630.0] BEFORE k=void at::native::elementw
+    3273 aten::mm [27453284.0,27453304.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3275 aten::mm [27454832.0,27454850.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3278 aten::mm [27456818.0,27456838.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3281 aten::mm [27458551.0,27458569.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3283 aten::mm [27460253.0,27460272.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3285 aten::mm [27461672.0,27461688.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3287 aten::cat [27462493.0,27462496.0] BEFORE k=void at::native::
+    3288 aten::cat [27463096.0,27463112.0] BEFORE k=void at::native::
+    3289 aten::add [27464278.0,27464283.0] BEFORE k=void at::native::vectoriz
+    3322 aten::add [27506410.0,27506414.0] AFTER k=void at::native::vectoriz
+== r1 s1 blocks.4.fc1.weight push@3232 copy seq 3234 [27474777.0,27474779.0]
+    3257 aten::add [27443676.0,27443681.0] BEFORE k=void at::native::vectoriz
+    3261 aten::mm [27445674.0,27445696.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3262 aten::mm [27446283.0,27446302.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3264 aten::copy_ [27447298.0,27447307.0] BEFORE k=void at::native::elementw
+    3273 aten::mm [27455429.0,27455449.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3275 aten::mm [27457227.0,27457245.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3278 aten::mm [27459448.0,27459468.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3281 aten::mm [27461155.0,27461174.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3283 aten::mm [27462866.0,27462886.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3285 aten::mm [27464309.0,27464326.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3287 aten::cat [27465135.0,27465138.0] BEFORE k=void at::native::
+    3288 aten::cat [27465739.0,27465756.0] BEFORE k=void at::native::
+    3289 aten::add [27466903.0,27466908.0] BEFORE k=void at::native::vectoriz
+    3322 aten::add [27506941.0,27506945.0] AFTER k=void at::native::vectoriz
+== r2 s1 blocks.4.fc1.weight push@3203 copy seq 3205 [27491251.0,27491257.0]
+    3227 aten::add [27479230.0,27479233.0] BEFORE k=void at::native::vectoriz
+    3231 aten::mm [27482189.0,27482202.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3232 aten::mm [27483083.0,27483099.0] BEFORE k=sgemm_32x32x32_TN_vec
+    3234 aten::copy_ [27484624.0,27484629.0] BEFORE k=void at::native::elementw
+    3243 aten::mm [27495878.0,27495899.0] AFTER k=sgemm_32x32x32_NN_vec
+== r3 s1 blocks.4.fc1.weight push@3190 copy seq 3192 [27498892.0,27498894.0]
+    3214 aten::add [27527700.0,27527702.0] AFTER k=void at::native::vectoriz
+== r0 s1 blocks.5.fc1.weight push@3069 copy seq 3071 [27245857.0,27245863.0]
+    3094 aten::add [27194780.0,27194785.0] BEFORE k=void at::native::vectoriz
+    3098 aten::mm [27197062.0,27197082.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3099 aten::mm [27197699.0,27197715.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3101 aten::copy_ [27198941.0,27198950.0] BEFORE k=void at::native::elementw
+    3110 aten::mm [27206693.0,27206713.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3112 aten::mm [27208118.0,27208135.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3115 aten::mm [27210222.0,27210242.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3118 aten::mm [27211957.0,27211974.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3120 aten::mm [27213697.0,27213717.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3122 aten::mm [27215122.0,27215139.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3124 aten::cat [27215954.0,27215957.0] BEFORE k=void at::native::
+    3125 aten::cat [27216556.0,27216572.0] BEFORE k=void at::native::
+    3126 aten::add [27217738.0,27217743.0] BEFORE k=void at::native::vectoriz
+    3160 aten::add [27266494.0,27266502.0] AFTER k=void at::native::vectoriz
+== r1 s1 blocks.5.fc1.weight push@3069 copy seq 3071 [27249702.0,27249708.0]
+    3094 aten::add [27198856.0,27198861.0] BEFORE k=void at::native::vectoriz
+    3098 aten::mm [27201043.0,27201063.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3099 aten::mm [27201660.0,27201676.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3101 aten::copy_ [27202862.0,27202870.0] BEFORE k=void at::native::elementw
+    3110 aten::mm [27210573.0,27210594.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3112 aten::mm [27212042.0,27212060.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3115 aten::mm [27214021.0,27214041.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3118 aten::mm [27215719.0,27215737.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3120 aten::mm [27217452.0,27217472.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3122 aten::mm [27218849.0,27218866.0] BEFORE k=volta_sgemm_64x32_sliced1
+    3124 aten::cat [27219683.0,27219686.0] BEFORE k=void at::native::
+    3125 aten::cat [27220290.0,27220307.0] BEFORE k=void at::native::
+    3126 aten::add [27221458.0,27221463.0] BEFORE k=void at::native::vectoriz
+    3160 aten::add [27269852.0,27269859.0] AFTER k=void at::native::vectoriz
+== r2 s1 blocks.5.fc1.weight push@3044 copy seq 3046 [27266210.0,27266216.0]
+    3069 aten::add [27223379.0,27223382.0] BEFORE k=void at::native::vectoriz
+    3073 aten::mm [27226350.0,27226363.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3074 aten::mm [27227266.0,27227282.0] BEFORE k=sgemm_32x32x32_TN_vec
+    3076 aten::copy_ [27228828.0,27228833.0] BEFORE k=void at::native::elementw
+    3085 aten::mm [27240232.0,27240250.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3087 aten::mm [27242475.0,27242492.0] BEFORE k=sgemm_32x32x32_TN_vec
+    3090 aten::mm [27245628.0,27245642.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3093 aten::mm [27248336.0,27248350.0] BEFORE k=sgemm_32x32x32_TN_vec
+    3095 aten::mm [27251131.0,27251144.0] BEFORE k=sgemm_32x32x32_NN_vec
+    3097 aten::mm [27253400.0,27253414.0] BEFORE k=sgemm_32x32x32_TN_vec
+    3099 aten::cat [27254673.0,27254675.0] BEFORE k=void at::native::
+    3100 aten::cat [27255644.0,27255657.0] BEFORE k=void at::native::
+    3101 aten::add [27257499.0,27257503.0] BEFORE k=void at::native::vectoriz
+    3134 aten::add [27321869.0,27321873.0] AFTER k=void at::native::vectoriz
+== r3 s1 blocks.5.fc1.weight push@3032 copy seq 3034 [27281630.0,27281632.0]
+    3056 aten::add [27314661.0,27314663.0] AFTER k=void at::native::vectoriz
+== r0 s2 blocks.4.fc2.weight push@5057 copy seq 5059 [41508000.0,41508005.0]
+    5075 aten::mm [41450789.0,41450844.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    5076 aten::mm [41452304.0,41452346.0] BEFORE k=volta_sgemm_128x64_nt
+    5078 aten::copy_ [41453511.0,41453527.0] BEFORE k=void at::native::elementw
+    5113 aten::add [41528417.0,41528423.0] AFTER k=void at::native::vectoriz
+== r1 s2 blocks.4.fc2.weight push@5056 copy seq 5058 [41511229.0,41511235.0]
+    5074 aten::mm [41450690.0,41450744.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    5075 aten::mm [41452123.0,41452166.0] BEFORE k=volta_sgemm_128x64_nt
+    5077 aten::copy_ [41453316.0,41453331.0] BEFORE k=void at::native::elementw
+    5113 aten::add [41531394.0,41531400.0] AFTER k=void at::native::vectoriz
+== r2 s2 blocks.4.fc2.weight push@5019 copy seq 5021 [41527010.0,41527015.0]
+    5037 aten::mm [41502185.0,41502213.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5038 aten::mm [41503659.0,41503686.0] BEFORE k=maxwell_sgemm_128x64_nt
+    5040 aten::copy_ [41504861.0,41504872.0] BEFORE k=void at::native::elementw
+    5075 aten::add [41553216.0,41553219.0] AFTER k=void at::native::vectoriz
+== r3 s2 blocks.4.fc2.weight push@4998 copy seq 5000 [41546577.0,41546581.0]
+    5016 aten::mm [41569848.0,41569872.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s2 blocks.0.fc2.weight push@5698 copy seq 5700 [42363326.0,42363330.0]
+    5716 aten::mm [42298988.0,42299041.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    5717 aten::mm [42300401.0,42300443.0] BEFORE k=volta_sgemm_128x64_nt
+    5719 aten::copy_ [42301762.0,42301779.0] BEFORE k=void at::native::elementw
+    5755 aten::add [42383538.0,42383543.0] AFTER k=void at::native::vectoriz
+== r1 s2 blocks.0.fc2.weight push@5699 copy seq 5701 [42366285.0,42366288.0]
+    5718 aten::mm [42301904.0,42301958.0] BEFORE k=volta_sgemm_64x64_nn,void splitKreduce_kernel
+    5719 aten::mm [42303244.0,42303288.0] BEFORE k=volta_sgemm_128x64_nt
+    5721 aten::copy_ [42304426.0,42304444.0] BEFORE k=void at::native::elementw
+    5757 aten::add [42386420.0,42386425.0] AFTER k=void at::native::vectoriz
+== r2 s2 blocks.0.fc2.weight push@5655 copy seq 5657 [42382309.0,42382312.0]
+    5673 aten::mm [42351916.0,42351943.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5674 aten::mm [42353361.0,42353389.0] BEFORE k=maxwell_sgemm_128x64_nt
+    5676 aten::copy_ [42354566.0,42354577.0] BEFORE k=void at::native::elementw
+    5711 aten::add [42408295.0,42408299.0] AFTER k=void at::native::vectoriz
+== r3 s2 blocks.0.fc2.weight push@5630 copy seq 5632 [42401826.0,42401830.0]
+    5648 aten::mm [42425718.0,42425741.0] AFTER k=sgemm_32x32x32_NN_vec
+== r0 s2 blocks.4.fc1.weight push@5088 copy seq 5090 [41559549.0,41559555.0]
+    5113 aten::add [41528417.0,41528423.0] BEFORE k=void at::native::vectoriz
+    5117 aten::mm [41530311.0,41530332.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5118 aten::mm [41530896.0,41530913.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5120 aten::copy_ [41531915.0,41531923.0] BEFORE k=void at::native::elementw
+    5129 aten::mm [41540305.0,41540326.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5131 aten::mm [41542062.0,41542080.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5134 aten::mm [41544170.0,41544190.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5137 aten::mm [41545883.0,41545901.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5139 aten::mm [41547607.0,41547627.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5141 aten::mm [41549028.0,41549044.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5143 aten::cat [41549850.0,41549853.0] BEFORE k=void at::native::
+    5144 aten::cat [41550463.0,41550479.0] BEFORE k=void at::native::
+    5145 aten::add [41551637.0,41551642.0] BEFORE k=void at::native::vectoriz
+    5178 aten::add [41592297.0,41592301.0] AFTER k=void at::native::vectoriz
+== r1 s2 blocks.4.fc1.weight push@5088 copy seq 5090 [41563391.0,41563397.0]
+    5113 aten::add [41531394.0,41531400.0] BEFORE k=void at::native::vectoriz
+    5117 aten::mm [41533284.0,41533306.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5118 aten::mm [41533884.0,41533902.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5120 aten::copy_ [41534885.0,41534894.0] BEFORE k=void at::native::elementw
+    5129 aten::mm [41542708.0,41542730.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5131 aten::mm [41544579.0,41544597.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5134 aten::mm [41546887.0,41546907.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5137 aten::mm [41548632.0,41548650.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5139 aten::mm [41550443.0,41550463.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5141 aten::mm [41551880.0,41551896.0] BEFORE k=volta_sgemm_64x32_sliced1
+    5143 aten::cat [41552689.0,41552692.0] BEFORE k=void at::native::
+    5144 aten::cat [41553299.0,41553315.0] BEFORE k=void at::native::
+    5145 aten::add [41554444.0,41554449.0] BEFORE k=void at::native::vectoriz
+    5178 aten::add [41594262.0,41594267.0] AFTER k=void at::native::vectoriz
+== r2 s2 blocks.4.fc1.weight push@5050 copy seq 5052 [41579875.0,41579881.0]
+    5075 aten::add [41553216.0,41553219.0] BEFORE k=void at::native::vectoriz
+    5079 aten::mm [41555666.0,41555679.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5080 aten::mm [41556443.0,41556462.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5082 aten::copy_ [41557732.0,41557737.0] BEFORE k=void at::native::elementw
+    5091 aten::mm [41567021.0,41567038.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5093 aten::mm [41568802.0,41568821.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5096 aten::mm [41571260.0,41571275.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5099 aten::mm [41573384.0,41573397.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5101 aten::mm [41575605.0,41575618.0] BEFORE k=sgemm_32x32x32_NN_vec
+    5103 aten::mm [41577365.0,41577379.0] BEFORE k=sgemm_32x32x32_TN_vec
+    5105 aten::cat [41578340.0,41578342.0] BEFORE k=void at::native::
+    5106 aten::cat [41579134.0,41579147.0] BEFORE k=void at::native::
+    5107 aten::add [41580628.0,41580632.0] AFTER k=void at::native::vectoriz
+== r3 s2 blocks.4.fc1.weight push@5029 copy seq 5031 [41587532.0,41587535.0]
+    5053 aten::add [41615938.0,41615940.0] AFTER k=void at::native::vectoriz
+== r0 s2 blocks.5.fc1.weight push@4929 copy seq 4931 [41347130.0,41347136.0]
+    4954 aten::add [41321924.0,41321930.0] BEFORE k=void at::native::vectoriz
+    4958 aten::mm [41324185.0,41324206.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4959 aten::mm [41324979.0,41324997.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4961 aten::copy_ [41326152.0,41326161.0] BEFORE k=void at::native::elementw
+    4970 aten::mm [41333839.0,41333859.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4972 aten::mm [41335262.0,41335279.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4975 aten::mm [41337253.0,41337273.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4978 aten::mm [41338964.0,41338982.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4980 aten::mm [41340782.0,41340802.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4982 aten::mm [41342200.0,41342216.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4984 aten::cat [41343012.0,41343015.0] BEFORE k=void at::native::
+    4985 aten::cat [41343623.0,41343639.0] BEFORE k=void at::native::
+    4986 aten::add [41344796.0,41344802.0] BEFORE k=void at::native::vectoriz
+    5019 aten::add [41385099.0,41385104.0] AFTER k=void at::native::vectoriz
+== r1 s2 blocks.5.fc1.weight push@4928 copy seq 4930 [41350972.0,41350978.0]
+    4953 aten::add [41325215.0,41325220.0] BEFORE k=void at::native::vectoriz
+    4957 aten::mm [41327602.0,41327623.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4958 aten::mm [41328389.0,41328407.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4960 aten::copy_ [41329697.0,41329705.0] BEFORE k=void at::native::elementw
+    4969 aten::mm [41337611.0,41337632.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4971 aten::mm [41339026.0,41339045.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4974 aten::mm [41340992.0,41341013.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4977 aten::mm [41342687.0,41342705.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4979 aten::mm [41344388.0,41344408.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4981 aten::mm [41345822.0,41345839.0] BEFORE k=volta_sgemm_64x32_sliced1
+    4983 aten::cat [41346642.0,41346645.0] BEFORE k=void at::native::
+    4984 aten::cat [41347251.0,41347268.0] BEFORE k=void at::native::
+    4985 aten::add [41348404.0,41348409.0] BEFORE k=void at::native::vectoriz
+    5018 aten::add [41388696.0,41388701.0] AFTER k=void at::native::vectoriz
+== r2 s2 blocks.5.fc1.weight push@4891 copy seq 4893 [41367467.0,41367473.0]
+    4916 aten::add [41346881.0,41346884.0] BEFORE k=void at::native::vectoriz
+    4920 aten::mm [41349576.0,41349589.0] BEFORE k=sgemm_32x32x32_NN_vec
+    4921 aten::mm [41350351.0,41350367.0] BEFORE k=sgemm_32x32x32_TN_vec
+    4923 aten::copy_ [41351615.0,41351621.0] BEFORE k=void at::native::elementw
+    4932 aten::mm [41360379.0,41360397.0] BEFORE k=sgemm_32x32x32_NN_vec
+    4934 aten::mm [41362115.0,41362131.0] BEFORE k=sgemm_32x32x32_TN_vec
+    4937 aten::mm [41364570.0,41364584.0] BEFORE k=sgemm_32x32x32_NN_vec
+    4940 aten::mm [41366676.0,41366690.0] BEFORE k=sgemm_32x32x32_TN_vec
+    4942 aten::mm [41368936.0,41368948.0] AFTER k=sgemm_32x32x32_NN_vec
+== r3 s2 blocks.5.fc1.weight push@4871 copy seq 4873 [41375069.0,41375071.0]
+    4895 aten::add [41403376.0,41403378.0] AFTER k=void at::native::vectoriz

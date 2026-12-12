@@ -1,0 +1,120 @@
+{'kind': 'malloc', 'tag': 'F1', 'size': 1146880, 't': 11578565.0, 'step': 0, 'info': 'buf_0'}
+{'kind': 'free', 'tag': 'Finit', 't': 11578565.1, 'step': 0, 'info': 'old flat buffer'}
+{'kind': 'malloc', 'tag': 'Mtok0', 'size': 1310720, 't': 11617227.5, 'step': 0, 'op': 719, 'info': 'logits grad_weight'}
+{'kind': 'malloc', 'tag': 'M:blocks.5.fc2.weight:0', 'size': 1146880, 't': 11921032.5, 'step': 0, 'op': 768, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.5.fc2.weight:0', 'size': 1146880, 't': 11922186.5, 'step': 0, 'op': 770, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F2', 'size': 1146880, 't': 12201629.8, 'step': 0, 'info': "new flat buffer after flush of ['out_bias', 'ln_f.a', 'ln_f.b']"}
+{'kind': 'free', 'tag': 'C:blocks.5.fc2.weight:0', 't': 12203531.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 785, 'param': 'blocks.5.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F3', 'size': 1146880, 't': 12213390.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.5.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F2', 't': 12213390.2, 'done': 12259507.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.5.fc2.weight:0', 't': 12213390.5, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.5.fc1.weight:0', 'size': 1146880, 't': 12251168.5, 'step': 0, 'op': 813, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.5.fc1.weight:0', 'size': 1146880, 't': 12252956.5, 'step': 0, 'op': 815, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F4', 'size': 1146880, 't': 12269900.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.5.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F3', 't': 12269900.2, 'done': 12317130.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.5.fc1.weight:0', 't': 12272682.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 827, 'param': 'blocks.5.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F5', 'size': 1146880, 't': 12288280.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.5.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F4', 't': 12288280.6, 'done': 12339250.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.5.fc1.weight:0', 't': 12288280.9, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.5.attn.in_proj_weight:0', 'size': 1228800, 't': 12436839.5, 'step': 0, 'op': 907, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F6', 'size': 1146880, 't': 12456785.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.5.fc1.bias', 'blocks.5.ln2.a', 'blocks.5.ln2.b']"}
+{'kind': 'dfree', 'tag': 'F5', 't': 12456785.4, 'done': 12493530.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'dfree', 'tag': 'Win:blocks.5.attn.in_proj_weight:0', 't': 12466087.299999999, 'done': 12521667.0, 'step': 0}
+{'kind': 'malloc', 'tag': 'M:blocks.4.fc2.weight:0', 'size': 1146880, 't': 12575562.5, 'step': 0, 'op': 991, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.4.fc2.weight:0', 'size': 1146880, 't': 12576720.5, 'step': 0, 'op': 993, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F7', 'size': 1146880, 't': 12608599.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.5.attn.in_proj_bias', 'blocks.5.attn.out_proj.weight', 'blocks.5.attn.out_proj.bias', 'blocks.5.sink', 'blocks.5.ln1.a', 'blocks.5.ln1.b']"}
+{'kind': 'dfree', 'tag': 'F6', 't': 12608599.9, 'done': 12678040.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.4.fc2.weight:0', 't': 12610551.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1011, 'param': 'blocks.4.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F8', 'size': 1146880, 't': 12620664.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.4.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F7', 't': 12620664.9, 'done': 12714198.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.4.fc2.weight:0', 't': 12620665.200000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.4.fc1.weight:0', 'size': 1146880, 't': 12650082.5, 'step': 0, 'op': 1039, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.4.fc1.weight:0', 'size': 1146880, 't': 12651109.5, 'step': 0, 'op': 1041, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F9', 'size': 1146880, 't': 12660169.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.4.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F8', 't': 12660169.2, 'done': 12795819.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.4.fc1.weight:0', 't': 12661787.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1053, 'param': 'blocks.4.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F10', 'size': 1146880, 't': 12687779.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.4.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F9', 't': 12687779.4, 'done': 12830507.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.4.fc1.weight:0', 't': 12687779.700000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.4.attn.in_proj_weight:0', 'size': 1228800, 't': 12989560.5, 'step': 0, 'op': 1136, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F11', 'size': 1146880, 't': 13009554.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.4.fc1.bias', 'blocks.4.ln2.a', 'blocks.4.ln2.b']"}
+{'kind': 'dfree', 'tag': 'F10', 't': 13009554.6, 'done': 13051732.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'dfree', 'tag': 'Win:blocks.4.attn.in_proj_weight:0', 't': 13018800.7, 'done': 13077830.0, 'step': 0}
+{'kind': 'malloc', 'tag': 'M:blocks.3.fc2.weight:0', 'size': 1146880, 't': 13121350.5, 'step': 0, 'op': 1220, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.3.fc2.weight:0', 'size': 1146880, 't': 13122401.5, 'step': 0, 'op': 1222, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F12', 'size': 1146880, 't': 13155554.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.4.attn.in_proj_bias', 'blocks.4.attn.out_proj.weight', 'blocks.4.attn.out_proj.bias', 'blocks.4.sink', 'blocks.4.ln1.a', 'blocks.4.ln1.b']"}
+{'kind': 'dfree', 'tag': 'F11', 't': 13155554.6, 'done': 13208046.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.3.fc2.weight:0', 't': 13157340.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1240, 'param': 'blocks.3.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F13', 'size': 1146880, 't': 13167427.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.3.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F12', 't': 13167427.2, 'done': 13240830.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.3.fc2.weight:0', 't': 13167427.5, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.3.fc1.weight:0', 'size': 1146880, 't': 13196071.5, 'step': 0, 'op': 1268, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.3.fc1.weight:0', 'size': 1146880, 't': 13198953.5, 'step': 0, 'op': 1270, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F14', 'size': 1146880, 't': 13209565.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.3.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F13', 't': 13209565.6, 'done': 13286054.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.3.fc1.weight:0', 't': 13211706.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1282, 'param': 'blocks.3.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F15', 'size': 1146880, 't': 13221700.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.3.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F14', 't': 13221700.9, 'done': 13308418.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.3.fc1.weight:0', 't': 13221701.200000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.3.attn.in_proj_weight:0', 'size': 1228800, 't': 13396157.5, 'step': 0, 'op': 1364, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F16', 'size': 1146880, 't': 13416357.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.3.fc1.bias', 'blocks.3.ln2.a', 'blocks.3.ln2.b']"}
+{'kind': 'dfree', 'tag': 'F15', 't': 13416357.4, 'done': 13433328.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'dfree', 'tag': 'Win:blocks.3.attn.in_proj_weight:0', 't': 13425183.0, 'done': 13461984.0, 'step': 0}
+{'kind': 'malloc', 'tag': 'M:blocks.2.fc2.weight:0', 'size': 1146880, 't': 13516139.5, 'step': 0, 'op': 1448, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.2.fc2.weight:0', 'size': 1146880, 't': 13517154.5, 'step': 0, 'op': 1450, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F17', 'size': 1146880, 't': 13549226.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.3.attn.in_proj_bias', 'blocks.3.attn.out_proj.weight', 'blocks.3.attn.out_proj.bias', 'blocks.3.sink', 'blocks.3.ln1.a', 'blocks.3.ln1.b']"}
+{'kind': 'dfree', 'tag': 'F16', 't': 13549226.9, 'done': 13623910.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.2.fc2.weight:0', 't': 13550909.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1468, 'param': 'blocks.2.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F18', 'size': 1146880, 't': 13560952.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.2.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F17', 't': 13560952.4, 'done': 13657156.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.2.fc2.weight:0', 't': 13560952.700000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.2.fc1.weight:0', 'size': 1146880, 't': 13592023.5, 'step': 0, 'op': 1496, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.2.fc1.weight:0', 'size': 1146880, 't': 13593156.5, 'step': 0, 'op': 1498, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F19', 'size': 1146880, 't': 13602310.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.2.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F18', 't': 13602310.6, 'done': 13701792.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.2.fc1.weight:0', 't': 13604078.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1510, 'param': 'blocks.2.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F20', 'size': 1146880, 't': 13633643.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.2.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F19', 't': 13633643.2, 'done': 13724403.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.2.fc1.weight:0', 't': 13633643.5, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.2.attn.in_proj_weight:0', 'size': 1228800, 't': 13808895.5, 'step': 0, 'op': 1593, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F21', 'size': 1146880, 't': 13828538.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.2.fc1.bias', 'blocks.2.ln2.a', 'blocks.2.ln2.b']"}
+{'kind': 'dfree', 'tag': 'F20', 't': 13828538.2, 'done': 13848562.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'dfree', 'tag': 'Win:blocks.2.attn.in_proj_weight:0', 't': 13837709.299999999, 'done': 13874395.0, 'step': 0}
+{'kind': 'malloc', 'tag': 'M:blocks.1.fc2.weight:0', 'size': 1146880, 't': 13917719.5, 'step': 0, 'op': 1677, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.1.fc2.weight:0', 'size': 1146880, 't': 13918770.5, 'step': 0, 'op': 1679, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F22', 'size': 1146880, 't': 13951099.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.2.attn.in_proj_bias', 'blocks.2.attn.out_proj.weight', 'blocks.2.attn.out_proj.bias', 'blocks.2.sink', 'blocks.2.ln1.a', 'blocks.2.ln1.b']"}
+{'kind': 'dfree', 'tag': 'F21', 't': 13951099.4, 'done': 14000567.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.1.fc2.weight:0', 't': 13953051.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1697, 'param': 'blocks.1.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F23', 'size': 1146880, 't': 13963439.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.1.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F22', 't': 13963439.4, 'done': 14033334.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.1.fc2.weight:0', 't': 13963439.700000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.1.fc1.weight:0', 'size': 1146880, 't': 13992028.5, 'step': 0, 'op': 1725, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.1.fc1.weight:0', 'size': 1146880, 't': 13993153.5, 'step': 0, 'op': 1727, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F24', 'size': 1146880, 't': 14003825.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.1.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F23', 't': 14003825.4, 'done': 14078087.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.1.fc1.weight:0', 't': 14005734.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1739, 'param': 'blocks.1.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F25', 'size': 1146880, 't': 14015312.5, 'step': 0, 'info': "new flat buffer after flush of ['blocks.1.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F24', 't': 14015312.6, 'done': 14100520.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.1.fc1.weight:0', 't': 14015312.9, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.1.attn.in_proj_weight:0', 'size': 1228800, 't': 14510757.5, 'step': 0, 'op': 1821, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F26', 'size': 1146880, 't': 14530751.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.1.fc1.bias', 'blocks.1.ln2.a', 'blocks.1.ln2.b']"}
+{'kind': 'dfree', 'tag': 'F25', 't': 14530751.2, 'done': 14529870.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'dfree', 'tag': 'Win:blocks.1.attn.in_proj_weight:0', 't': 14540495.7, 'done': 14541596.0, 'step': 0}
+{'kind': 'malloc', 'tag': 'M:blocks.0.fc2.weight:0', 'size': 1146880, 't': 14612749.5, 'step': 0, 'op': 1897, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.0.fc2.weight:0', 'size': 1146880, 't': 14613843.5, 'step': 0, 'op': 1899, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F27', 'size': 1146880, 't': 14647161.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.1.attn.in_proj_bias', 'blocks.1.attn.out_proj.weight', 'blocks.1.attn.out_proj.bias', 'blocks.1.sink', 'blocks.1.ln1.a', 'blocks.1.ln1.b']"}
+{'kind': 'dfree', 'tag': 'F26', 't': 14647161.9, 'done': 14646295.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.0.fc2.weight:0', 't': 14648813.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1917, 'param': 'blocks.0.fc2.weight'}
+{'kind': 'malloc', 'tag': 'F28', 'size': 1146880, 't': 14659087.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.0.fc2.weight']"}
+{'kind': 'dfree', 'tag': 'F27', 't': 14659087.2, 'done': 14658205.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.0.fc2.weight:0', 't': 14659087.5, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'M:blocks.0.fc1.weight:0', 'size': 1146880, 't': 14687680.5, 'step': 0, 'op': 1945, 'info': 'grad_weight mm'}
+{'kind': 'malloc', 'tag': 'C:blocks.0.fc1.weight:0', 'size': 1146880, 't': 14688677.5, 'step': 0, 'op': 1947, 'info': 'AccumulateGrad clone'}
+{'kind': 'malloc', 'tag': 'F29', 'size': 1146880, 't': 14697920.8, 'step': 0, 'info': "new flat buffer after flush of ['blocks.0.fc2.bias']"}
+{'kind': 'dfree', 'tag': 'F28', 't': 14697920.9, 'done': 14696892.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'C:blocks.0.fc1.weight:0', 't': 14699869.5, 'step': 0, 'info': 'grad freed after packing copy', 'copy': 1959, 'param': 'blocks.0.fc1.weight'}
+{'kind': 'malloc', 'tag': 'F30', 'size': 1146880, 't': 14709864.3, 'step': 0, 'info': "new flat buffer after flush of ['blocks.0.fc1.weight']"}
+{'kind': 'dfree', 'tag': 'F29', 't': 14709864.4, 'done': 14708995.0, 'step': 0, 'info': 'old flat buffer (record_stream s22)'}
+{'kind': 'free', 'tag': 'M:blocks.0.fc1.weight:0', 't': 14709864.700000001, 'step': 0, 'info': 'hook arg released'}
+{'kind': 'malloc', 'tag': 'Win:blocks.0.attn.in_proj_weight:0', 'size': 1228800, 't': 14792440.5, 'step': 0, 'op': 2038, 'info': 'in_proj grad cat'}
+{'kind': 'malloc', 'tag': 'F31', 'size': 1146880, 't': 14811098.1, 'step': 0, 'info': "new flat buffer after flush of ['blocks.0.fc1.bias', 'blocks.0.ln2.a', 'blocks.0.ln2.b']"}

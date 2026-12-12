@@ -81,6 +81,7 @@ FUNCTIONS = ("__add_grad_to_ipg_bucket",)
 NOT_ACCEPTED = ("partition_grads", "__reduce_and_partition_ipg_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "z3", "deepspeed")
 SOLVER = os.path.join(HERE, "solver")
+SOLVER_B = os.path.join(HERE, "solver_b")
 # the starting layouts of the reference solver (its robust_presets) that the real allocator log does not contradict;
 # "ohole"/"ohole2" (a free hole of the optimizer buffer's size at the start) make it wrong on 44 entries
 SOLVER_PRESETS = ("base", "isolated_low", "pad", "twofree", "isolated_high", "isolated_low_exact")
@@ -384,6 +385,18 @@ def main():
             lab[int(r)][(int(st), n)] = "unknown" if v == "ambiguous" else v
         return {r: {k: lab[r].get(k, "correct") for k in reads[r]} for r in range(world)}
     solver = {pr: tables(run_solver(pr, "1"), world, n_steps, large) for pr in SOLVER_PRESETS}
+    # second reference solver (taskgen/z3/solver_b, another pilot's replay with its own starting layout)
+    with tempfile.TemporaryDirectory() as tmp:
+        dst = os.path.join(tmp, "all.json")
+        subprocess.run([sys.executable, "-I", "-B", os.path.join(SOLVER_B, "solve_b.py"), "--all", dst],
+                       env=dict(os.environ, APP_DIR=data), check=True)
+        ent_b = json.load(open(dst))
+    lab_b = {r: {} for r in range(world)}
+    for k, v in ent_b.items():
+        r, st, n = k.split("|")
+        lab_b[int(r)][(int(st), n)] = v
+    solver["solver_b"] = tables({r: {k: lab_b[r].get(k, "correct") for k in reads[r]} for r in range(world)},
+                                world, n_steps, large)
     no_hold_runs = {pr: tables(run_solver(pr, "0"), world, n_steps, large) for pr in SOLVER_PRESETS}
     acc = {}
     for t in TABLES:
@@ -391,8 +404,8 @@ def main():
         for key in replay[(GAPS_US[0], None)][t]:
             vals = [replay[gv][t][key] for gv in replay]
             acc[t][key] = [vals[0]] if len(set(vals)) == 1 and vals[0] != "unknown" else list(STATES)
-            # graded only if the reference solver gives the gold answer under every starting layout
-            if len(acc[t][key]) == 1 and any(solver[pr][t][key] != vals[0] for pr in SOLVER_PRESETS):
+            # graded only if both reference solvers give the gold answer (the first under every starting layout)
+            if len(acc[t][key]) == 1 and any(x[t][key] != vals[0] for x in solver.values()):
                 acc[t][key] = list(STATES)
     # the pilots' model: wrong on an entry only if it is wrong under every starting layout
     ideas["solver_no_hold"] = {t: {k: next((x[t][k] for x in no_hold_runs.values() if len(acc[t][k]) == 1
