@@ -2049,3 +2049,19 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
   - 最小时间差 4.9 ms。
   - 题目和 gold 都来自同一份录制 z3v16，gold 已和真实数字核对过（0 处判错）。
 - 第 1、3 题本来就有只用题目文件的参考解，今天重跑：都通过。
+
+### 模拟 Harbor 的参考解运行（2026-12-12，job 7153670，jaguar05）
+
+- 登录节点和 GPU 节点都没有 docker，Harbor 本身跑不了。GPU 节点有 `apptainer/1.3.6` 模块。
+- `build_dev/harness_emul.sbatch`：
+  - 拉 `python:3.11-slim` 镜像（和三道题的 Dockerfile 一样）；
+  - 把 data 放到 /app，tests 放到 /tests，solution 放到 /solution；
+  - 先跑 `/solution/solve.sh`，再跑 `/tests/test.sh`。
+
+| 题 | 参考解用时 | 参考解 reward | 不写答案时的 reward |
+|---|---|---|---|
+| 1 silent-divergence | 6 s | 1 | 0 |
+| 2 sharded-divergence | 2 s | 1 | 0 |
+| 3 offload-divergence | 24 s | 1 | 0 |
+
+- 还不是 Harbor 本身：没有用 docker build，没有断网，没有接 agent。
