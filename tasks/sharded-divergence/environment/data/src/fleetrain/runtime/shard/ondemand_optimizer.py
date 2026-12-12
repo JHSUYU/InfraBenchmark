@@ -359,11 +359,6 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
 
         self._link_all_hp_params()
 
-
-        from fleetrain.runtime.shard import param_slicing
-        param_slicing.reuse_buffers = max_reuse_distance == 0
-        param_slicing.empty_buffers = []
-
         if dist.get_rank(group=self.dp_process_group) == 0:
             log_memory_snapshot(f"After initializing Shard optimizer", force=True)
 
@@ -1189,8 +1184,8 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
                 new_grad_tensor = self.__grad_queue_flat_buffer.narrow(0, self.grad_queue_numel,
                                                                        param.grad.numel()).view_as(param.grad)
                 new_grad_tensor.copy_(param.grad, non_blocking=True)
-                if not get_accelerator().is_synchronized_device():
-                    param.grad.record_stream(get_accelerator().current_stream())
+
+
                 param.grad.data = new_grad_tensor
 
         self.grad_queue_params.append(param)
@@ -1917,9 +1912,6 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
         self.invalidate_secondary_tensor()
 
         self.timers.log(timer_names)
-
-
-        empty_buffers.clear()
 
         log_memory_snapshot('After shard_optimizer step', force=False)
         print_rank_0(f"------------------Finishing Step-----------------------")

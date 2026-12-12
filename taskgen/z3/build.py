@@ -1,7 +1,7 @@
-"""Build the Harbor task directory of task 2 (ZeRO stage 3, gathered parameter buffers kept and handed out again)
-from a real recorded run.
+"""Build the Harbor task directory of task 2 (ZeRO stage 3; a gradient copied into the reduction bucket while its
+memory is already back in the compute stream's pool) from a real recorded run.
 
-usage: build.py [--run runs/z3v] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3h] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -12,21 +12,21 @@ Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
                                             (repro/z3/make_patched.py)
 
 What the agent gets is derived mechanically, as for task 3 (taskgen/offload/build.py): the whole trace with only
-the public fields; no step markers, no buffer ids, no memory ranges, no code locations, no parameter names.
+the public fields; no step markers, no memory ranges, no code locations, no parameter names.
 
-Gold (tests/gold.json) comes from tracer/replay_z3.py on the internal trace (it knows which memory every operation
-touched, which parameter it was for, and which tensors autograd kept for the backward pass):
-    local_gradient  per rank, step, tensor: the gradient the rank computed before the averaging
+Gold (tests/gold.json) comes from tracer/grad_copy_z3.py on the internal trace (it knows which memory every
+operation touched and which parameter every bucket copy was for):
+    local_gradient  per rank, step, tensor: what the rank put into the averaging for that tensor
     applied         per step, tensor: the averaged gradient the optimizer used
-Its method was checked against the real numbers of a separate validation run (RUN/bug_validate; DECISIONS.md).
-An entry is graded only if the replay gives the same definite value when two unordered operations are called
-"simultaneous" within 0, 50 and 500 microseconds.
+Only the four kinds of large weight tensors are asked (fc1, fc2, the attention's input projection, the shared
+embedding / output weight): their gradients are the only blocks of more than 1 MiB on the compute stream, and where
+PyTorch's allocator puts them follows from sizes and order (build_dev/z3h_allocsim.py: 0 differences against the
+allocator's own log of the validation run). The method was checked against the real numbers of a separate
+validation run (RUN/bug_validate; DECISIONS.md). An entry is graded only if the label is the same when two
+unordered operations are called "simultaneous" within 0, 50 and 500 microseconds.
 
 NOT done (said so in DECISIONS.md): a reference solution that derives the answers from the agent's files only.
-What was checked instead: the one decision the trace has to settle - which kept buffer every gather gets
-(event.query() of each candidate) - follows from the visible times for every gather of the recording, with
-margins of milliseconds (build_dev/z3_pool_study.py, internal tags). solution/solve.py only writes the known
-answers (an oracle for the harness), it does not derive them.
+solution/solve.py only writes the known answers (an oracle for the harness), it does not derive them.
 """
 import argparse
 import collections
@@ -43,7 +43,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "tracer"))
 sys.path.insert(0, os.path.join(ROOT, "taskgen"))
-import replay_z3  # noqa: E402
+import grad_copy_z3  # noqa: E402
 from build_task import (EXTRA_RENAMES, FORBIDDEN, KEEP, SHIPPED_MODULES, TIME_KEYS,  # noqa: E402
                         strip_comments_and_docstrings, strip_recorder_blocks)
 
@@ -60,17 +60,16 @@ choose = _load(os.path.join(ROOT, "taskgen", "offload", "build.py"), "offload_bu
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(HERE, "static")
 STATIC1 = os.path.join(ROOT, "taskgen", "static")  # task 1: Dockerfile, test.sh, solve.sh
-GAPS_US = (0.0, 50.0, 500.0)
+GAPS_US = grad_copy_z3.GAPS_US
 STATES = ("correct", "wrong", "unknown")
 TABLES = ("local_gradient", "applied")
 QUESTIONS = {"local_gradient": 6, "applied": 4}
 QUESTION_SEED = 5
-SOURCE_FILE = "deepspeed/runtime/zero/partition_parameters.py"
-# The injected fault: free_param() keeps a gathered buffer with an event that covers only the GPU work issued on it
-# so far; _take_empty_buffer() hands it to the next gather of the same size once that event has completed (used by
-# all_gather_coalesced() and its handle's wait()). Tensors that autograd kept for the backward pass still point
-# into the buffer.
-FUNCTIONS = ("free_param", "_take_empty_buffer", "all_gather_coalesced", "_put_back")
+SOURCE_FILE = "deepspeed/runtime/zero/stage3.py"
+# The injected fault: __add_grad_to_ipg_bucket() copies the gradient into the bucket on the reduce stream and drops
+# the gradient's memory (param.grad.data = bucket slice) without record_stream().
+FUNCTIONS = ("__add_grad_to_ipg_bucket",)
+NOT_ACCEPTED = ("partition_grads", "__reduce_and_partition_ipg_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "z3", "deepspeed")
 EXTRA_MODULES = """deepspeed.runtime.zero.linear deepspeed.runtime.zero.parameter_offload
 deepspeed.runtime.zero.partition_parameters deepspeed.runtime.zero.partitioned_param_coordinator
@@ -79,50 +78,71 @@ deepspeed.runtime.swap_tensor.partitioned_param_swapper
 deepspeed.runtime.swap_tensor.partitioned_optimizer_swapper""".split()
 INSTRUCTION_MUST_NOT_MATCH = (r"\brac(e|es|y|ing)\b", r"synchroni", r"\bstream", r"overwr", r"\bstale\b", r"buffer",
                               r"\breus", r"\bpool", r"\bevent", r"\bsaved?\b", r"version", r"autograd", r"gather",
-                              r"\bfree(d|s|ing)?\b", r"releas", r"cach", r"persist", r"in.place", r"view")
+                              r"\bfree(d|s|ing)?\b", r"releas", r"cach", r"persist", r"in.place", r"view", r"bucket",
+                              r"alloc", r"record_stream", r"copy")
+DELAY_US = 1000.0  # "delayed": the read started at least this long after the host issued it
+MIB = 1 << 20
 
 
-def idea_variants():
-    """Simpler (wrong) ideas of what happened: (switches of replay_z3.replay_rank, of replay_z3.grad_labels)."""
-    return {
-        "self_harmful": ({"self_harmless": False}, {}),  # a later gather of the same weight into its memory hurts
-        "own_affected": ({}, {"own": True}),  # the weight's own gradient (and its bias's) suffers as well
-        "later_affected": ({}, {"later": True}),  # parameters used after the layer suffer as well
-        # every linear layer keeps, for the backward pass, a view of the memory its weight had in the forward pass
-        # (true for plain PyTorch; here the library has replaced the linear function by one that keeps the weight
-        # it is given; only where that is a view - the attention's input projection, split by PyTorch because the
-        # queries are not the same tensor as the keys - is old memory read)
-        "linear_keeps_view": ({"stale_view": ("fc1.weight", "fc2.weight", "out_proj.weight", "tok.weight")}, {}),
-        # the attention layer hands its parameter to the replaced linear function as a whole (true only for
-        # self-attention, where query, key and value are one tensor), so nothing reads old memory
-        "attention_immune": ({"fresh_view": ("attn.in_proj_weight",)}, {}),
-        # a wrong query third of an attention input projection reaches the layer's sink as well (it does not: the
-        # sink is only part of the keys and values)
-        "chunk_blind": ({}, {"chunk_blind": True}),
-        # a kept buffer only goes to a parameter of the same size (as in an exact-size pool)
-        "same_size_only": ({"same_size_only": True}, {}),
-        # wrong query or key thirds of the first block's attention (every position sees only itself) still change
-        # the gradients (they do not: softmax over one key is 1.0 whatever the scores)
-        "window_blind": ({}, {"window_blind": True}),
-        # the blocks that start as the identity (attention output projection and fc2 at zero) are like the others
-        # at step 0 (they are not: no gradient enters their attention or MLP)
-        "zero_start_blind": ({}, {"zero_start_blind": True}),
-        # a gather of another parameter into the memory read always brings other numbers (at step 0 a block that
-        # starts as a copy of another brings exactly the same ones)
-        "copy_blind": ({"copy_equal": False}, {}),
-    }
+def next_large_write(recs_by_seq, ops_after, read, compute_stream, same_bytes=None):
+    """The first op on the compute stream issued after `read` that writes a range of more than 1 MiB (of exactly
+    same_bytes bytes, if given)."""
+    for o in ops_after(read["seq"]):
+        if o["stream"] != compute_stream:
+            continue
+        for w in o.get("writes", ()):
+            if (w[2] > MIB and same_bytes is None) or w[2] == same_bytes:
+                return o
+    return None
 
 
-# Per table, the ideas each graded entry must defeat. Recording z3e (nn.MultiheadAttention with a key/value sink):
-# only the attention's input projection reads old memory (PyTorch splits its weight into views because the queries
-# are not the keys), and only that of block 0 from step 1 on; attention_immune is then the same as nothing_wrong.
-# Version 7, recording z3q2: pool_cleared (the optimizer's empty_buffers.clear() after each step taken to empty the
-# pool; it clears the list its module imported before the pool was rebound) misses 12 wrong local gradients at step
-# 1; copy_blind and window_blind change no decided entry on this recording. Every decided applied entry is correct.
+def idea_labels(recs, reads, gap):
+    """Simpler (wrong) ideas of what happened, per (step, parameter) of one rank; each is a dict like reads."""
+    ops = sorted((r for r in recs if r["type"] == "op"), key=lambda r: r["seq"])
+    seqs = [o["seq"] for o in ops]
+    import bisect
+
+    def ops_after(seq):
+        return ops[bisect.bisect_right(seqs, seq):]
+
+    compute_stream = collections.Counter(o["stream"] for o in ops).most_common(1)[0][0]
+    out = collections.defaultdict(dict)
+    for (s, p), e in reads.items():
+        rd = e["read"]
+        gold = e["labels"][gap]
+        delayed = rd["t_start_us"] - rd["t_submit_us"] >= DELAY_US
+        out["nothing_wrong"][(s, p)] = "correct"
+        # an entry is wrong when the reduction read it late (behind communication)
+        out["delayed_wrong"][(s, p)] = "wrong" if delayed else "correct"
+        # every large gradient goes through the bucket copy (the size check against reduce_bucket_size missed): a
+        # gradient that was not copied is taken as freed at once, overwritten by the next large block - which comes
+        # right after it in every block (the next fc2) but not after the last one (the shared weight)
+        if e["copied"]:
+            out["all_copied"][(s, p)] = gold
+        else:
+            nxt = next_large_write(None, ops_after, rd, compute_stream)
+            out["all_copied"][(s, p)] = "wrong" if delayed and nxt is not None and \
+                nxt["t_end_us"] + gap <= rd["t_start_us"] else "correct"
+        # a freed gradient is overwritten by the very next large block the compute stream gets (it is not when the
+        # attention projection's block of the layer before is still held for the reduce stream: the projection then
+        # goes there, and the gradient survives until the next fc2)
+        # / ... only by the next block of the same size
+        for name, same in (("next_alloc_overwrites", False), ("same_size_only", True)):
+            if not e["copied"]:
+                out[name][(s, p)] = "correct"
+                continue
+            nbytes = max(x[2] for x in rd["reads"])
+            nxt = next_large_write(None, ops_after, rd, compute_stream, nbytes if same else None)
+            out[name][(s, p)] = "wrong" if nxt is not None and nxt["t_end_us"] + gap <= rd["t_start_us"] else "correct"
+    return out
+
+
+# Per table, the ideas each graded entry must defeat. Filled in from the recording (see DECISIONS.md).
 PLAN = {
-    "local_gradient": [{"put_at_free"}, {"put_at_free"}, {"put_at_free"}, {"nothing_wrong"},
-                       {"nothing_wrong"}, {"linear_keeps_view", "self_harmful"}],
-    "applied": [{"put_at_free"}, {"put_at_free"}, {"put_at_free"}, {"own_affected"}],
+    "local_gradient": [{"delayed_wrong", "all_copied"}, {"delayed_wrong", "all_copied"}, {"nothing_wrong"},
+                       {"nothing_wrong"}, {"next_alloc_overwrites"}, {"same_size_only"}],
+    "applied": [{"delayed_wrong", "all_copied"}, {"nothing_wrong"}, {"next_alloc_overwrites"},
+                {"first_step_like_later"}],
 }
 
 
@@ -147,26 +167,20 @@ def neutral_train_script_z3(text):
     return re.sub(r"\n{4,}", "\n\n\n", text)
 
 
-def tables(per_rank, world, n_steps, names, grad_switches=None):
-    local = {}
-    for r in range(world):
-        rep = per_rank[r][0]
-        for s in range(n_steps):
-            lab = replay_z3.grad_labels({p: e["label"] for p, e in rep.get(s, {}).items()}, names, step=s,
-                                        **(grad_switches or {}))
-            for n in names:
-                local[(r, s, n)] = lab[n]
+def tables(per_rank_labels, world, n_steps, large):
+    """per_rank_labels[r][(step, param)] -> label. Returns {"local_gradient": {(r, s, p): v}, "applied": {(s, p): v}}."""
+    local = {(r, s, p): per_rank_labels[r][(s, p)] for r in range(world) for s in range(n_steps) for p in large}
     applied = {}
     for s in range(n_steps):
-        for n in names:
-            vs = [local[(r, s, n)] for r in range(world)]
-            applied[(s, n)] = "wrong" if "wrong" in vs else "unknown" if "unknown" in vs else "correct"
+        for p in large:
+            vs = [local[(r, s, p)] for r in range(world)]
+            applied[(s, p)] = "wrong" if "wrong" in vs else "unknown" if "unknown" in vs else "correct"
     return {"local_gradient": local, "applied": applied}
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3v"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3h"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -183,8 +197,9 @@ def main():
 
     # ---- library source (renamed), as in task 1
     pkg = os.path.abspath(args.lib)
-    patched = open(os.path.join(pkg, "runtime", "zero", "partition_parameters.py")).read()
-    assert "_take_empty_buffer" in patched, "not the task-2 copy of the library"
+    patched = open(os.path.join(pkg, "runtime", "zero", "stage3.py")).read()
+    body = patched.split("def __add_grad_to_ipg_bucket")[1].split("\n    def ")[0]
+    assert "copy_(param.grad" in body and "record_stream" not in body, "not the task-2 copy of the library"
     rec0 = open(os.path.join(args.run, "bug_traced", "trace", "rank0.recorder.json")).read()
     assert os.path.relpath(pkg, ROOT) + "/" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"
@@ -272,8 +287,10 @@ def main():
         shutil.copy2(os.path.join(base, rel), os.path.join(out, rel))
     sys.path.insert(0, os.path.join(ROOT, "repro", "z3"))
     from model import TinyLM
-    names = [n for n, _ in TinyLM().named_parameters()]
-    assert sorted(names) == sorted(replay_z3.model_names()), "replay_z3.model_names() does not match the model"
+    model = TinyLM()
+    names = [n for n, _ in model.named_parameters()]
+    sizes = {n: p.numel() for n, p in model.named_parameters()}
+    large = grad_copy_z3.large_names(names)
     cards = [json.load(open(os.path.join(args.run, "bug_traced", "trace", f"rank{r}.recorder.json")))["meta"]["gpu_name"]
              for r in range(world)]
     hardware = []
@@ -285,52 +302,18 @@ def main():
     hardware = "; ".join(("rank %d" % rs[0] if len(rs) == 1 else "ranks %d-%d" % (rs[0], rs[-1])) + ": " +
                          c.replace("NVIDIA ", "") for rs, c in hardware)
 
-    # ---- gold from the replay, for every gap and every idea
-    reps = {g: replay_z3.load_dir(os.path.join(args.run, "bug_traced", "trace"), g) for g in GAPS_US}
-    replay = {g: tables(reps[g], world, n_steps, names) for g in GAPS_US}
-    ideas = {}
-    for i, (rep_sw, grad_sw) in idea_variants().items():
-        per_rank = reps[GAPS_US[1]]
-        if rep_sw:
-            per_rank = {r: replay_z3.replay_rank(json.load(open(os.path.join(
-                args.run, "bug_traced", "trace", f"rank{r}.trace.json")))["records"], GAPS_US[1], **rep_sw)
-                for r in range(world)}
-        ideas[i] = tables(per_rank, world, n_steps, names, grad_sw)
-    ideas["nothing_wrong"] = {t: {k: "correct" for k in replay[GAPS_US[1]][t]} for t in TABLES}
-    # the pool is emptied after every step (it is not: the optimizer clears the list its module imported before the
-    # pool was rebound). Reads as build_dev/z3_pool_sim.py predicts them under that belief.
-    cl_file = os.path.join(args.run, "bug_traced", "pool_cleared_reads.json")
-    assert os.path.exists(cl_file), "run build_dev/z3_pool_sim.py RUN first"
-    cl = json.load(open(cl_file))
-    per_rank = {}
+    # ---- gold from the internal trace, for every gap; and the simpler ideas
+    reads, idea_per_rank = {}, collections.defaultdict(dict)
     for r in range(world):
-        rep = {s: {p: dict(e) for p, e in d.items()} for s, d in reps[GAPS_US[1]][r][0].items()}
-        for s in range(n_steps):
-            d = rep.setdefault(s, {})
-            for p in [p for p in d if "#" in p]:
-                d[p]["label"] = "correct"
-            for p, v in cl[str(r)].get(str(s), {}).items():
-                d.setdefault(p, {})["label"] = v
-        per_rank[r] = (rep, None)
-    ideas["pool_cleared"] = tables(per_rank, world, n_steps, names)
-    # version 8: a released buffer is back on the pool at once (it is not while the coalesced gather handle that
-    # handed it out is alive: the handle keeps its _GatherBuffer objects, and the coordinator holds the handle until
-    # the last parameter of that gather has been fetched).
-    pf_file = os.path.join(args.run, "bug_traced", "pool_put_at_free_reads.json")
-    if os.path.exists(pf_file):
-        pf = json.load(open(pf_file))
-        per_rank = {}
-        for r in range(world):
-            rep = {s: {p: dict(e) for p, e in d.items()} for s, d in reps[GAPS_US[1]][r][0].items()}
-            for s in range(n_steps):
-                d = rep.setdefault(s, {})
-                for p in [p for p in d if "#" in p]:
-                    d[p]["label"] = "correct"
-                for p, v in pf[str(r)].get(str(s), {}).items():
-                    d.setdefault(p, {})["label"] = v
-            per_rank[r] = (rep, None)
-        ideas["put_at_free"] = tables(per_rank, world, n_steps, names)
-    # the first step goes like the later ones (as if the pool already held kept buffers in its forward pass)
+        recs = json.load(open(os.path.join(args.run, "bug_traced", "trace", f"rank{r}.trace.json")))["records"]
+        reads[r] = grad_copy_z3.gradient_reads(recs, names, sizes)
+        assert set(reads[r]) == {(s, p) for s in range(n_steps) for p in large}, "a large gradient without its read"
+        for i, lab in idea_labels(recs, reads[r], GAPS_US[1]).items():
+            idea_per_rank[i][r] = lab
+    replay = {g: tables({r: {k: e["labels"][g] for k, e in reads[r].items()} for r in range(world)},
+                        world, n_steps, large) for g in GAPS_US}
+    ideas = {i: tables(per_rank, world, n_steps, large) for i, per_rank in idea_per_rank.items()}
+    # the first step goes like the later ones
     base = replay[GAPS_US[1]]
     ideas["first_step_like_later"] = {
         "local_gradient": {k: base["local_gradient"][(k[0], 1, k[2])] if k[1] == 0 else v
@@ -342,21 +325,15 @@ def main():
         for key in replay[GAPS_US[0]][t]:
             vals = [replay[g][t][key] for g in GAPS_US]
             acc[t][key] = [vals[0]] if len(set(vals)) == 1 and vals[0] != "unknown" else list(STATES)
-    # entries that hang on a pool lookup whose answer the trace does not show clearly (build_dev/z3_pool_sim.py ->
-    # RUN/bug_traced/pool_undecided.json): undecided, like the races of the replay
-    und_file = os.path.join(args.run, "bug_traced", "pool_undecided.json")
-    assert os.path.exists(und_file), "run build_dev/z3_pool_sim.py RUN first"
-    und = json.load(open(und_file))
-    for t in TABLES:
-        for key in und[t]:
-            acc[t][tuple(key)] = list(STATES)
-    print("undecided by unclear pool lookups:", {t: len(und[t]) for t in TABLES})
+    copied = collections.Counter((p.split(".")[-2] if p.startswith("blocks.") else p, e["copied"])
+                                 for r in range(world) for (s, p), e in reads[r].items())
+    print("large gradients copied into the bucket (kind, copied): count", dict(copied))
     for t in TABLES:
         dec = {k: v[0] for k, v in acc[t].items() if len(v) == 1}
         print(f"{t}: decided {len(dec)} {dict(collections.Counter(dec.values()))} undecided {len(acc[t]) - len(dec)}")
         for i in sorted(ideas):
             bad = [k for k, v in dec.items() if ideas[i][t].get(k) != v]
-            print(f"    idea {i:16s} wrong on {len(bad)}: gold " + str(dict(collections.Counter(dec[k] for k in bad))))
+            print(f"    idea {i:22s} wrong on {len(bad)}: gold " + str(dict(collections.Counter(dec[k] for k in bad))))
 
     # ---- questions
     rng = random.Random(QUESTION_SEED)
@@ -374,10 +351,16 @@ def main():
         f.write("{\n" + ",\n".join(' "%s": [\n%s\n ]' % (k, ",\n".join("  " + json.dumps(x) for x in v))
                                     for k, v in questions.items()) + "\n}\n")
     assert json.load(open(os.path.join(data, "questions.json"))) == questions
+    # the method's name-mangled form, with the class name as the agent's copy of the source has it
+    shipped_src = open(os.path.join(data, "src", rename_path(SOURCE_FILE))).read()
+    mangled = []
+    for f in FUNCTIONS:
+        head = shipped_src[:shipped_src.index("def " + rename(f) + "(")]
+        mangled.append("_" + re.findall(r"^class (\w+)", head, re.M)[-1] + rename(f))
     gold = {
-        "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS],
-                   "functions_not_accepted_examples": [rename("fetch_sub_module"), rename("release_sub_module")]},
-        "produced_by": "taskgen/z3/build.py from tracer/replay_z3.py",
+        "source": {"source_file_suffix": rename_path(SOURCE_FILE), "functions": [rename(f) for f in FUNCTIONS] + mangled,
+                   "functions_not_accepted_examples": [rename(f) for f in NOT_ACCEPTED]},
+        "produced_by": "taskgen/z3/build.py from tracer/grad_copy_z3.py",
         "gaps_us": list(GAPS_US),
     }
     for t in TABLES:

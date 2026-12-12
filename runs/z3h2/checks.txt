@@ -1,0 +1,24 @@
+rank 0: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 1: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 2: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 3: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 0: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 1: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 2: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 3: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 0: delayed frees whose order against a neighbouring large allocation matters: 42; smallest time apart 31.869 ms; all: [31.9, 32.3, 32.3, 32.4, 32.5, 32.7, 32.8, 33.1, 33.2, 33.6, 34.1, 34.5]
+rank 1: delayed frees whose order against a neighbouring large allocation matters: 37; smallest time apart 14.35 ms; all: [14.3, 14.4, 15.0, 33.6, 34.2, 34.3, 34.5, 34.8, 35.4, 37.2, 38.5, 42.7]
+rank 2: delayed frees whose order against a neighbouring large allocation matters: 17; smallest time apart 13.637 ms; all: [13.6, 32.0, 32.5, 32.8, 32.9, 33.3, 62.8, 62.8, 62.9, 64.6, 75.1, 98.1]
+rank 3: delayed frees whose order against a neighbouring large allocation matters: 10; smallest time apart 35.718 ms; all: [35.7, 36.1, 45.9, 46.4, 46.4, 47.4, 48.8, 83.7, 86.5, 94.0]
+Traceback (most recent call last):
+  File "/u/vnr3ne/InfraBenchmark/build_dev/z3h_check.py", line 16, in <module>
+##### bug_traced
+    g = gradient_reads(recs, names, sizes)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/u/vnr3ne/InfraBenchmark/tracer/grad_copy_z3.py", line 109, in gradient_reads
+    assert len(own) == len(missing), (s, len(own), missing)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (3, 10, ['blocks.5.attn.in_proj_weight', 'blocks.4.fc2.weight', 'blocks.4.fc1.weight', 'blocks.4.attn.in_proj_weight', 'blocks.3.fc2.weight', 'blocks.3.fc1.weight', 'blocks.3.attn.in_proj_weight', 'blocks.2.fc2.weight', 'blocks.2.fc1.weight', 'blocks.2.attn.in_proj_weight', 'blocks.1.fc2.weight', 'blocks.1.attn.in_proj_weight', 'blocks.0.fc2.weight', 'blocks.0.fc1.weight', 'blocks.0.attn.in_proj_weight', 'tok.weight'])
+##### bug_validate
+copied/delayed/label: {(False, False, 'correct'): 66, (True, False, 'correct'): 134, (False, True, 'correct'): 158, (True, True, 'correct'): 125, (True, True, 'wrong'): 125}
+validate (copied, label, real): {(False, 'correct', 'correct'): 224, (True, 'correct', 'correct'): 259, (True, 'wrong', 'wrong'): 125}

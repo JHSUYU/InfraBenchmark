@@ -36,7 +36,7 @@ There is no GPU here and the training cannot be re-run.
 ## Your job
 
 1. Find the root cause in the library source.
-2. Work out what it did in the recorded run, for the 12 entries listed in
+2. Work out what it did in the recorded run, for the 11 entries listed in
    `questions.json`.
 
    In every training step each rank computes, from its own batch, a gradient

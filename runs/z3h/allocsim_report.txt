@@ -1,0 +1,8 @@
+rank 0: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 1: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 2: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 3: allocations in recorded segments 171, simulated offset differs 0; in older blocks 9
+rank 0: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 1: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 2: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]
+rank 3: first overlapping later allocation differs for 7 of 168 blocks [90, 156, 222, 288, 354, 420, 486]

@@ -1,0 +1,191 @@
+wrote 50 files to /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/fleetrain, 644 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/rename_map.json
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+large gradients copied into the bucket (kind, copied): count {('fc2', True): 192, ('fc1', True): 192, ('attn', False): 192, ('tok.weight', False): 32}
+local_gradient: decided 607 {'correct': 411, 'wrong': 196} undecided 1
+    idea all_copied             wrong on 123: gold {'correct': 123}
+    idea delayed_wrong          wrong on 231: gold {'correct': 231}
+    idea first_step_like_later  wrong on 29: gold {'correct': 29}
+    idea next_alloc_overwrites  wrong on 28: gold {'correct': 28}
+    idea nothing_wrong          wrong on 196: gold {'wrong': 196}
+    idea same_size_only         wrong on 25: gold {'wrong': 17, 'correct': 8}
+applied: decided 152 {'correct': 77, 'wrong': 75} undecided 0
+    idea all_copied             wrong on 42: gold {'correct': 42}
+    idea delayed_wrong          wrong on 70: gold {'correct': 70}
+    idea first_step_like_later  wrong on 11: gold {'correct': 11}
+    idea next_alloc_overwrites  wrong on 2: gold {'correct': 2}
+    idea nothing_wrong          wrong on 75: gold {'wrong': 75}
+    idea same_size_only         wrong on 6: gold {'wrong': 6}
+{
+ "task_dir": "tasks/sharded-divergence",
+ "library_py_files": 50,
+ "per_rank": {
+  "0": {
+   "records": 14698,
+   "dropped_internal_records": 1608
+  },
+  "1": {
+   "records": 14679,
+   "dropped_internal_records": 1608
+  },
+  "2": {
+   "records": 14538,
+   "dropped_internal_records": 1608
+  },
+  "3": {
+   "records": 14601,
+   "dropped_internal_records": 1608
+  }
+ },
+ "entries": {
+  "local_gradient": {
+   "correct": 411,
+   "wrong": 196,
+   "not graded": 1
+  },
+  "applied": {
+   "correct": 77,
+   "wrong": 75
+  }
+ },
+ "questions": {
+  "local_gradient": [
+   [
+    [
+     3,
+     6,
+     "blocks.4.fc1.weight"
+    ],
+    "correct",
+    [
+     "delayed_wrong",
+     "next_alloc_overwrites"
+    ]
+   ],
+   [
+    [
+     1,
+     7,
+     "blocks.0.fc1.weight"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     3,
+     1,
+     "blocks.2.fc2.weight"
+    ],
+    "wrong",
+    [
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     2,
+     7,
+     "blocks.1.fc1.weight"
+    ],
+    "wrong",
+    [
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ],
+   [
+    [
+     0,
+     3,
+     "blocks.3.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     1,
+     2,
+     "blocks.2.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     0,
+     4,
+     "blocks.0.fc1.weight"
+    ],
+    "wrong",
+    [
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ]
+  ],
+  "applied": [
+   [
+    [
+     3,
+     "blocks.5.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     6,
+     "blocks.2.fc1.weight"
+    ],
+    "wrong",
+    [
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     5,
+     "blocks.0.fc1.weight"
+    ],
+    "correct",
+    [
+     "delayed_wrong",
+     "next_alloc_overwrites"
+    ]
+   ],
+   [
+    [
+     0,
+     "blocks.1.fc2.weight"
+    ],
+    "correct",
+    [
+     "delayed_wrong",
+     "first_step_like_later"
+    ]
+   ]
+  ]
+ },
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/ondemand_optimizer.py",
+  "functions": [
+   "__push_to_grad_queue",
+   "_FleetrainShardOptimizer_Ondemand__push_to_grad_queue"
+  ],
+  "functions_not_accepted_examples": [
+   "partition_grads",
+   "__sync_and_split_grad_queue"
+  ]
+ }
+}

@@ -1796,19 +1796,6 @@ class FleetrainEngine(Module):
             for module in self.module.modules():
                 module._parameters._in_forward = True
 
-        if self.shard_optimization_partition_weights() and self.module.training:
-
-
-            coordinator = self.optimizer.param_offload_hooks.get_param_coordinator(training=True)
-            if coordinator.is_complete_trace():
-                budget = self.shard_prefetch_bucket_size()
-                for param in coordinator.upcoming_params():
-                    if param.ft_status != ShardParamStatus.NOT_AVAILABLE or param.ft_numel > budget:
-                        continue
-                    handle = param.all_gather_coalesced([param])
-                    coordinator.track_inflight(param, handle)
-                    budget -= param.ft_numel
-
         self._start_timers(self.engine_timers.forward_timers)
 
         if self.training_dataloader is None:

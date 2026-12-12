@@ -133,20 +133,6 @@ class PartitionedParameterCoordinator:
     def is_complete_trace(self) -> bool:
         return self.__trace_mode == ShardTraceMode.COMPLETE
 
-    def upcoming_params(self):
-
-        seen = set()
-        for module in self.__submodule_order[self.__step_id:]:
-            for param in iter_params(module, recurse=od_leaf_module(module)):
-                if param not in seen:
-                    seen.add(param)
-                    yield param
-
-    def track_inflight(self, param, handle) -> None:
-
-        self.__n_available_params += param.ft_numel
-        self.__inflight_param_registry[param] = handle
-
     def is_invalid_trace(self) -> bool:
         return self.__trace_mode == ShardTraceMode.INVALID
 

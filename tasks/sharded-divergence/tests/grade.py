@@ -14,7 +14,7 @@ gold.json lists the entries of /app/questions.json and, per entry,
 Every listed entry must be present exactly once (or several times with the same value) with one of the allowed
 values. Entries that are not listed are ignored.
 
-gold.json is produced by a program (tracer/replay_z3.py) from the internal (unstripped) recording of the
+gold.json is produced by a program (tracer/grad_copy_z3.py) from the internal (unstripped) recording of the
 same run. The accepted source location is listed in gold.json under "source".
 """
 import json

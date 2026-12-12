@@ -51,7 +51,7 @@ class Block(nn.Module):
 
 class TinyLM(nn.Module):
 
-    def __init__(self, vocab=4096, dim=256, heads=4, hidden=(512, 512, 512, 512, 512, 512),
+    def __init__(self, vocab=1024, dim=320, heads=4, hidden=(896, 896, 896, 896, 896, 896),
                  windows=(1, 2, 4, 8, 16, 32), context=32, init=True):
         super().__init__()
         self.vocab, self.context = vocab, context
