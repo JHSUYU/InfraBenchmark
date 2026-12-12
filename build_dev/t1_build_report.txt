@@ -1,0 +1,181 @@
+wrote 41 files to /u/vnr3ne/InfraBenchmark/tasks/silent-divergence/.disguise_tmp/fleetrain, 644 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/silent-divergence/.disguise_tmp/rename_map.json
+{
+ "task_dir": "tasks/silent-divergence",
+ "library_py_files": 41,
+ "per_rank": {
+  "0": {
+   "records_total": 7637,
+   "records_given": 6490,
+   "starts_after_handoff": 1,
+   "waits_for_events_recorded_before_the_cut": 0
+  },
+  "1": {
+   "records_total": 4757,
+   "records_given": 3804,
+   "starts_after_handoff": 5,
+   "waits_for_events_recorded_before_the_cut": 0
+  },
+  "2": {
+   "records_total": 4813,
+   "records_given": 3921,
+   "starts_after_handoff": 3,
+   "waits_for_events_recorded_before_the_cut": 0
+  },
+  "3": {
+   "records_total": 4829,
+   "records_given": 3768,
+   "starts_after_handoff": 7,
+   "waits_for_events_recorded_before_the_cut": 0
+  }
+ },
+ "steps": [
+  2,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "all_entries_handed_over": {
+  "intact": 1361,
+  "not graded": 446,
+  "corrupted": 41
+ },
+ "all_entries_applied": {
+  "correct": 252,
+  "not graded": 173,
+  "wrong": 37
+ },
+ "asked_handed_over": {
+  "not graded": 1,
+  "intact": 3,
+  "not_recorded": 1,
+  "corrupted": 2
+ },
+ "asked_applied": {
+  "correct": 2,
+  "not_recorded": 1,
+  "not graded": 1,
+  "wrong": 1
+ },
+ "sets_of_ranks_at_fault_over_all_decided_applied_entries (inputs, outputs)": {
+  "([], [])": 252,
+  "([2], [])": 2
+ },
+ "decided_wrong_applied_entries_by_kind": {
+  "only inputs": 2
+ },
+ "questions": {
+  "rank 1": [
+   "5:blocks.1.fc1.bias=?",
+   "6:blocks.1.fc1.bias=corrupted"
+  ],
+  "rank 3": [
+   "2:blocks.5.attn.in_proj_weight=intact",
+   "5:blocks.4.fc2.bias=intact",
+   "6:blocks.5.ln1.bias=intact"
+  ],
+  "rank 2": [
+   "1:blocks.1.ln2.weight=not_recorded",
+   "2:blocks.1.fc1.bias=corrupted"
+  ],
+  "applied": [
+   "3:blocks.5.attn.in_proj_weight=correct",
+   "1:blocks.3.attn.out_proj.weight=not_recorded",
+   "3:blocks.4.attn.out_proj.weight=?",
+   "4:blocks.5.attn.in_proj_weight=correct",
+   "5:blocks.1.fc2.weight=wrong"
+  ]
+ },
+ "orders_the_trace_cannot_rule_out": [
+  {
+   "linear_bias_first": true,
+   "norm_weight_first": true,
+   "in_proj_bias_first": true,
+   "out_proj_bias_first": false
+  },
+  {
+   "linear_bias_first": true,
+   "norm_weight_first": false,
+   "in_proj_bias_first": true,
+   "out_proj_bias_first": true
+  },
+  {
+   "linear_bias_first": true,
+   "norm_weight_first": false,
+   "in_proj_bias_first": true,
+   "out_proj_bias_first": false
+  }
+ ],
+ "entries_not_graded_because_they_depend_on_such_an_order": {
+  "handed_over": 11,
+  "applied": 11,
+  "kept": 0
+ },
+ "overview (I intact, C corrupted / correct, W wrong, ? not graded)": {
+  "rank 0 step 2": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 0 step 3": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 0 step 4": "IIIIIIIIIIII??????IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 0 step 5": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 0 step 6": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 0 step 7": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 1 step 2": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 1 step 3": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 1 step 4": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 1 step 5": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 1 step 6": "IIIIIIIIIIIIIIIIIIIC?CCCC???????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 1 step 7": "IIIIIIIIIIIIIIIIIIIC?CCCC???????????IIIIIII?????????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 2": "IIIIIIIIIIIIIIIIIII????CCC??????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 3": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 4": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 5": "IIIIIIIIIIIIIIIIIII????CCC??????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 6": "IIIIIIIIIIIIIIIIIII????CCC??????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 2 step 7": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIIIC???C????????????IIIIIIIIIIIIIIIII",
+  "rank 3 step 2": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII?????IIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 3 step 3": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 3 step 4": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "rank 3 step 5": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII??CCCCC??????????IIIIIIIIIIIIIIIII",
+  "rank 3 step 6": "IIIIIIIIIIIIIIIIIII?????????????????IIIIIII??CCCCC??????????IIIIIIIIIIIIIIIII",
+  "rank 3 step 7": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII",
+  "applied step 2": "CCCCCCCCCCCCCCCCCCC????WWW??????????CCCCCCCW???W????????????CCCCCCCCCCCCCCCCC",
+  "applied step 3": "CCCCCCCCCCCCCCCCCCC?????????????????CCCCCCCW???W????????????CCCCCCCCCCCCCCCCC",
+  "applied step 4": "CCCCCCCCCCCC??????C?????????????????CCCCCCCW???W????????????CCCCCCCCCCCCCCCCC",
+  "applied step 5": "CCCCCCCCCCCCCCCCCCC????WWW??????????CCCCCCCW?WWWWW??????????CCCCCCCCCCCCCCCCC",
+  "applied step 6": "CCCCCCCCCCCCCCCCCCCW?WWWWW??????????CCCCCCCW?WWWWW??????????CCCCCCCCCCCCCCCCC",
+  "applied step 7": "CCCCCCCCCCCCCCCCCCCW?WWWW???????????CCCCCCCW???W????????????CCCCCCCCCCCCCCCCC"
+ },
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/flat_optimizer.py",
+  "functions": [
+   "flush_grad_queue",
+   "push_grad_to_queue"
+  ],
+  "functions_not_accepted_examples": [
+   "sync_flat_grads",
+   "backward"
+  ]
+ },
+ "memory_writes_by_unrelated_operations": {
+  "aten::embedding_dense_backward": 33,
+  "aten::add": 18
+ },
+ "how_the_questions_were_chosen": {
+  "answered_wrongly_by_idea": {
+   "fresh": 3,
+   "previous": 8,
+   "unregistered": 8,
+   "first_freed": 5,
+   "lifo": 0,
+   "held": 0,
+   "lowest": 0
+  }
+ },
+ "reference_solution_vs_replay": {
+  "entries": 8316,
+  "agree": 8027,
+  "reference_unknown_replay_definite": 277,
+  "replay_unknown_reference_definite": 12,
+  "contradictions": [],
+  "n_contradictions": 0
+ }
+}

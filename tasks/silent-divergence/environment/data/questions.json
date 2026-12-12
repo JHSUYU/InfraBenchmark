@@ -1,18 +1,18 @@
 {
  "handed_over": [
   {"rank": 1, "step": 5, "tensor": "blocks.1.fc1.bias"},
-  {"rank": 3, "step": 5, "tensor": "blocks.4.fc2.bias"},
+  {"rank": 3, "step": 2, "tensor": "blocks.5.attn.in_proj_weight"},
   {"rank": 2, "step": 1, "tensor": "blocks.1.ln2.weight"},
+  {"rank": 3, "step": 5, "tensor": "blocks.4.fc2.bias"},
+  {"rank": 3, "step": 6, "tensor": "blocks.5.ln1.bias"},
   {"rank": 1, "step": 6, "tensor": "blocks.1.fc1.bias"},
-  {"rank": 2, "step": 2, "tensor": "blocks.1.fc1.bias"},
-  {"rank": 2, "step": 7, "tensor": "blocks.3.fc1.weight"},
-  {"rank": 3, "step": 2, "tensor": "blocks.5.attn.in_proj_weight"}
+  {"rank": 2, "step": 2, "tensor": "blocks.1.fc1.bias"}
  ],
  "applied": [
   {"step": 3, "tensor": "blocks.5.attn.in_proj_weight"},
   {"step": 1, "tensor": "blocks.3.attn.out_proj.weight"},
   {"step": 3, "tensor": "blocks.4.attn.out_proj.weight"},
-  {"step": 5, "tensor": "blocks.1.fc2.weight"},
-  {"step": 4, "tensor": "blocks.5.attn.in_proj_weight"}
+  {"step": 4, "tensor": "blocks.5.attn.in_proj_weight"},
+  {"step": 5, "tensor": "blocks.1.fc2.weight"}
  ]
 }

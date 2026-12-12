@@ -2080,3 +2080,35 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 - 规则：都只在沙箱里读写，没联网、没 git、没开别的 agent。36a 有两次过长输出被工具自动存到沙箱外，它没打开；36b 多数脚本用 PATH 里的 `python3`。
 - 存档 `build_dev/pilots/pilot36a`、`pilot36b`。删除第 16 版试做存档 pilot35a/b（参考解的代码已在 `taskgen/z3/solver/`）。
 - 结论：三道题最新版的试做都没通过。第 1 题 v8：6/10、6/10；第 2 题 v16b：3/10、3/10；第 3 题 v5：6/12、6/12。
+
+### 真的 Harbor 跑了参考解（2026-12-12，job 7153737，jaguar05）
+
+- Harbor 0.28.0 装在 `build_dev/harbor_pkg/venv`。Python 3.12 由 uv 装在 `.cache/uv_python`。
+  - 我先错装到了家目录 `~/.local/share/uv/python`，发现后删了那两项（我 08:14 刚建的），重装在项目里。
+- 用 Harbor 自带的 `singularity` 后端（GPU 节点的 apptainer 1.3.6；加了一个 `singularity` → `apptainer` 的小脚本）。
+  - 这个后端不会照 Dockerfile 建镜像，要现成镜像。所以每道题用 `python:3.11-slim` 加 `environment/data` → `/app` 建一个 .sif（和 Dockerfile 做的一样）。
+  - 题目的运行副本在 task.toml 里加 `docker_image = <.sif>`；`tasks/` 里的题不改。
+- 关了遥测（`HARBOR_TELEMETRY=0`），HOME 指到项目里。
+- 命令：`harbor trials start -p <题> -a oracle|nop -e singularity`。
+
+| 题 | oracle（跑 solution/solve.sh）reward | nop（什么都不做）reward | exception_info |
+|---|---|---|---|
+| 1 silent-divergence（旧题目） | 1.0 | 0.0 | 无 |
+| 2 sharded-divergence v16b | 1.0 | 0.0 | 无 |
+| 3 offload-divergence v5 | 1.0 | 0.0 | 无 |
+
+- 每个 trial 用 33–59 秒。退出时打印 "Event loop is closed"，那是结果写完后清理时的噪音。
+- 和 docker 后端的区别：没有用 docker build；singularity 和主机共用网络，没有断网；没有接 LLM agent（要 API key，要花钱）。
+
+### 第 1 题第 8b 版：多选看出 `buf_0` 才能答对的题（2026-12-12，录制不变 runs/v8）
+
+- 第 8 版两次试做都是 6/10，错的 4 道都是没看出 `buf_0`（对应"思路" `first_freed`）。
+- `first_freed` 在全部计分条目里错 44 条：handed_over 22 条（都是真实完好的），applied 22 条（都是真实正确的）。
+- 选题规则还要求：handed_over 至少 2 道 corrupted、2 道 intact；applied 至少 1 道 wrong、1 道 correct。所以最多 5 道能对准 `first_freed`（以前 4 道）。
+- 改动：`choose_questions` 先选 `first_freed` 答错的条目，直到 5 道（`FF_TARGET`）。
+  - 各思路答错的题数：fresh 4→3、previous 8、unregistered 8、first_freed 4→5。
+  - 按 `first_freed` 答会得 5/10（以前 6/10）。
+- 检查：
+  - 参考解（只用题目文件）通过；
+  - `taskgen/test_grader.py`：6 个该接受、66 个该拒绝的答案全部判对；
+  - gold 和真实录制没变（同一份 runs/v8）。

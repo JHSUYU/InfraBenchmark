@@ -245,6 +245,7 @@ def choose_questions(acc_h, acc_a, naive, names, world, steps, all_steps):
     that every wrong idea answers at least TARGET of them wrongly (as far as the run allows), with at least two
     corrupted and two intact handed_over entries and at least one wrong and one correct applied entry."""
     TARGET = 2
+    FF_TARGET = 5
     rng = random.Random(QUESTION_SEED)
     missing = [s for s in all_steps if s not in steps]
     assert missing, "need a step that is not completely in the trace"
@@ -274,7 +275,10 @@ def choose_questions(acc_h, acc_a, naive, names, world, steps, all_steps):
             gain = sum(max(0, TARGET - covered[m]) for m in wrong_ideas[key])
             # no two questions about the same rank, step and bucket neighbourhood
             same = sum(1 for c in chosen if c[0] == t and c[1:-1] == key[1:-1])
-            return (gain, -same, len(wrong_ideas[key]))
+            # first the entries that need the hold of buf_0 (both pilots of version 8 missed it), as many as the
+            # categories above allow
+            ff = int("first_freed" in wrong_ideas[key] and covered["first_freed"] < FF_TARGET)
+            return (ff, gain, -same, len(wrong_ideas[key]))
         best = max((k for k in order if score(k) is not None), key=score)
         chosen.append(best)
         budget[best[0]] -= 1
