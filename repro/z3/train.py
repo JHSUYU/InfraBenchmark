@@ -99,7 +99,7 @@ def main():
                 if recorder._prof is None:
                     return _orig_take(numel)
                 looked = []
-                for buffer, event in reversed(_pp.empty_buffers):
+                for buffer, event, *_ in reversed(_pp.empty_buffers):
                     if buffer.numel() >= numel:
                         done = event.query()
                         looked.append({"range": recorder._access(buffer), "numel": buffer.numel(),
@@ -107,11 +107,23 @@ def main():
                         if done:
                             break
                 out = _orig_take(numel)
+                got = getattr(out, "tensor", out)  # (version 8: a _GatherBuffer)
                 recorder._add("pool_take", numel=numel, looked=looked,
-                              got=recorder._access(out) if out is not None else None)
+                              got=recorder._access(got) if got is not None else None)
                 return out
 
             _pp._take_empty_buffer = _take
+        if hasattr(_pp, "_put_back"):
+            # version 8: a kept buffer goes back on the pool when the last reference to its _GatherBuffer is gone
+            _orig_put = _pp._put_back
+
+            def _put(kept):
+                if recorder._prof is not None and kept[1] is not None:
+                    recorder._add("pool_put", range=recorder._access(kept[0]),
+                                  event=recorder._events.get(kept[1].cuda_event))
+                return _orig_put(kept)
+
+            _pp._put_back = _put
     vstore = None
     if args.validate:
         # Keep a private copy of every gradient this rank computes. The hook has

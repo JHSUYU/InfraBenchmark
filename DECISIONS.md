@@ -1715,3 +1715,57 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
     [3,0,blocks.0.attn.in_proj_bias] 错；[3,0,blocks.4.attn.in_proj_weight] 对；[2,6,blocks.0.ln2.bias] 对。
   - applied：[0,blocks.4.attn.out_proj.bias]、[1,blocks.0.attn.in_proj_bias]、[1,blocks.1.ln2.bias]、[2,blocks.0.fc1.weight]，都是对。
 - 已知答案 10/10；22 个单处改动的答案全部不通过。
+
+### 第 2 题第 7 版试做 2 次（2026-12-11，提交 `3c01e9a`，Claude Opus 5.5，并行，沙箱只有题目文件）
+
+| | 结果 | 计分题 | 用时 | token | 工具调用 |
+|---|---|---|---|---|---|
+| 29a | 接受 | 10/10 | 29 分 16 秒 | 13.4 万 | 73 |
+| 29b | 接受 | 10/10 | 30 分 36 秒 | 13.5 万 | 66 |
+
+- 两次都看出了"清不掉的池子"（`import *` 拿到的旧列表），也都看出窗口、从 0 开始的层、拷贝层。两次都把协调器和池子完整重放（每个 rank 2716 个记录全部对上）。
+- 规则：29a 大部分脚本用 PATH 里的 `python3`；两次都有工具自动把长输出存到沙箱外，都没打开；29b 有一次 `ls -la` 显示了上级目录那一行。没联网、没 git。
+- 结论：池子是显式的列表，谁放回、谁取走都写在代码里，agent 会照着代码一条条模拟，Python 名字绑定这一类也挡不住。
+
+## 第 2 题第 8 版设计：池子的"放回"由对象的生命周期决定（2026-12-11）
+
+- 思路：第 1 题和第 3 题挡住所有试做的，都是"一个对象被某处引用着，比 agent 以为的活得久"（`buf_0`、循环变量 `staging`）。第 2 题的池子是显式列表，引用不影响它。
+  第 8 版让放回池子这件事也由引用决定。
+- 库的改动（`repro/z3/make_patched.py` 的第 1–4、7、8 条）：
+  - 从池子取出的缓冲区包在 `_GatherBuffer` 里（`weakref.finalize`）：最后一个引用消失时，才把它放回池子（`_put_back`），而且只放回已经释放过的（`free_param` 把事件交给它）。
+  - `free_param` 记录事件、把参数上的引用去掉；没有别的引用时，和第 7 版一样立刻放回。
+  - 合并收集的句柄（`AllGatherCoalescedHandle`）把它从池子里拿出的 `_GatherBuffer` 存在 `self.gather_buffers`。注释写的理由是："复制还在排队时不能再交出去"。
+  - 隐藏的事实：协调器的 `__inflight_param_registry` 里，同一次收集的每个参数都指向同一个句柄，取到一个参数就弹出一个。所以句柄要等这次收集的**最后一个**参数被取用才消失。
+    预取会把几个模块的参数合成一次收集，所以先用完、先释放的参数，缓冲区要等后面模块的参数被取用时才回到池子，而且是排在最后（最先被拿走）。
+  - 事件仍在 `free_param` 里记录（trace 里释放记录的位置和第 7 版一样）；放回的时刻 trace 里看不到。
+- 记录器：train.py 包一层 `_put_back`，记内部记录 `pool_put`（join.py 放行）；公平性模拟按 `pool_put` 放回，另算错误想法 `put_at_free`（释放时就放回）。出题器加这个想法。
+- 接受的函数加上 `_put_back`。
+- 录制：`runs/z3r`（adriatic02 + lynx03，job 7151497）、`runs/z3r2`（adriatic01 + lynx04，job 7151498）。
+
+### 第 2 题第 8 版：第一轮录制（2026-12-11）
+
+- `runs/z3r`、`runs/z3r2`：磁盘配额又满了，日志不完整，作废。删掉已不用的录制里的大文件（22.9 GiB）后重录。
+- 重录 `runs/z3s`（adriatic02 + lynx03，job 7151509）、`runs/z3s2`（adriatic01 + lynx04，job 7151510）、`runs/z3s_pf1m`（adriatic03 + lynx06，预取 1000000，job 7151513）：
+  - 三份的 buggy 运行都和干净运行不同（82/82 个张量，从第 1 步起 loss 不同）。
+  - 数值验证：z3s 140 错 / 2484 对，z3s2 154 / 2470，z3s_pf1m 79 / 2227 / 318 不确定，判错 0。
+  - 预取 1000000 时，"释放时就放回"这个错误想法和真实情况**完全一样**（4 个 rank 都 0 处不同）：陷阱不起作用，不用。
+  - 预取 300000（z3s）：每个 rank 有 3–6 次读数，"释放时就放回"会判错，都在第 0 层，第 6、7 步。
+- 发现两处要改：
+  - z3s2 的 rank 2、3：profiler 把 2600 多个 GPU kernel 没对到算子上（时钟偏了约 -54 微秒）。trace 里算子缺了 kernel，不能出题。出题器现在检查这一点，有这种情况就拒绝。
+  - 记录里"事件完成了吗"的答案来自库查询之前的一次查询，两次之间事件可能刚好完成（z3s rank 0 有 3 处）。模拟改成从库实际拿到的缓冲区倒推库自己看到的答案；改后 4 个 rank 和重放 0 处不同。
+  - 晚放回的缓冲区排到池子最后，会最先被拿走；几块一起放回时先后取决于 CPython 释放列表的顺序，太隐蔽，不适合计分。
+    库改成：池子按**释放的先后**排（`_put_back` 按释放编号插入）。晚放回只决定"什么时候能被拿到"，不改变顺序。模拟同样改。
+- 按新库重录：`runs/z3t`（adriatic02 + lynx03，job 7151537）、`runs/z3t2`（adriatic03 + lynx06，job 7151538）。
+
+## 清理旧版本（2026-12-11，用户要求："旧版本全部删除，不要了。只保留当下最新的"）
+
+- 保留：
+  - 第 1 题第 8 版：`tasks/silent-divergence`、`runs/v8`、`third_party/injected_v8`、`repro/injected_bug_v8.patch`、`repro/record_v8.sbatch`、试做 `runs/pilot9a`、`runs/pilot9b`。
+  - 第 3 题第 5 版：`tasks/offload-divergence`、`runs/off7`、`third_party/offload_v5`、`repro/offload/injected_bug_v5.patch`、试做 `build_dev/pilots/pilot28a`、`pilot28b`。
+  - 第 2 题：第 8 版的库 `third_party/z3`、录制 `runs/z3t`、`runs/z3t2`。`tasks/sharded-divergence` 还是第 7 版，等第 8 版出题时被替换。
+    第 7 版试做 `build_dev/pilots/pilot29a`、`pilot29b` 留着（第 2 题最近一次测过的结果）。
+  - 实测 PyTorch / DeepSpeed 行为的小实验结果（`runs/probe`、`runs/z3probe*`、`runs/offprobe`、`runs/offuntie`、`runs/offclip`、`runs/hetero_smoke`）：不是题目的版本，是题目依据的事实，留着。
+  - 说明文档里旧版本的记录都留着。
+- 删除：其余所有录制（第 1 题 v4–v7、第 3 题 off1–off6、第 2 题 z3a–z3s 和旧试做的 runs/pilot4–12）、旧库副本（`injected`、`offload`、`offload_fix`、`offload_v4a`、`offload_v4b`）、旧补丁和旧录制脚本、`build_dev` 里旧版本的出题结果和研究脚本、旧试做存档。
+- 构建脚本、测试和录制脚本的默认路径都改到最新版本。
+- 进过 git 的旧文件在本地 git 历史里还在（没有改写历史）。

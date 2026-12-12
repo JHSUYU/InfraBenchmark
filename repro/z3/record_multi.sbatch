@@ -21,7 +21,7 @@ export CUDA_HOME=$PWD/third_party/cuda_nvcc
 export PYTHONUNBUFFERED=1
 export TRITON_CACHE_DIR=$PWD/.cache/triton TORCH_EXTENSIONS_DIR=$PWD/.cache/torch_extensions
 export MASTER_ADDR=$(scontrol show hostnames "$SLURM_JOB_NODELIST" | head -1)
-OUT=${OUT:-runs/z3b}
+OUT=${OUT:-runs/z3t}
 STEPS=${STEPS:-8}
 PF=${PF:-300000}
 TRAIN=${TRAIN:-repro/z3/train.py}

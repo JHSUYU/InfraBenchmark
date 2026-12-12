@@ -1,14 +1,14 @@
 """Build the Harbor task directory of task 3 (ZeRO stage 2, optimizer on the CPU, gradient accumulation) from a
 real recorded run.
 
-usage: build.py [--run runs/off3] [--out tasks/offload-divergence] [--no-disguise]
+usage: build.py [--run runs/off7] [--out tasks/offload-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/offload/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
     RUN/bug_traced/train.log                log of "run B" (recorder attached)
     RUN/bug_traced/trace/rankN.trace.json   internal trace of run B (tracer/join.py)
     RUN/bug_traced/loaded_modules.json      which library modules the run loaded
-    third_party/offload/deepspeed           the library copy WITH THE INJECTED BUG that the runs imported
+    third_party/offload_v5/deepspeed        the library copy WITH THE INJECTED BUG that the runs imported
                                             (repro/offload/make_patched.py; the public bug #5545 is fixed in it)
 
 What the agent gets is derived mechanically, as in task 1 (taskgen/build_task.py), except that the trace is

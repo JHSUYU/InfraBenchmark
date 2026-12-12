@@ -1,6 +1,6 @@
 """Make the copy of the library with the INJECTED bug (task version 7).
 
-usage: make_patched.py [--out third_party/injected]     -> OUT/deepspeed/...  and prints the diff
+usage: make_patched.py [--out third_party/injected_v8]     -> OUT/deepspeed/...  and prints the diff
 
 The installed package (.venv, deepspeed 0.14.2) is not touched, and PyTorch is not touched at all. The copy
 differs from the installed library only in deepspeed/runtime/zero/stage_1_and_2.py; the diff is kept in
@@ -139,8 +139,8 @@ assert EDITS_V8[-1][1] != EDITS[-1][1]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=os.path.join(ROOT, "third_party", "injected"))
-    ap.add_argument("--version", type=int, default=7, choices=(7, 8))
+    ap.add_argument("--out", default=os.path.join(ROOT, "third_party", "injected_v8"))
+    ap.add_argument("--version", type=int, default=8, choices=(7, 8))
     args = ap.parse_args()
     edits = EDITS_V8 if args.version == 8 else EDITS
     src = os.path.dirname(importlib.util.find_spec("deepspeed").origin)

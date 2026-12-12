@@ -1,7 +1,7 @@
 """Make the library copy with the injected bug of task 3 (ZeRO-2, optimizer offloaded to the CPU, gradient
 accumulation).
 
-usage: make_patched.py [--out third_party/offload]   -> OUT/deepspeed/...  and writes repro/offload/injected_bug.patch
+usage: make_patched.py [--out third_party/offload_v5]   -> OUT/deepspeed/...  and writes repro/offload/injected_bug_v5.patch
 
 The installed package (.venv, deepspeed 0.14.2) is not touched, and PyTorch is not touched at all.
 
@@ -205,7 +205,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=None)
     ap.add_argument("--fix-only", action="store_true", help="only change 0 (reference library for comparisons)")
-    ap.add_argument("--variant", default="v3", choices=sorted(VARIANTS))
+    ap.add_argument("--variant", default="v5", choices=sorted(VARIANTS))
     args = ap.parse_args()
     edits = EDITS[:1] if args.fix_only else VARIANTS[args.variant]
     default = "offload" if args.variant == "v3" else "offload_" + args.variant

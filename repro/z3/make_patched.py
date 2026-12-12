@@ -47,14 +47,14 @@ EDITS = {
     if get_accelerator().on_accelerator(param.data):
         if reuse_buffers and param.data.is_contiguous() and param.data.numel() == param.ds_numel:
             # keep the gathered buffer (all of it) for a later gather; the event marks the end of the
-            # computation issued on it so far
-            buffer = getattr(param, "ds_gather_buffer", None)
-            if buffer is None or buffer.data_ptr() != param.data.data_ptr():
-                buffer = param.data.view(-1)
+            # computation issued on it so far. It goes back to the pool once nothing holds it any more.
+            gathered = getattr(param, "ds_gather_buffer", None)
+            if gathered is None or gathered.tensor.data_ptr() != param.data.data_ptr():
+                gathered = _GatherBuffer(param.data.view(-1))
             param.ds_gather_buffer = None
             event = get_accelerator().Event()
             event.record()
-            empty_buffers.append((buffer, event))
+            gathered.release(event)
         elif not get_accelerator().is_synchronized_device():
             # need to make sure that we don't free the parameter while it is still
             # being used for computation
@@ -66,17 +66,43 @@ temp_contiguous_tensor = None
 empty_buffers = {}
 ''', '''reuse_buffers = False
 temp_contiguous_tensor = None
-empty_buffers = []  # (buffer, event) of released parameters, oldest first
+empty_buffers = []  # (buffer, event, release number) of released parameters, in the order they were released
+_releases = itertools.count()
+
+
+class _GatherBuffer:
+    """A buffer a parameter is gathered into. When the last reference to it goes away it is put back on
+    empty_buffers - if it was released (free_param gave it the event of the computation issued on it)."""
+    __slots__ = ("tensor", "_kept", "__weakref__")
+
+    def __init__(self, tensor):
+        self.tensor = tensor
+        self._kept = [tensor, None, None]
+        weakref.finalize(self, _put_back, self._kept)
+
+    def release(self, event):
+        self._kept[1] = event
+        self._kept[2] = next(_releases)
+
+
+def _put_back(kept):
+    buffer, event, order = kept
+    if event is not None:
+        # keep the pool in release order: a buffer that comes back late still counts from when it was released
+        i = len(empty_buffers)
+        while i > 0 and empty_buffers[i - 1][2] > order:
+            i -= 1
+        empty_buffers.insert(i, (buffer, event, order))
 
 
 def _take_empty_buffer(numel):
-    """The most recently kept buffer of at least numel elements that nothing is computing with any more, or
-    None."""
+    """The most recently released kept buffer of at least numel elements that nothing is computing with any more, as a
+    _GatherBuffer, or None."""
     for i in range(len(empty_buffers) - 1, -1, -1):
-        buffer, event = empty_buffers[i]
+        buffer, event, _ = empty_buffers[i]
         if buffer.numel() >= numel and event.query():
             del empty_buffers[i]
-            return buffer
+            return _GatherBuffer(buffer)
     return None
 '''),
         # 3. single-parameter all-gather
@@ -93,7 +119,7 @@ def _take_empty_buffer(numel):
                     param_buffer = _take_empty_buffer(buffer_size)
                     param.ds_gather_buffer = param_buffer
                     if param_buffer is not None:
-                        param_buffer = param_buffer.narrow(0, 0, buffer_size)
+                        param_buffer = param_buffer.tensor.narrow(0, 0, buffer_size)
                 if param_buffer is None:
                     param_buffer = torch.empty(
                         buffer_size,
@@ -105,14 +131,33 @@ def _take_empty_buffer(numel):
         # 4. coalesced all-gather
         ('''            param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
             param.ds_status = ZeroParamStatus.AVAILABLE
-''', '''            buffer = _take_empty_buffer(param.ds_numel) if reuse_buffers else None
-            param.ds_gather_buffer = buffer
-            if buffer is None:
+''', '''            gathered = _take_empty_buffer(param.ds_numel) if reuse_buffers else None
+            param.ds_gather_buffer = gathered
+            if gathered is None:
                 param.data = instrument_w_nvtx(torch.cat)(partitions).view(param.ds_shape)
             else:
-                param.data = instrument_w_nvtx(torch.cat)(partitions,
-                                                          out=buffer.narrow(0, 0, param.ds_numel)).view(param.ds_shape)
+                self.gather_buffers.append(gathered)
+                param.data = instrument_w_nvtx(torch.cat)(partitions, out=gathered.tensor.narrow(
+                    0, 0, param.ds_numel)).view(param.ds_shape)
             param.ds_status = ZeroParamStatus.AVAILABLE
+'''),
+        # 7. the coalesced handle keeps the kept buffers it hands out
+        ('''        self.complete = False
+        self.quantization = quantization
+''', '''        self.complete = False
+        self.quantization = quantization
+        # kept buffers this gather writes into: they stay with the handle until it is done with (no buffer can be
+        # handed out again while the copies into it are still queued)
+        self.gather_buffers = []
+'''),
+        # 8. weakref
+        ('''import math
+import os
+import types
+''', '''import math
+import os
+import types
+import weakref
 '''),
     ],
     S3: [

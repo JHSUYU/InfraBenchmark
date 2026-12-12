@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3, gathered parameter buffers kept and handed out again)
 from a real recorded run.
 
-usage: build.py [--run runs/z3e] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3t] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                 log of "run A" (no recorder)
@@ -70,7 +70,7 @@ SOURCE_FILE = "deepspeed/runtime/zero/partition_parameters.py"
 # so far; _take_empty_buffer() hands it to the next gather of the same size once that event has completed (used by
 # all_gather_coalesced() and its handle's wait()). Tensors that autograd kept for the backward pass still point
 # into the buffer.
-FUNCTIONS = ("free_param", "_take_empty_buffer", "all_gather_coalesced")
+FUNCTIONS = ("free_param", "_take_empty_buffer", "all_gather_coalesced", "_put_back")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "z3", "deepspeed")
 EXTRA_MODULES = """deepspeed.runtime.zero.linear deepspeed.runtime.zero.parameter_offload
 deepspeed.runtime.zero.partition_parameters deepspeed.runtime.zero.partitioned_param_coordinator
@@ -166,7 +166,7 @@ def tables(per_rank, world, n_steps, names, grad_switches=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3q2"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3t"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -188,6 +188,13 @@ def main():
     rec0 = open(os.path.join(args.run, "bug_traced", "trace", "rank0.recorder.json")).read()
     assert os.path.relpath(pkg, ROOT) + "/" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"
+    # every GPU kernel must be placed on the op that launched it (a node whose profiler lost the link gives a trace
+    # whose ops lack their kernels)
+    jrep = open(os.path.join(args.run, "bug_traced", "join_report.txt")).read()
+    for part in re.split(r"== rank\d+\n", jrep)[1:]:
+        orphan = json.loads(part[:part.rindex("}") + 1])["gpu_activities_not_attributed"]
+        n = sum(v for k, v in orphan.items() if not k.startswith(("Memset", "Memcpy HtoD")))
+        assert n == 0, f"{n} GPU kernels without their op in {args.run}: record again"
     modules = os.path.join(args.run, "bug_traced", "loaded_modules.json")
     if args.no_disguise:
         rename, rename_path, find_leaks = (lambda t: t), (lambda p: p), (lambda t: [])
@@ -306,6 +313,23 @@ def main():
                 d.setdefault(p, {})["label"] = v
         per_rank[r] = (rep, None)
     ideas["pool_cleared"] = tables(per_rank, world, n_steps, names)
+    # version 8: a released buffer is back on the pool at once (it is not while the coalesced gather handle that
+    # handed it out is alive: the handle keeps its _GatherBuffer objects, and the coordinator holds the handle until
+    # the last parameter of that gather has been fetched).
+    pf_file = os.path.join(args.run, "bug_traced", "pool_put_at_free_reads.json")
+    if os.path.exists(pf_file):
+        pf = json.load(open(pf_file))
+        per_rank = {}
+        for r in range(world):
+            rep = {s: {p: dict(e) for p, e in d.items()} for s, d in reps[GAPS_US[1]][r][0].items()}
+            for s in range(n_steps):
+                d = rep.setdefault(s, {})
+                for p in [p for p in d if "#" in p]:
+                    d[p]["label"] = "correct"
+                for p, v in pf[str(r)].get(str(s), {}).items():
+                    d.setdefault(p, {})["label"] = v
+            per_rank[r] = (rep, None)
+        ideas["put_at_free"] = tables(per_rank, world, n_steps, names)
     # the first step goes like the later ones (as if the pool already held kept buffers in its forward pass)
     base = replay[GAPS_US[1]]
     ideas["first_step_like_later"] = {

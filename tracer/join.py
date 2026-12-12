@@ -282,6 +282,9 @@ def join_rank(base):
             r = {"type": k, "t_us": e["host_us"], "step": e["step"], "numel": e["numel"],
                  "looked": [dict(x, range=place(x["range"])) for x in e["looked"]],
                  "got": place(e["got"]) if e.get("got") else None}
+        elif k == "pool_put":  # internal only (task 2 version 8): a kept buffer put back on the pool
+            r = {"type": k, "t_us": e["host_us"], "step": e["step"], "range": place(e["range"]),
+                 "event": e["event"]}
         else:
             continue  # alloc/free/event_create/event_delete/stream_create: not needed downstream
         records.append(r)

@@ -1,13 +1,13 @@
 """Build the Harbor task directory from a real recorded run.
 
-usage: build_task.py [--run runs/v7] [--out tasks/silent-divergence] [--no-disguise]
+usage: build_task.py [--run runs/v8] [--out tasks/silent-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/ and tracer/):
     RUN/buggy_plain/train.log                log of "run A" (no recorder)
     RUN/buggy_traced/train.log               log of "run B" (recorder attached)
     RUN/buggy_traced/trace/rankN.trace.json  internal trace of run B (tracer/join.py)
     RUN/buggy_traced/loaded_modules.json     which library modules the run loaded
-    third_party/injected/deepspeed           the library copy WITH THE INJECTED BUG that the runs imported
+    third_party/injected_v8/deepspeed        the library copy WITH THE INJECTED BUG that the runs imported
                                              (deepspeed 0.14.2 + repro/injected_bug.patch, made by
                                              repro/make_patched.py; the public bug #5545 is fixed in it)
 
@@ -102,7 +102,7 @@ SOURCE_FILE = "deepspeed/runtime/zero/stage_1_and_2.py"
 # the next bucket. Either of the two functions is taken. NOT taken: average_tensor - it contains both stream
 # waits and is correct (it is where the public bug #5545 was) - and backward.
 FUNCTIONS = ("reduce_ipg_grads", "reduce_independent_p_g_buckets_and_remove_grads")
-PATCHED_PKG = os.path.join(ROOT, "third_party", "injected", "deepspeed")
+PATCHED_PKG = os.path.join(ROOT, "third_party", "injected_v8", "deepspeed")
 # The library modules that are shipped (original names): what the training run goes through. The other
 # ~440 modules the package loads on import (inference, model implementations, other optimizers, ...) have
 # nothing to do with the run and make the library easy to recognise.
@@ -326,7 +326,7 @@ def undecidable_orders(solver, steps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v7"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v8"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "silent-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG, help="the library copy the recording imported (repro/make_patched.py)")

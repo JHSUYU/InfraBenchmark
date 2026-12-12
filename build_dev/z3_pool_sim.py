@@ -15,6 +15,22 @@ GAP = float(sys.argv[2]) if len(sys.argv) > 2 else 200.0
 numel = replay_z3.param_numels()
 VISIBLE = ("op", "event_record", "event_wait", "sync_event", "sync_stream", "sync_device")
 CH = 65536  # one third of an attention input projection
+free_range = {}  # seq of a release (event_record) -> memory range of the released parameter
+
+
+def real_answers(r):
+    """{event: done} as the library's own lookup saw it. (The logged answers come from a look just before the
+    library's: an event can complete in between. The library hands out the first buffer whose event it finds done,
+    so every buffer looked at before the one handed out was not done, and that one was.)"""
+    out = {}
+    for x in r["looked"]:
+        if r["got"] is not None and x["range"][:2] == r["got"][:2]:
+            out[x["event"]] = True
+            break
+        out[x["event"]] = False
+    else:
+        assert r["got"] is None, r["seq"]
+    return out
 
 
 def prepare(recs):
@@ -26,6 +42,7 @@ def prepare(recs):
     for r in recs:
         if r["type"] == "event_record" and "pool_param" in r:
             frees_at[tuple(r["pool_range"][:2])].append((r["seq"], r["pool_param"]))
+            free_range[r["seq"]] = r["pool_range"]
     for r in recs:
         t = r["type"]
         if t in VISIBLE:
@@ -60,28 +77,55 @@ def prepare(recs):
         elif t == "event_record":
             done_at[r["event"]] = front[r["stream"]]
             if "pool_param" in r:
-                acts.append(("free", r["seq"], r["pool_param"], done_at[r["event"]]))
+                acts.append(("free", r["seq"], r["pool_param"], (done_at[r["event"]], r["event"])))
         elif t == "pool_take":
             k = {"seq": r["seq"], "numel": r["numel"], "t_look": r["t_us"], "t_lo": last_host, "t_hi": None,
-                 "step": r["step"], "real_got": r["got"], "looked": r["looked"]}
+                 "step": r["step"], "real_got": r["got"], "looked": r["looked"],
+                 "logged": real_answers(r)}
             takes.append(k)
             pend_take.append(k)
             acts.append(("take", r["seq"], None, k))
+        elif t == "pool_put":  # version 8: a released buffer is put back when its last holder lets it go
+            acts.append(("put", r["seq"], None, {"range": r["range"], "event": r["event"]}))
         elif t in ("saved", "unsaved") and r["param"].endswith("attn.in_proj_weight") and r.get("range"):
             acts.append((t, r["seq"], r["param"], r))
     assert not pend_take, [(k["seq"], k["numel"]) for k in pend_take][:5]
-    # logged answers agree with "the GPU reached the event before the lookup"
+    # logged answers agree with "the GPU reached the event before the lookup" wherever the timeline is clear (the
+    # GPU clock is placed on the host clock to within some tens of microseconds; the simulation uses the logged
+    # answers)
+    near = 0
     for k in takes:
-        for x in k["looked"]:
-            assert (done_at[x["event"]] <= k["t_look"]) == x["done"], (k["seq"], x)
+        for ev, done in k["logged"].items():
+            if (done_at[ev] <= k["t_look"]) != done:
+                assert abs(done_at[ev] - k["t_look"]) < GAP, (k["seq"], ev, done)
+                near += 1
+    if near:
+        print(f"   logged answers that the timeline places the other way (all within {GAP} us): {near}")
     return acts, done_at
 
 
-def simulate(acts, flip=None, clear_each_step=False):
+def reverse_put_runs(acts):
+    """The same actions with each run of puts that follow each other (buffers let go together, e.g. by one list
+    being freed) in the other order."""
+    out, run_ = [], []
+    for a in acts:
+        if a[0] == "put":
+            run_.append(a)
+            continue
+        out.extend(reversed(run_))
+        run_ = []
+        out.append(a)
+    out.extend(reversed(run_))
+    return out
+
+
+def simulate(acts, flip=None, clear_each_step=False, put_at_free=False):
     """flip = (take seq, buffer id): answer the other way for that buffer at that lookup.
     -> {(step, 'blocks.k.attn.in_proj_weight#q'): label}, unclear answers met [(take seq, buffer id)]"""
     pool = []  # [buffer id, size, event done time]
     holder, size_of, nxt = {}, {}, [0]
+    released = {}  # version 8: (region, offset) of a released buffer -> [buffer id, size, event done time]
+    has_puts = any(a[0] == "put" for a in acts)
     writes = collections.defaultdict(list)  # buffer -> [(seq, n, param)]
     views = {}  # saved tag -> (buffer, lo, hi, param, saved seq)
     pending_param = []
@@ -95,10 +139,10 @@ def simulate(acts, flip=None, clear_each_step=False):
                 cur[0] = k["step"]  # (a WRONG belief: the pool is emptied after every step)
                 pool.clear()
             for i in range(len(pool) - 1, -1, -1):
-                b, sz, c = pool[i]
+                b, sz, (c, ev), _ = pool[i]
                 if sz < k["numel"]:
                     continue
-                ans = c <= k["t_look"]
+                ans = k["logged"].get(ev, c <= k["t_look"])
                 if not (c + GAP <= k["t_lo"] or c - GAP >= k["t_hi"]):
                     unclear.append((k["seq"], b))
                     if flip == (k["seq"], b):
@@ -126,7 +170,17 @@ def simulate(acts, flip=None, clear_each_step=False):
                 b = nxt[0]
                 nxt[0] += 1
                 size_of[b] = numel[P]
-            pool.append([b, size_of[b], x])
+            if has_puts and not put_at_free:
+                released[tuple(free_range[seq][:2])] = [b, size_of[b], x, seq]
+            else:  # (put_at_free: a WRONG belief for version 8 - the buffer goes back at the release)
+                pool.append([b, size_of[b], x, seq])
+        elif kind == "put":
+            if not put_at_free:
+                e = released.pop(tuple(x["range"][:2]))
+                i = len(pool)  # the pool is kept in release order
+                while i > 0 and pool[i - 1][3] > e[3]:
+                    i -= 1
+                pool.insert(i, e)
         elif kind == "saved":
             saved_groups[(x["step"], P)].append(x)
             g = saved_groups[(x["step"], P)]
@@ -168,6 +222,7 @@ def main():
     und_local, und_applied = set(), set()
     alt_reads = collections.defaultdict(list)  # rank -> list of alternative {(step, key): label}
     cleared = {}  # rank -> {step: {key: label}} predicted by the WRONG belief "the pool is emptied after each step"
+    at_free = {}  # same for the WRONG belief (version 8) "a released buffer is back on the pool at once"
     for r in range(world):
         recs = json.load(open(f"{tdir}/rank{r}.trace.json"))["records"]
         acts, _ = prepare(recs)
@@ -178,6 +233,19 @@ def main():
             cleared[r][s][key] = v
         print(f"rank {r}: reads that the belief 'emptied after each step' labels otherwise: "
               f"{sorted(k for k in base if cl.get(k) != base[k])}")
+        pf, _ = simulate(acts, put_at_free=True)
+        at_free[r] = collections.defaultdict(dict)
+        for (s, key), v in pf.items():
+            at_free[r][s][key] = v
+        print(f"rank {r}: reads that the belief 'back on the pool at the release' labels otherwise: "
+              f"{sorted(k for k in base if pf.get(k) != base[k])}")
+        # the order in which buffers let go together go back: fixed by CPython (a list frees its items last
+        # first), but too obscure to grade on - reads that depend on it count as undecided
+        ro, _ = simulate(reverse_put_runs(acts))
+        ch = {k: v for k, v in ro.items() if base.get(k) != v}
+        print(f"rank {r}: reads that depend on the order of puts that come together: {sorted(ch)}")
+        if ch:
+            alt_reads[r].append(ch)
         real = {(s, p): e["label"] for s, d in base_rep[r].items() for p, e in d.items() if "#" in p}
         diff = [k for k in real if base.get(k) != real[k] and real[k] != "unknown"]
         print(f"rank {r}: simulated reads {len(base)}, differ from the replay {len(diff)} {diff[:4]}; unclear answers {len(set(unclear))}")
@@ -206,6 +274,8 @@ def main():
               open(os.path.join(run, "bug_traced", "pool_undecided.json"), "w"))
     json.dump({r: {s: d for s, d in v.items()} for r, v in cleared.items()},
               open(os.path.join(run, "bug_traced", "pool_cleared_reads.json"), "w"))
+    json.dump({r: {s: d for s, d in v.items()} for r, v in at_free.items()},
+              open(os.path.join(run, "bug_traced", "pool_put_at_free_reads.json"), "w"))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Test the grader with answers that must be accepted and answers that must be rejected.
 
-usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v7]
+usage: test_grader.py [--task tasks/silent-divergence] [--run runs/v8]
 
 The answers are built from the gold file, from the internal trace of the real run and from the reference
 solution run with deliberately wrong assumptions (so that each one is wrong, or right, for a known
@@ -32,7 +32,7 @@ def load(path, name):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default=os.path.join(ROOT, "tasks", "silent-divergence"))
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v7"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "v8"))
     args = ap.parse_args()
     data = os.path.join(args.task, "environment", "data")
     # nothing but these may be in what the agent sees (e.g. no answer file left by a test run)
