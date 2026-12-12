@@ -2093,7 +2093,7 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 
 | 题 | oracle（跑 solution/solve.sh）reward | nop（什么都不做）reward | exception_info |
 |---|---|---|---|
-| 1 silent-divergence（旧题目） | 1.0 | 0.0 | 无 |
+| 1 silent-divergence（第 8 版旧题；第 8b 版重跑 job 7153760 也是 1.0 / 0.0） | 1.0 | 0.0 | 无 |
 | 2 sharded-divergence v16b | 1.0 | 0.0 | 无 |
 | 3 offload-divergence v5 | 1.0 | 0.0 | 无 |
 
