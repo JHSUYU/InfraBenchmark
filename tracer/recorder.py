@@ -81,7 +81,9 @@ _PREFETCH_FILE = "/runtime/zero/stage_1_and_2.py"
 _PARAM_FUNCTIONS = {
     "async_accumulate_grad_in_cpu_via_gpu", "accumulate_gradients", "copy_gradients_to_cpu",
     "async_inplace_copy_grad_to_fp32_buffer_from_gpu", "set_norm_for_param_grad_in_gpu",
-    "update_overflow_tracker_for_param_grad"
+    "update_overflow_tracker_for_param_grad",
+    # ZeRO stage 3: the routine that copies one parameter's gradient into the bucket buffer
+    "__add_grad_to_ipg_bucket",
 }
 
 

@@ -150,6 +150,25 @@ def main():
     # <<< recorder
 
     engine, _, _, _ = deepspeed.initialize(model=model, optimizer=optimizer, config=ds_config)
+    # >>> recorder
+    if vstore is not None:
+        # Also keep what the bucket buffer holds for every parameter when the bucket is reduced (copied on the
+        # reduce stream, right before the reduction reads the bucket; into memory allocated once, here).
+        zopt = engine.optimizer
+        names = {id(p): name for name, p in model.named_parameters()}
+        vstore["bucket"] = [{name: torch.full(p.ds_shape, float("nan"), dtype=p.dtype, device=device)
+                             for name, p in model.named_parameters()} for _ in range(args.steps)]
+        mangled = "_DeepSpeedZeroOptimizer_Stage3__reduce_and_partition_ipg_grads"
+        orig_reduce = getattr(zopt, mangled)
+
+        def reduce_and_keep(*a, **k):
+            with torch.cuda.stream(zopt.reduce_and_partition_stream):
+                for p in zopt.params_in_ipg_bucket:
+                    vstore["bucket"][vstore["step"]][names[id(p)]].copy_(p.grad.detach().view(p.ds_shape))
+            return orig_reduce(*a, **k)
+
+        setattr(zopt, mangled, reduce_and_keep)
+    # <<< recorder
 
     # Synthetic sequences: every token is a fixed permutation of the previous one; the first token is random.
     g = torch.Generator().manual_seed(1000 + rank)
@@ -178,6 +197,10 @@ def main():
     # >>> recorder
     if recorder is not None:
         recorder.start()
+    if vstore is not None:
+        # the caching allocator's own log of every allocation and free (size, stream; no call stacks). It only
+        # records: where memory goes is decided exactly as without it.
+        torch.cuda.memory._record_memory_history(enabled="all", context=None, stacks="python", max_entries=4000000)
     # <<< recorder
 
     # >>> recorder
@@ -217,8 +240,13 @@ def main():
             json.dump(sorted(m for m in sys.modules if m == "deepspeed" or m.startswith("deepspeed.")), f)
     if vstore is not None:
         os.makedirs(os.path.join(args.out, "validate"), exist_ok=True)
+        import pickle
+        with open(os.path.join(args.out, "validate", f"rank{rank}.allocator.pickle"), "wb") as f:
+            pickle.dump(torch.cuda.memory._snapshot()["device_traces"], f)
+        torch.cuda.memory._record_memory_history(enabled=None)
         torch.save({"local": [{n: t.cpu() for n, t in room.items()} for room in vstore["room"]],
-                    "weights": vstore["weights"]}, os.path.join(args.out, "validate", f"rank{rank}.pt"))
+                    "bucket": [{n: t.cpu() for n, t in room.items()} for room in vstore["bucket"]],
+                    "weights": vstore["weights"]},os.path.join(args.out, "validate", f"rank{rank}.pt"))
     # <<< recorder
 
     import deepspeed as _ds
