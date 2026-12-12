@@ -1,0 +1,21 @@
+{
+  "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+  "function": "flush_grad_queue",
+  "handed_over": [
+    {"rank": 1, "step": 5, "tensor": "blocks.1.fc1.bias", "value": "corrupted"},
+    {"rank": 3, "step": 2, "tensor": "blocks.5.attn.in_proj_weight", "value": "corrupted"},
+    {"rank": 2, "step": 1, "tensor": "blocks.1.ln2.weight", "value": "not_recorded"},
+    {"rank": 3, "step": 5, "tensor": "blocks.4.fc2.bias", "value": "corrupted"},
+    {"rank": 3, "step": 6, "tensor": "blocks.5.ln1.bias", "value": "corrupted"},
+    {"rank": 1, "step": 6, "tensor": "blocks.1.fc1.bias", "value": "corrupted"},
+    {"rank": 2, "step": 2, "tensor": "blocks.1.fc1.bias", "value": "corrupted"}
+  ],
+  "applied": [
+    {"step": 3, "tensor": "blocks.5.attn.in_proj_weight", "value": "wrong"},
+    {"step": 1, "tensor": "blocks.3.attn.out_proj.weight", "value": "not_recorded"},
+    {"step": 3, "tensor": "blocks.4.attn.out_proj.weight", "value": "correct"},
+    {"step": 4, "tensor": "blocks.5.attn.in_proj_weight", "value": "wrong"},
+    {"step": 5, "tensor": "blocks.1.fc2.weight", "value": "wrong"}
+  ],
+  "explanation": "With async_grad_sync + packed_grads, each 600000-element gradient chunk buffer is reduced on the side stream (div_, cat, all_reduce, copy-back of the reduced slices on the owner rank, keep_owned_grad copies). flush_grad_queue then drops the buffer and calls buf.record_stream(get_accelerator().current_stream()), i.e. on the compute stream the buffer was allocated on, which is a no-op; it should be self.sync_stream. The caching allocator gives the same memory to the next chunk buffer (torch.empty in push_grad_to_queue), and the compute stream copies the next gradients into it while the side stream still uses it. Trace: the owner's copy-back of chunk k runs only after the long all_reduce, after chunk k+1's gradient copies, and overwrites them (e.g. rank 3's chunk-1 copy-back over blocks.5.attn.in_proj_weight etc., ranks 1/2 chunk-6 copy-backs over blocks.1.fc1.bias / fc2.weight). Step 1 is cut off in all four files. Chunks reduced in place (single owner) stay protected by NCCL's own recordStream, so blocks.4.attn.out_proj.weight in step 3 is clean."
+}

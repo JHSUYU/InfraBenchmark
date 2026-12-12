@@ -1,0 +1,76 @@
+{
+ "source_file": "fleetrain/runtime/shard/flat_optimizer.py",
+ "function": "flush_grad_queue",
+ "handed_over": [
+  {
+   "rank": 1,
+   "step": 5,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 2,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 1,
+   "tensor": "blocks.1.ln2.weight",
+   "value": "not_recorded"
+  },
+  {
+   "rank": 3,
+   "step": 5,
+   "tensor": "blocks.4.fc2.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 3,
+   "step": 6,
+   "tensor": "blocks.5.ln1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 1,
+   "step": 6,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  },
+  {
+   "rank": 2,
+   "step": 2,
+   "tensor": "blocks.1.fc1.bias",
+   "value": "corrupted"
+  }
+ ],
+ "applied": [
+  {
+   "step": 3,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "wrong"
+  },
+  {
+   "step": 1,
+   "tensor": "blocks.3.attn.out_proj.weight",
+   "value": "not_recorded"
+  },
+  {
+   "step": 3,
+   "tensor": "blocks.4.attn.out_proj.weight",
+   "value": "correct"
+  },
+  {
+   "step": 4,
+   "tensor": "blocks.5.attn.in_proj_weight",
+   "value": "wrong"
+  },
+  {
+   "step": 5,
+   "tensor": "blocks.1.fc2.weight",
+   "value": "wrong"
+  }
+ ],
+ "explanation": "With async_grad_sync + packed_grads every gradient bucket gets a fresh torch.empty buffer on the compute stream; the bucket is reduced on sync_stream (div_, cat, all_reduce, copy-back of the owner's slices, copy into owned_grad_store). At the end of flush_grad_queue the buffer is released with buf.record_stream(get_accelerator().current_stream()) - the compute stream it was allocated on, i.e. a no-op - instead of record_stream(self.sync_stream). The caching allocator therefore hands the same memory to the next bucket's buffer while sync_stream work on it is still pending (it is ordered only by the time it happens to run). For buckets owned by several ranks (B0,B2,B5: all_reduce runs on a cat copy) the next bucket (B1,B3,B6) is written by the compute stream while the previous bucket's copy-back/div_/cat are still to come: copy-back after the push overwrites the next bucket's gradients with the previous bucket's averages (rank3 B0->B1, ranks1/2 B5->B6), push before cat corrupts the previous bucket. Single-owner buckets are reduced in place, so NCCL's own recordStream keeps their buffer until the all_reduce ends. Step 1 is only partly in the trace (trace starts inside its backward on all ranks)."
+}
