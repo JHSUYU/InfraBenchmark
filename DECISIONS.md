@@ -2176,3 +2176,4 @@ job 7145741（affogato11）：三次 buggy 运行从第 0 步后权重就是 NaN
 
 - 36a、36b 是对着 v16b 的题做的。v16c 的分数是用它们留下的脚本重算的，不是新的试做。
 - 存档：给提示的试做在 `build_dev/pilots/pilot38_1`、`pilot38_2`、`pilot38_3`。
+- 真 Harbor 重跑最终版（job 7154089）：第 1 题 v8b、第 2 题 v16c、第 3 题 v5，oracle 都是 1.0，nop 都是 0.0，exception_info 都是空。
