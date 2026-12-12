@@ -1,4 +1,4 @@
-"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 12.
+"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 13.
 
 usage: make_patched.py [--out third_party/z3]     -> OUT/deepspeed/...  and writes repro/z3/injected_bug.patch
 
@@ -8,12 +8,15 @@ This bug does NOT exist upstream. It was written for the benchmark. Versions up 
 pool written in Python (agents simulated it line by line); version 10 dropped record_stream() for gathered
 parameters (the race almost never showed in a traced run: the compute stream never lags). See DECISIONS.md.
 
-  1. __add_grad_to_ipg_bucket() no longer calls record_stream() on the gradient it copies into the bucket buffer.
-     (Its comment gives the reason a reader may believe: the reduce stream has already waited for the stream that
-     produced the gradient, so the copy cannot read an unfinished gradient.) That covers read-after-write only. The
-     copy is queued on the reduce stream, which waits behind the reduce-scatter of the previous bucket; the gradient
-     memory belongs to the compute stream's pool and goes back to it at once, so the compute stream's next
-     allocations can get it and write into it before the copy has read it.
+  1. (version 13) __add_grad_to_ipg_bucket() still calls record_stream() on the gradient it copies into the bucket
+     buffer, but with the stream that produced the gradient (taken before the `with stream(reduce stream)` block,
+     where upstream takes the current stream inside it, the reduce stream). That stream is the block's own
+     allocation stream, and PyTorch's caching allocator ignores a recorded use on the allocation stream
+     (CUDACachingAllocator recordStream: "ignore uses on the allocation stream"), so nothing protects the gradient:
+     the copy is queued on the reduce stream, which waits behind the reduce-scatter of the previous bucket; the
+     gradient memory goes back to the compute stream's pool, and the compute stream's next allocations can get it
+     and write into it before the copy has read it. (Versions 11-12 simply dropped the call; every pilot spotted
+     the missing line.)
   2. (version 12) A full bucket is reduced at once, in the hook of the gradient that filled it, instead of when the
      next gradient arrives (reduce_independent_p_g_buckets_and_remove_grads).
   3. (version 12) Each bucket gets a buffer of its own: when a bucket that used the buffer is reduced, the buffer is
@@ -36,14 +39,23 @@ S3 = "runtime/zero/stage3.py"
 
 EDITS = {
     S3: [
-        # 1. the gradient is dropped without telling the allocator that the reduce stream still has to read it
+        # 1. the gradient's stream use is recorded for the stream that produced it (a no-op in PyTorch: a use on the
+        #    block's own allocation stream is ignored) instead of the reduce stream that reads it
+        ('''    def __add_grad_to_ipg_bucket(self, param: Parameter) -> None:
+        if not get_accelerator().resolves_data_dependency():
+            self.reduce_and_partition_stream.wait_stream(get_accelerator().default_stream())
+''', '''    def __add_grad_to_ipg_bucket(self, param: Parameter) -> None:
+        grad_stream = get_accelerator().current_stream()
+        if not get_accelerator().resolves_data_dependency():
+            self.reduce_and_partition_stream.wait_stream(grad_stream)
+'''),
         ('''                new_grad_tensor.copy_(param.grad, non_blocking=True)
                 if not get_accelerator().is_synchronized_device():
                     param.grad.record_stream(get_accelerator().current_stream())
                 param.grad.data = new_grad_tensor
 ''', '''                new_grad_tensor.copy_(param.grad, non_blocking=True)
-                # the reduce stream waited for the stream that produced the gradient (above), so the copy cannot
-                # read an unfinished gradient: the old gradient memory can go back to the pool now
+                if not get_accelerator().is_synchronized_device():
+                    param.grad.record_stream(grad_stream)
                 param.grad.data = new_grad_tensor
 '''),
         # 2. a full bucket is reduced right away

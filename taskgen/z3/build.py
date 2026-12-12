@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3; a gradient copied into the reduction bucket while its
 memory is already back in the compute stream's pool) from a real recorded run.
 
-usage: build.py [--run runs/z3k] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3w] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                    log of "run A" (no recorder)
@@ -73,7 +73,8 @@ QUESTIONS = {"local_gradient": 6, "applied": 4}
 QUESTION_SEED = 5
 SOURCE_FILE = "deepspeed/runtime/zero/stage3.py"
 # The injected fault: __add_grad_to_ipg_bucket() copies the gradient into the bucket on the reduce stream and drops
-# the gradient's memory (param.grad.data = bucket slice) without record_stream().
+# the gradient's memory (param.grad.data = bucket slice) after a record_stream() for the gradient's own allocation
+# stream, which PyTorch ignores (version 13; versions 11-12 had no record_stream() there at all).
 FUNCTIONS = ("__add_grad_to_ipg_bucket",)
 NOT_ACCEPTED = ("partition_grads", "__reduce_and_partition_ipg_grads")
 PATCHED_PKG = os.path.join(ROOT, "third_party", "z3", "deepspeed")
@@ -193,7 +194,7 @@ def tables(per_rank_labels, world, n_steps, large):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3k"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3w"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -212,7 +213,9 @@ def main():
     pkg = os.path.abspath(args.lib)
     patched = open(os.path.join(pkg, "runtime", "zero", "stage3.py")).read()
     body = patched.split("def __add_grad_to_ipg_bucket")[1].split("\n    def ")[0]
-    assert "copy_(param.grad" in body and "record_stream" not in body, "not the task-2 copy of the library"
+    assert ("copy_(param.grad" in body and "record_stream(grad_stream)" in body
+            and body.index("grad_stream = ") < body.index("with get_accelerator().stream")), \
+        "not the task-2 copy of the library"
     rec0 = open(os.path.join(args.run, "bug_traced", "trace", "rank0.recorder.json")).read()
     assert os.path.relpath(pkg, ROOT) + "/" in rec0 and "site-packages/deepspeed" not in rec0, \
         "the recording was not made with the library copy that is shipped"

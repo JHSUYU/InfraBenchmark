@@ -1,0 +1,340 @@
+5797 {'seq': 5797, 'type': 'sync_stream', 'stream': 22, 't_us': 41918901.2}
+5962 7 aten::stack 42495678.0 42495701.0 42495702.0 ['void at::native::']
+5963 7 aten::pow 42496692.0 42496714.0 42496715.0 ['void at::native::vectorized_elementwise_kernel']
+5964 7 aten::sum 42497615.0 42497636.0 42497639.0 ['void at::native::reduce_kernel']
+5965 {'seq': 5965, 'type': 'event_record', 'event': 223, 'stream': 7, 't_us': 42499714.4}
+5966 {'seq': 5966, 'type': 'event_wait', 'event': 223, 'stream': 26, 't_us': 42499731.0}
+5967 26 nccl::all_reduce 42499773.0 42499798.0 42620749.0 ['ncclDevKernel_AllReduce_Sum_f64_TREE_LL']
+5968 {'seq': 5968, 'type': 'event_record', 'event': 1464, 'stream': 26, 't_us': 42499834.0}
+5969 {'seq': 5969, 'type': 'event_record', 'event': 1465, 'stream': 26, 't_us': 42499865.4}
+5970 {'seq': 5970, 'type': 'event_wait', 'event': 1464, 'stream': 7, 't_us': 42499930.0}
+5971 7 aten::pow 42501840.0 42620750.0 42620751.0 ['void at::native::vectorized_elementwise_kernel']
+5972 7 aten::isinf 42502814.0 42620752.0 42620755.0 ['void at::native::vectorized_elementwise_kernel', 'void at::native::vectorized_elementwise_kernel']
+5973 7 aten::isnan 42503848.0 42620755.0 42620756.0 ['void at::native::vectorized_elementwise_kernel']
+5974 7 aten::logical_or 42504823.0 42620757.0 42620758.0 ['void at::native::vectorized_elementwise_kernel']
+5975 {'seq': 5975, 'type': 'sync_stream', 'stream': 7, 't_us': 42504956.4}
+5976 7 aten::lift_fresh 42504962.0 42620759.0 42620759.0 ['Memcpy HtoD']
+5977 7 aten::mul 42622718.0 42622739.0 42622741.0 ['void at::native::unrolled_elementwise_kernel']
+5978 7 aten::logical_not 42623751.0 42623777.0 42623778.0 ['void at::native::vectorized_elementwise_kernel']
+5979 7 aten::mul 42624829.0 42624851.0 42624852.0 ['void at::native::unrolled_elementwise_kernel']
+5980 7 aten::add 42625748.0 42625770.0 42625772.0 ['void at::native::unrolled_elementwise_kernel']
+5981 7 aten::stack 42627087.0 42627117.0 42627117.0 ['Memcpy DtoD']
+5983 7 aten::div 42629007.0 42629028.0 42629029.0 ['void at::native::vectorized_elementwise_kernel']
+5984 7 aten::cat 42699779.0 42699799.0 42699831.0 ['void at::native::']
+5985 7 aten::mul_ 42770311.0 42770331.0 42770364.0 ['void at::native::vectorized_elementwise_kernel']
+5986 7 aten::_foreach_add_ 42772111.0 42772134.0 42772183.0 ['void at::native::']
+5987 7 aten::copy_ 42775157.0 42775183.0 42775218.0 ['Memcpy DtoD']
+5988 {'seq': 5988, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43086463.7}
+5989 {'seq': 5989, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43086482.4}
+5990 14 nccl::all_gather_into_tensor 43086538.0 43086571.0 43237529.0 ['ncclDevKernel_AllGather_RING_LL']
+5991 {'seq': 5991, 'type': 'event_record', 'event': 1466, 'stream': 14, 't_us': 43086612.4}
+5992 {'seq': 5992, 'type': 'event_record', 'event': 1467, 'stream': 14, 't_us': 43086646.0}
+5993 {'seq': 5993, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43091091.7}
+5994 {'seq': 5994, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43091107.4}
+5995 14 nccl::all_gather_into_tensor 43091143.0 43237531.0 43242592.0 ['ncclDevKernel_AllGather_RING_LL']
+5996 {'seq': 5996, 'type': 'event_record', 'event': 1468, 'stream': 14, 't_us': 43091190.7}
+5997 {'seq': 5997, 'type': 'event_record', 'event': 1469, 'stream': 14, 't_us': 43091220.0}
+5998 {'seq': 5998, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43095298.7}
+5999 {'seq': 5999, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43095321.7}
+6000 14 nccl::all_gather_into_tensor 43095352.0 43242594.0 43247793.0 ['ncclDevKernel_AllGather_RING_LL']
+6001 {'seq': 6001, 'type': 'event_record', 'event': 1470, 'stream': 14, 't_us': 43095395.4}
+6002 {'seq': 6002, 'type': 'event_record', 'event': 1471, 'stream': 14, 't_us': 43095421.0}
+6003 {'seq': 6003, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43099516.2}
+6004 {'seq': 6004, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43099531.0}
+6005 14 nccl::all_gather_into_tensor 43099559.0 43247793.0 43253023.0 ['ncclDevKernel_AllGather_RING_LL']
+6006 {'seq': 6006, 'type': 'event_record', 'event': 1472, 'stream': 14, 't_us': 43099601.4}
+6007 {'seq': 6007, 'type': 'event_record', 'event': 1473, 'stream': 14, 't_us': 43099627.2}
+6008 {'seq': 6008, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43103717.7}
+6009 {'seq': 6009, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43103732.7}
+6010 14 nccl::all_gather_into_tensor 43103761.0 43253025.0 43258241.0 ['ncclDevKernel_AllGather_RING_LL']
+6011 {'seq': 6011, 'type': 'event_record', 'event': 1474, 'stream': 14, 't_us': 43103804.0}
+6012 {'seq': 6012, 'type': 'event_record', 'event': 1475, 'stream': 14, 't_us': 43103829.4}
+6013 {'seq': 6013, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43107923.0}
+6014 {'seq': 6014, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43107941.0}
+6015 14 nccl::all_gather_into_tensor 43107969.0 43258243.0 43263400.0 ['ncclDevKernel_AllGather_RING_LL']
+6016 {'seq': 6016, 'type': 'event_record', 'event': 1476, 'stream': 14, 't_us': 43108013.2}
+6017 {'seq': 6017, 'type': 'event_record', 'event': 1477, 'stream': 14, 't_us': 43108040.0}
+6018 {'seq': 6018, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43112156.2}
+6019 {'seq': 6019, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43112173.4}
+6020 14 nccl::all_gather_into_tensor 43112203.0 43263402.0 43268589.0 ['ncclDevKernel_AllGather_RING_LL']
+6021 {'seq': 6021, 'type': 'event_record', 'event': 1478, 'stream': 14, 't_us': 43112245.7}
+6022 {'seq': 6022, 'type': 'event_record', 'event': 1479, 'stream': 14, 't_us': 43112271.2}
+6023 {'seq': 6023, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43116347.7}
+6024 {'seq': 6024, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43116364.7}
+6025 14 nccl::all_gather_into_tensor 43116393.0 43268590.0 43273751.0 ['ncclDevKernel_AllGather_RING_LL']
+6026 {'seq': 6026, 'type': 'event_record', 'event': 1480, 'stream': 14, 't_us': 43116438.7}
+6027 {'seq': 6027, 'type': 'event_record', 'event': 1481, 'stream': 14, 't_us': 43116464.7}
+6028 {'seq': 6028, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43120550.7}
+6029 {'seq': 6029, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43120565.2}
+6030 14 nccl::all_gather_into_tensor 43120596.0 43273753.0 43278994.0 ['ncclDevKernel_AllGather_RING_LL']
+6031 {'seq': 6031, 'type': 'event_record', 'event': 1482, 'stream': 14, 't_us': 43120637.7}
+6032 {'seq': 6032, 'type': 'event_record', 'event': 1483, 'stream': 14, 't_us': 43120662.7}
+6033 {'seq': 6033, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43124724.2}
+6034 {'seq': 6034, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43124738.7}
+6035 14 nccl::all_gather_into_tensor 43124770.0 43278995.0 43284093.0 ['ncclDevKernel_AllGather_RING_LL']
+6036 {'seq': 6036, 'type': 'event_record', 'event': 1484, 'stream': 14, 't_us': 43124812.7}
+6037 {'seq': 6037, 'type': 'event_record', 'event': 1485, 'stream': 14, 't_us': 43124838.4}
+6038 {'seq': 6038, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43128906.0}
+6039 {'seq': 6039, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43128921.0}
+6040 14 nccl::all_gather_into_tensor 43128951.0 43284095.0 43289228.0 ['ncclDevKernel_AllGather_RING_LL']
+6041 {'seq': 6041, 'type': 'event_record', 'event': 1486, 'stream': 14, 't_us': 43128994.0}
+6042 {'seq': 6042, 'type': 'event_record', 'event': 1487, 'stream': 14, 't_us': 43129020.2}
+6043 {'seq': 6043, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43133101.2}
+6044 {'seq': 6044, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43133116.0}
+6045 14 nccl::all_gather_into_tensor 43133146.0 43289229.0 43294354.0 ['ncclDevKernel_AllGather_RING_LL']
+6046 {'seq': 6046, 'type': 'event_record', 'event': 1488, 'stream': 14, 't_us': 43133188.4}
+6047 {'seq': 6047, 'type': 'event_record', 'event': 1489, 'stream': 14, 't_us': 43133214.4}
+6048 {'seq': 6048, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43137285.4}
+6049 {'seq': 6049, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43137299.4}
+6050 14 nccl::all_gather_into_tensor 43137330.0 43294356.0 43299529.0 ['ncclDevKernel_AllGather_RING_LL']
+6051 {'seq': 6051, 'type': 'event_record', 'event': 1490, 'stream': 14, 't_us': 43137373.2}
+6052 {'seq': 6052, 'type': 'event_record', 'event': 1491, 'stream': 14, 't_us': 43137398.2}
+6053 {'seq': 6053, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43141460.2}
+6054 {'seq': 6054, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43141474.7}
+6055 14 nccl::all_gather_into_tensor 43141505.0 43299530.0 43304691.0 ['ncclDevKernel_AllGather_RING_LL']
+6056 {'seq': 6056, 'type': 'event_record', 'event': 1492, 'stream': 14, 't_us': 43141547.7}
+6057 {'seq': 6057, 'type': 'event_record', 'event': 1493, 'stream': 14, 't_us': 43141573.4}
+6058 {'seq': 6058, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43145637.4}
+6059 {'seq': 6059, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43145652.0}
+6060 14 nccl::all_gather_into_tensor 43145682.0 43304693.0 43309806.0 ['ncclDevKernel_AllGather_RING_LL']
+6061 {'seq': 6061, 'type': 'event_record', 'event': 1494, 'stream': 14, 't_us': 43145724.7}
+6062 {'seq': 6062, 'type': 'event_record', 'event': 1495, 'stream': 14, 't_us': 43145750.7}
+6063 {'seq': 6063, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43149839.0}
+6064 {'seq': 6064, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43149853.7}
+6065 14 nccl::all_gather_into_tensor 43149882.0 43309808.0 43314940.0 ['ncclDevKernel_AllGather_RING_LL']
+6066 {'seq': 6066, 'type': 'event_record', 'event': 1496, 'stream': 14, 't_us': 43149927.7}
+6067 {'seq': 6067, 'type': 'event_record', 'event': 1497, 'stream': 14, 't_us': 43149953.4}
+6068 {'seq': 6068, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43154036.2}
+6069 {'seq': 6069, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43154051.2}
+6070 14 nccl::all_gather_into_tensor 43154079.0 43314942.0 43320134.0 ['ncclDevKernel_AllGather_RING_LL']
+6071 {'seq': 6071, 'type': 'event_record', 'event': 1498, 'stream': 14, 't_us': 43154123.4}
+6072 {'seq': 6072, 'type': 'event_record', 'event': 1499, 'stream': 14, 't_us': 43154149.0}
+6073 {'seq': 6073, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43158234.7}
+6074 {'seq': 6074, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43158249.2}
+6075 14 nccl::all_gather_into_tensor 43158277.0 43320136.0 43325281.0 ['ncclDevKernel_AllGather_RING_LL']
+6076 {'seq': 6076, 'type': 'event_record', 'event': 1500, 'stream': 14, 't_us': 43158323.0}
+6077 {'seq': 6077, 'type': 'event_record', 'event': 1501, 'stream': 14, 't_us': 43158349.0}
+6078 {'seq': 6078, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43162528.2}
+6079 {'seq': 6079, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43162543.7}
+6080 14 nccl::all_gather_into_tensor 43162571.0 43325283.0 43330447.0 ['ncclDevKernel_AllGather_RING_LL']
+6081 {'seq': 6081, 'type': 'event_record', 'event': 1502, 'stream': 14, 't_us': 43162616.7}
+6082 {'seq': 6082, 'type': 'event_record', 'event': 1503, 'stream': 14, 't_us': 43162643.2}
+6083 {'seq': 6083, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43166709.4}
+6084 {'seq': 6084, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43166724.4}
+6085 14 nccl::all_gather_into_tensor 43166752.0 43330449.0 43335607.0 ['ncclDevKernel_AllGather_RING_LL']
+6086 {'seq': 6086, 'type': 'event_record', 'event': 1504, 'stream': 14, 't_us': 43166796.4}
+6087 {'seq': 6087, 'type': 'event_record', 'event': 1505, 'stream': 14, 't_us': 43166821.4}
+6088 {'seq': 6088, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43170916.7}
+6089 {'seq': 6089, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43170930.7}
+6090 14 nccl::all_gather_into_tensor 43170958.0 43335607.0 43340738.0 ['ncclDevKernel_AllGather_RING_LL']
+6091 {'seq': 6091, 'type': 'event_record', 'event': 1506, 'stream': 14, 't_us': 43171006.0}
+6092 {'seq': 6092, 'type': 'event_record', 'event': 1507, 'stream': 14, 't_us': 43171031.4}
+6093 {'seq': 6093, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43175102.2}
+6094 {'seq': 6094, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43175116.7}
+6095 14 nccl::all_gather_into_tensor 43175144.0 43340740.0 43345823.0 ['ncclDevKernel_AllGather_RING_LL']
+6096 {'seq': 6096, 'type': 'event_record', 'event': 1508, 'stream': 14, 't_us': 43175189.0}
+6097 {'seq': 6097, 'type': 'event_record', 'event': 1509, 'stream': 14, 't_us': 43175217.4}
+6098 {'seq': 6098, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43179275.0}
+6099 {'seq': 6099, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43179289.7}
+6100 14 nccl::all_gather_into_tensor 43179330.0 43345825.0 43351022.0 ['ncclDevKernel_AllGather_RING_LL']
+6101 {'seq': 6101, 'type': 'event_record', 'event': 1510, 'stream': 14, 't_us': 43179377.2}
+6102 {'seq': 6102, 'type': 'event_record', 'event': 1511, 'stream': 14, 't_us': 43179402.2}
+6103 {'seq': 6103, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43185286.7}
+6104 {'seq': 6104, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43185304.4}
+6105 14 nccl::all_gather_into_tensor 43185332.0 43351024.0 43356085.0 ['ncclDevKernel_AllGather_RING_LL']
+6106 {'seq': 6106, 'type': 'event_record', 'event': 1512, 'stream': 14, 't_us': 43185381.4}
+6107 {'seq': 6107, 'type': 'event_record', 'event': 1513, 'stream': 14, 't_us': 43185409.0}
+6108 {'seq': 6108, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43189576.0}
+6109 {'seq': 6109, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43189594.0}
+6110 14 nccl::all_gather_into_tensor 43189621.0 43356086.0 43361591.0 ['ncclDevKernel_AllGather_RING_LL']
+6111 {'seq': 6111, 'type': 'event_record', 'event': 1514, 'stream': 14, 't_us': 43189669.0}
+6112 {'seq': 6112, 'type': 'event_record', 'event': 1515, 'stream': 14, 't_us': 43189698.0}
+6113 {'seq': 6113, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43193826.2}
+6114 {'seq': 6114, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43193843.2}
+6115 14 nccl::all_gather_into_tensor 43193871.0 43361592.0 43366691.0 ['ncclDevKernel_AllGather_RING_LL']
+6116 {'seq': 6116, 'type': 'event_record', 'event': 1516, 'stream': 14, 't_us': 43193916.0}
+6117 {'seq': 6117, 'type': 'event_record', 'event': 1517, 'stream': 14, 't_us': 43193942.2}
+6118 {'seq': 6118, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43198045.2}
+6119 {'seq': 6119, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43198062.4}
+6120 14 nccl::all_gather_into_tensor 43198090.0 43366693.0 43371924.0 ['ncclDevKernel_AllGather_RING_LL']
+6121 {'seq': 6121, 'type': 'event_record', 'event': 1518, 'stream': 14, 't_us': 43198135.7}
+6122 {'seq': 6122, 'type': 'event_record', 'event': 1519, 'stream': 14, 't_us': 43198163.7}
+6123 {'seq': 6123, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43202259.2}
+6124 {'seq': 6124, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43202273.7}
+6125 14 nccl::all_gather_into_tensor 43202334.0 43371926.0 43377024.0 ['ncclDevKernel_AllGather_RING_LL']
+6126 {'seq': 6126, 'type': 'event_record', 'event': 1520, 'stream': 14, 't_us': 43202384.0}
+6127 {'seq': 6127, 'type': 'event_record', 'event': 1521, 'stream': 14, 't_us': 43202410.7}
+6128 {'seq': 6128, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43206534.0}
+6129 {'seq': 6129, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43206551.0}
+6130 14 nccl::all_gather_into_tensor 43206579.0 43377025.0 43382207.0 ['ncclDevKernel_AllGather_RING_LL']
+6131 {'seq': 6131, 'type': 'event_record', 'event': 1522, 'stream': 14, 't_us': 43206625.0}
+6132 {'seq': 6132, 'type': 'event_record', 'event': 1523, 'stream': 14, 't_us': 43206651.4}
+6133 {'seq': 6133, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43210733.0}
+6134 {'seq': 6134, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43210749.7}
+6135 14 nccl::all_gather_into_tensor 43210777.0 43382209.0 43387388.0 ['ncclDevKernel_AllGather_RING_LL']
+6136 {'seq': 6136, 'type': 'event_record', 'event': 1524, 'stream': 14, 't_us': 43210821.0}
+6137 {'seq': 6137, 'type': 'event_record', 'event': 1525, 'stream': 14, 't_us': 43210849.0}
+6138 {'seq': 6138, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43214934.2}
+6139 {'seq': 6139, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43214948.7}
+6140 14 nccl::all_gather_into_tensor 43214977.0 43387391.0 43392491.0 ['ncclDevKernel_AllGather_RING_LL']
+6141 {'seq': 6141, 'type': 'event_record', 'event': 1526, 'stream': 14, 't_us': 43215022.4}
+6142 {'seq': 6142, 'type': 'event_record', 'event': 1527, 'stream': 14, 't_us': 43215050.7}
+6143 {'seq': 6143, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43219169.7}
+6144 {'seq': 6144, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43219187.2}
+6145 14 nccl::all_gather_into_tensor 43219215.0 43392493.0 43397636.0 ['ncclDevKernel_AllGather_RING_LL']
+6146 {'seq': 6146, 'type': 'event_record', 'event': 1528, 'stream': 14, 't_us': 43219258.7}
+6147 {'seq': 6147, 'type': 'event_record', 'event': 1529, 'stream': 14, 't_us': 43219284.4}
+6148 {'seq': 6148, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43223342.7}
+6149 {'seq': 6149, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43223361.2}
+6150 14 nccl::all_gather_into_tensor 43223389.0 43397637.0 43402689.0 ['ncclDevKernel_AllGather_RING_LL']
+6151 {'seq': 6151, 'type': 'event_record', 'event': 1530, 'stream': 14, 't_us': 43223432.2}
+6152 {'seq': 6152, 'type': 'event_record', 'event': 1531, 'stream': 14, 't_us': 43223457.0}
+6153 {'seq': 6153, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43227557.4}
+6154 {'seq': 6154, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43227573.4}
+6155 14 nccl::all_gather_into_tensor 43227602.0 43402691.0 43407821.0 ['ncclDevKernel_AllGather_RING_LL']
+6156 {'seq': 6156, 'type': 'event_record', 'event': 1532, 'stream': 14, 't_us': 43227648.4}
+6157 {'seq': 6157, 'type': 'event_record', 'event': 1533, 'stream': 14, 't_us': 43227673.7}
+6158 {'seq': 6158, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43231923.4}
+6159 {'seq': 6159, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43231941.0}
+6160 14 nccl::all_gather_into_tensor 43231972.0 43407822.0 43413001.0 ['ncclDevKernel_AllGather_RING_LL']
+6161 {'seq': 6161, 'type': 'event_record', 'event': 1534, 'stream': 14, 't_us': 43232021.4}
+6162 {'seq': 6162, 'type': 'event_record', 'event': 1535, 'stream': 14, 't_us': 43232051.7}
+6163 {'seq': 6163, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43236400.7}
+6164 {'seq': 6164, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43236419.4}
+6165 14 nccl::all_gather_into_tensor 43236451.0 43413003.0 43418135.0 ['ncclDevKernel_AllGather_RING_LL']
+6166 {'seq': 6166, 'type': 'event_record', 'event': 1536, 'stream': 14, 't_us': 43236500.2}
+6167 {'seq': 6167, 'type': 'event_record', 'event': 1537, 'stream': 14, 't_us': 43236538.4}
+6168 {'seq': 6168, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43241061.2}
+6169 {'seq': 6169, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43241075.4}
+6170 14 nccl::all_gather_into_tensor 43241102.0 43418135.0 43423287.0 ['ncclDevKernel_AllGather_RING_LL']
+6171 {'seq': 6171, 'type': 'event_record', 'event': 1538, 'stream': 14, 't_us': 43241148.7}
+6172 {'seq': 6172, 'type': 'event_record', 'event': 1539, 'stream': 14, 't_us': 43241174.2}
+6173 {'seq': 6173, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43245589.4}
+6174 {'seq': 6174, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43245606.4}
+6175 14 nccl::all_gather_into_tensor 43245634.0 43423290.0 43428396.0 ['ncclDevKernel_AllGather_RING_LL']
+6176 {'seq': 6176, 'type': 'event_record', 'event': 1540, 'stream': 14, 't_us': 43245677.4}
+6177 {'seq': 6177, 'type': 'event_record', 'event': 1541, 'stream': 14, 't_us': 43245703.2}
+6178 {'seq': 6178, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43250037.4}
+6179 {'seq': 6179, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43250054.7}
+6180 14 nccl::all_gather_into_tensor 43250082.0 43428398.0 43433507.0 ['ncclDevKernel_AllGather_RING_LL']
+6181 {'seq': 6181, 'type': 'event_record', 'event': 1542, 'stream': 14, 't_us': 43250127.2}
+6182 {'seq': 6182, 'type': 'event_record', 'event': 1543, 'stream': 14, 't_us': 43250153.0}
+6183 {'seq': 6183, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43254478.2}
+6184 {'seq': 6184, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43254495.2}
+6185 14 nccl::all_gather_into_tensor 43254523.0 43433509.0 43438621.0 ['ncclDevKernel_AllGather_RING_LL']
+6186 {'seq': 6186, 'type': 'event_record', 'event': 1544, 'stream': 14, 't_us': 43254565.7}
+6187 {'seq': 6187, 'type': 'event_record', 'event': 1545, 'stream': 14, 't_us': 43254590.7}
+6188 {'seq': 6188, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43258789.0}
+6189 {'seq': 6189, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43258808.7}
+6190 14 nccl::all_gather_into_tensor 43258842.0 43438623.0 43443836.0 ['ncclDevKernel_AllGather_RING_LL']
+6191 {'seq': 6191, 'type': 'event_record', 'event': 1546, 'stream': 14, 't_us': 43258895.2}
+6192 {'seq': 6192, 'type': 'event_record', 'event': 1547, 'stream': 14, 't_us': 43258924.0}
+6193 {'seq': 6193, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43263278.0}
+6194 {'seq': 6194, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43263294.4}
+6195 14 nccl::all_gather_into_tensor 43263337.0 43443838.0 43448977.0 ['ncclDevKernel_AllGather_RING_LL']
+6196 {'seq': 6196, 'type': 'event_record', 'event': 1548, 'stream': 14, 't_us': 43263385.7}
+6197 {'seq': 6197, 'type': 'event_record', 'event': 1549, 'stream': 14, 't_us': 43263429.7}
+6198 {'seq': 6198, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43267745.2}
+6199 {'seq': 6199, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43267760.0}
+6200 14 nccl::all_gather_into_tensor 43267790.0 43448978.0 43454166.0 ['ncclDevKernel_AllGather_RING_LL']
+6201 {'seq': 6201, 'type': 'event_record', 'event': 1550, 'stream': 14, 't_us': 43267837.0}
+6202 {'seq': 6202, 'type': 'event_record', 'event': 1551, 'stream': 14, 't_us': 43267862.4}
+6203 {'seq': 6203, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43272191.0}
+6204 {'seq': 6204, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43272209.0}
+6205 14 nccl::all_gather_into_tensor 43272237.0 43454167.0 43459321.0 ['ncclDevKernel_AllGather_RING_LL']
+6206 {'seq': 6206, 'type': 'event_record', 'event': 1552, 'stream': 14, 't_us': 43272280.0}
+6207 {'seq': 6207, 'type': 'event_record', 'event': 1553, 'stream': 14, 't_us': 43272305.2}
+6208 {'seq': 6208, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43276388.4}
+6209 {'seq': 6209, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43276407.4}
+6210 14 nccl::all_gather_into_tensor 43276436.0 43459322.0 43464462.0 ['ncclDevKernel_AllGather_RING_LL']
+6211 {'seq': 6211, 'type': 'event_record', 'event': 1554, 'stream': 14, 't_us': 43276483.2}
+6212 {'seq': 6212, 'type': 'event_record', 'event': 1555, 'stream': 14, 't_us': 43276508.4}
+6213 {'seq': 6213, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43280706.0}
+6214 {'seq': 6214, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43280721.0}
+6215 14 nccl::all_gather_into_tensor 43280751.0 43464464.0 43469535.0 ['ncclDevKernel_AllGather_RING_LL']
+6216 {'seq': 6216, 'type': 'event_record', 'event': 1556, 'stream': 14, 't_us': 43280793.2}
+6217 {'seq': 6217, 'type': 'event_record', 'event': 1557, 'stream': 14, 't_us': 43280818.7}
+6218 {'seq': 6218, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43285051.0}
+6219 {'seq': 6219, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43285068.0}
+6220 14 nccl::all_gather_into_tensor 43285102.0 43469537.0 43474710.0 ['ncclDevKernel_AllGather_RING_LL']
+6221 {'seq': 6221, 'type': 'event_record', 'event': 1558, 'stream': 14, 't_us': 43285156.2}
+6222 {'seq': 6222, 'type': 'event_record', 'event': 1559, 'stream': 14, 't_us': 43285186.4}
+6223 {'seq': 6223, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43289324.4}
+6224 {'seq': 6224, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43289343.7}
+6225 14 nccl::all_gather_into_tensor 43289375.0 43474711.0 43479869.0 ['ncclDevKernel_AllGather_RING_LL']
+6226 {'seq': 6226, 'type': 'event_record', 'event': 1560, 'stream': 14, 't_us': 43289425.7}
+6227 {'seq': 6227, 'type': 'event_record', 'event': 1561, 'stream': 14, 't_us': 43289455.2}
+6228 {'seq': 6228, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43293722.2}
+6229 {'seq': 6229, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43293739.4}
+6230 14 nccl::all_gather_into_tensor 43293767.0 43479871.0 43485286.0 ['ncclDevKernel_AllGather_RING_LL']
+6231 {'seq': 6231, 'type': 'event_record', 'event': 1562, 'stream': 14, 't_us': 43293812.4}
+6232 {'seq': 6232, 'type': 'event_record', 'event': 1563, 'stream': 14, 't_us': 43293839.0}
+6233 {'seq': 6233, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43298131.2}
+6234 {'seq': 6234, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43298146.0}
+6235 14 nccl::all_gather_into_tensor 43298173.0 43485287.0 43490510.0 ['ncclDevKernel_AllGather_RING_LL']
+6236 {'seq': 6236, 'type': 'event_record', 'event': 1564, 'stream': 14, 't_us': 43298223.4}
+6237 {'seq': 6237, 'type': 'event_record', 'event': 1565, 'stream': 14, 't_us': 43298248.7}
+6238 {'seq': 6238, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43302315.2}
+6239 {'seq': 6239, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43302330.4}
+6240 14 nccl::all_gather_into_tensor 43302357.0 43490512.0 43495653.0 ['ncclDevKernel_AllGather_RING_LL']
+6241 {'seq': 6241, 'type': 'event_record', 'event': 1566, 'stream': 14, 't_us': 43302402.2}
+6242 {'seq': 6242, 'type': 'event_record', 'event': 1567, 'stream': 14, 't_us': 43302432.4}
+6243 {'seq': 6243, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43306518.2}
+6244 {'seq': 6244, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43306536.2}
+6245 14 nccl::all_gather_into_tensor 43306564.0 43495654.0 43500818.0 ['ncclDevKernel_AllGather_RING_LL']
+6246 {'seq': 6246, 'type': 'event_record', 'event': 1568, 'stream': 14, 't_us': 43306609.2}
+6247 {'seq': 6247, 'type': 'event_record', 'event': 1569, 'stream': 14, 't_us': 43306635.0}
+6248 {'seq': 6248, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43310720.4}
+6249 {'seq': 6249, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43310737.4}
+6250 14 nccl::all_gather_into_tensor 43310765.0 43500819.0 43505919.0 ['ncclDevKernel_AllGather_RING_LL']
+6251 {'seq': 6251, 'type': 'event_record', 'event': 1570, 'stream': 14, 't_us': 43310813.2}
+6252 {'seq': 6252, 'type': 'event_record', 'event': 1571, 'stream': 14, 't_us': 43310839.0}
+6253 {'seq': 6253, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43315354.0}
+6254 {'seq': 6254, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43315371.2}
+6255 14 nccl::all_gather_into_tensor 43315403.0 43505921.0 43511061.0 ['ncclDevKernel_AllGather_RING_LL']
+6256 {'seq': 6256, 'type': 'event_record', 'event': 1572, 'stream': 14, 't_us': 43315455.0}
+6257 {'seq': 6257, 'type': 'event_record', 'event': 1573, 'stream': 14, 't_us': 43315485.0}
+6258 {'seq': 6258, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43319724.2}
+6259 {'seq': 6259, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43319739.2}
+6260 14 nccl::all_gather_into_tensor 43319766.0 43511063.0 43516110.0 ['ncclDevKernel_AllGather_RING_LL']
+6261 {'seq': 6261, 'type': 'event_record', 'event': 1574, 'stream': 14, 't_us': 43319813.4}
+6262 {'seq': 6262, 'type': 'event_record', 'event': 1575, 'stream': 14, 't_us': 43319838.7}
+6263 {'seq': 6263, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43324349.0}
+6264 {'seq': 6264, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43324366.2}
+6265 14 nccl::all_gather_into_tensor 43324398.0 43516113.0 43521232.0 ['ncclDevKernel_AllGather_RING_LL']
+6266 {'seq': 6266, 'type': 'event_record', 'event': 1576, 'stream': 14, 't_us': 43324449.2}
+6267 {'seq': 6267, 'type': 'event_record', 'event': 1577, 'stream': 14, 't_us': 43324481.0}
+6268 {'seq': 6268, 'type': 'event_record', 'event': 0, 'stream': 7, 't_us': 43328873.2}
+6269 {'seq': 6269, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43328887.4}
+6270 14 nccl::all_gather_into_tensor 43328915.0 43521233.0 43526334.0 ['ncclDevKernel_AllGather_RING_LL']
+6271 {'seq': 6271, 'type': 'event_record', 'event': 1578, 'stream': 14, 't_us': 43328964.0}
+6272 {'seq': 6272, 'type': 'event_record', 'event': 1579, 'stream': 14, 't_us': 43328994.4}
+6273 {'seq': 6273, 'type': 'event_wait', 'event': 1578, 'stream': 7, 't_us': 43330087.7}
+6274 {'seq': 6274, 'type': 'sync_device', 't_us': 43502067.4}
+6275 {'seq': 6275, 'type': 'sync_device', 't_us': 43527869.7}
+6276 7 aten::_local_scalar_dense 43528180.0 43528229.0 43528230.0 ['Memcpy DtoH']
+6277 {'seq': 6277, 'type': 'sync_stream', 'stream': 7, 't_us': 43528177.7}
+6278 {'seq': 6278, 'type': 'sync_device', 't_us': 43529024.4}
+6279 {'seq': 6279, 'type': 'event_record', 'event': 0, 'stream': 18, 't_us': 43532254.0}
+6280 {'seq': 6280, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43532269.4}
+6281 14 nccl::all_gather_into_tensor 43532307.0 43532335.0 43730257.0 ['ncclDevKernel_AllGather_RING_LL']
+6282 {'seq': 6282, 'type': 'event_record', 'event': 1580, 'stream': 14, 't_us': 43532369.2}
+6283 {'seq': 6283, 'type': 'event_record', 'event': 1581, 'stream': 14, 't_us': 43532398.2}
+6284 {'seq': 6284, 'type': 'event_wait', 'event': 1580, 'stream': 18, 't_us': 43535276.2}
+6285 {'seq': 6285, 'type': 'event_record', 'event': 1582, 'stream': 18, 't_us': 43535361.4}
+6286 {'seq': 6286, 'type': 'event_record', 'event': 1583, 'stream': 18, 't_us': 43535411.0}
+6287 {'seq': 6287, 'type': 'event_wait', 'event': 1583, 'stream': 7, 't_us': 43535423.0}
+6288 18 aten::cat 43541063.0 43730260.0 43730265.0 ['void at::native::']
+6289 {'seq': 6289, 'type': 'event_record', 'event': 0, 'stream': 18, 't_us': 43543372.2}
+6290 {'seq': 6290, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43543393.0}
+6291 14 nccl::all_gather_into_tensor 43543427.0 43730270.0 43764058.0 ['ncclDevKernel_AllGather_RING_LL']
+6292 {'seq': 6292, 'type': 'event_record', 'event': 1584, 'stream': 14, 't_us': 43543475.7}
+6293 {'seq': 6293, 'type': 'event_record', 'event': 1585, 'stream': 14, 't_us': 43543508.2}
+6294 {'seq': 6294, 'type': 'event_record', 'event': 1586, 'stream': 18, 't_us': 43547455.7}
+6295 {'seq': 6295, 'type': 'event_wait', 'event': 1586, 'stream': 7, 't_us': 43547470.0}
+6296 18 aten::cat 43553124.0 43730270.0 43730277.0 ['void at::native::']
+6297 {'seq': 6297, 'type': 'event_record', 'event': 0, 'stream': 18, 't_us': 43555334.2}
+6298 {'seq': 6298, 'type': 'event_wait', 'event': 0, 'stream': 14, 't_us': 43555351.7}
+6299 14 nccl::all_gather_into_tensor 43555382.0 43764059.0 43788202.0 ['ncclDevKernel_AllGather_RING_LL']
+6300 {'seq': 6300, 'type': 'event_record', 'event': 1587, 'stream': 14, 't_us': 43555426.0}
+6301 {'seq': 6301, 'type': 'event_record', 'event': 1588, 'stream': 14, 't_us': 43555456.7}

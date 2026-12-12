@@ -1,8 +1,9 @@
-"""Task 2, version 11: what the reduction read for every large gradient, from the internal trace (real memory
+"""Task 2, versions 11-13: what the reduction read for every large gradient, from the internal trace (real memory
 ranges of every op; internal fields op_param / where / step).
 
 The injected fault: __add_grad_to_ipg_bucket() copies a gradient into the bucket buffer on the reduce stream and
-then drops the gradient's memory (param.grad.data = bucket slice) without record_stream(): the memory goes back to
+then drops the gradient's memory (param.grad.data = bucket slice) without an effective record_stream() (none in
+version 11-12; version 13 records the gradient's own allocation stream, which PyTorch ignores): the memory goes back to
 the compute stream's pool at once, while the copy may still wait on the reduce stream (behind a reduce-scatter
 that waits for the other ranks). A gradient that is too large for the bucket on its own is not copied: the
 reduction reads param.grad itself, and partition_grads() frees it only after record_stream() (upstream code).

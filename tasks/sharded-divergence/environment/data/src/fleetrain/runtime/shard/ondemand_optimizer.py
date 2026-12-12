@@ -1178,8 +1178,9 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
     @instrument_w_nvtx
     @torch.no_grad()
     def __push_to_grad_queue(self, param: Parameter) -> None:
+        grad_stream = get_accelerator().current_stream()
         if not get_accelerator().tracks_stream_order():
-            self.reduce_and_partition_stream.wait_stream(get_accelerator().default_stream())
+            self.reduce_and_partition_stream.wait_stream(grad_stream)
 
         if self.packed_grads and self.grad_queue_numel + param.grad.numel() <= self.sync_chunk_numel:
 
@@ -1188,8 +1189,8 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
                 new_grad_tensor = self.__grad_queue_flat_buffer.narrow(0, self.grad_queue_numel,
                                                                        param.grad.numel()).view_as(param.grad)
                 new_grad_tensor.copy_(param.grad, non_blocking=True)
-
-
+                if not get_accelerator().is_synchronized_device():
+                    param.grad.record_stream(grad_stream)
                 param.grad.data = new_grad_tensor
 
         self.grad_queue_params.append(param)

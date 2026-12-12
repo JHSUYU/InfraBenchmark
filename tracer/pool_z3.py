@@ -23,8 +23,10 @@ Orders of allocations and frees (KINDS):
 and starting layouts (VARIANTS) a reader could assume, the recording not showing the pool before it started:
   init_high  the blocks that were live before the recording (the first bucket buffer, from the optimizer's
              constructor) lie above all other memory instead of below
-  init_big   such a block is 0.99 MiB larger than its tensor (the allocator does not split off <= 1 MiB)
-(kind "real_init_high", "real_init_big": the real order on such a layout)
+  init_big     such a block is 0.99 MiB larger than its tensor (the allocator does not split off <= 1 MiB)
+  segs_rising  the new 20+ MiB segments lie above all earlier memory, in the order they were made (in the
+               recordings CUDA put them below)
+(kind "real_<variant>": the real order on such a layout)
 
 For every copied fc gradient: the first later allocation whose block overlaps the gradient's block, and the first
 op that writes that allocation. Answer: "wrong" if that op runs on another stream than the reduce stream and
@@ -88,7 +90,7 @@ COPY_FN = "__add_grad_to_ipg_bucket"
 KINDS = ("real", "at_swap", "no_bufs")
 
 
-VARIANTS = ("as_recorded", "init_high", "init_big")
+VARIANTS = ("as_recorded", "init_high", "init_big", "segs_rising")
 
 
 def pool_index(trace_dir, rank):
@@ -243,6 +245,11 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
             if a2 != a:
                 shift[a] = a2
         seg_at = {i: (s, n) for s, n, i in segs}
+        if variant == "segs_rising":
+            # CUDA gave this run's new large segments addresses BELOW the memory it already had; a reader may
+            # assume rising addresses: every new segment of >= 20 MiB above all earlier memory, in allocation order
+            for k, (s_, n, i) in enumerate(sorted((x for x in segs if x[1] >= SEG), key=lambda x: x[2])):
+                seg_at[i] = ((1 << 52) + k * (1 << 40), n)
         where = {}
         pending_seg = []
         fake = [1 << 60]

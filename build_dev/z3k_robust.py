@@ -9,7 +9,7 @@ for rank in range(4):
     out, nd, nw = analyse(run, rank)
     c = collections.Counter()
     for k, v in out.items():
-        robust = v["gold"] == v["real"] == v["real_init_big"] == v["real_init_high"]
+        robust = all(v[k] == v["gold"] for k in v if k.startswith("real"))
         c["robust" if robust else "layout-dependent"] += 1
         if robust:
             c[f"robust gold={v['gold']}"] += 1

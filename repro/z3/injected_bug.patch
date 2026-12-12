@@ -1,6 +1,6 @@
 --- a/deepspeed/runtime/zero/stage3.py
 +++ b/deepspeed/runtime/zero/stage3.py
-@@ -1225,6 +1225,10 @@
+@@ -1225,11 +1225,16 @@
  
          self.__add_grad_to_ipg_bucket(param)
  
@@ -11,18 +11,23 @@
      @instrument_w_nvtx
      @torch.no_grad()
      def __add_grad_to_ipg_bucket(self, param: Parameter) -> None:
-@@ -1238,8 +1242,8 @@
-                 new_grad_tensor = self.__ipg_bucket_flat_buffer.narrow(0, self.elements_in_ipg_bucket,
++        grad_stream = get_accelerator().current_stream()
+         if not get_accelerator().resolves_data_dependency():
+-            self.reduce_and_partition_stream.wait_stream(get_accelerator().default_stream())
++            self.reduce_and_partition_stream.wait_stream(grad_stream)
+ 
+         if self.contiguous_gradients and self.elements_in_ipg_bucket + param.grad.numel() <= self.reduce_bucket_size:
+             # move the gradient to a contiguous buffer
+@@ -1239,7 +1244,7 @@
                                                                         param.grad.numel()).view_as(param.grad)
                  new_grad_tensor.copy_(param.grad, non_blocking=True)
--                if not get_accelerator().is_synchronized_device():
+                 if not get_accelerator().is_synchronized_device():
 -                    param.grad.record_stream(get_accelerator().current_stream())
-+                # the reduce stream waited for the stream that produced the gradient (above), so the copy cannot
-+                # read an unfinished gradient: the old gradient memory can go back to the pool now
++                    param.grad.record_stream(grad_stream)
                  param.grad.data = new_grad_tensor
  
          self.params_in_ipg_bucket.append(param)
-@@ -1275,12 +1279,23 @@
+@@ -1275,12 +1280,23 @@
  
              self.partition_grads(self.params_in_ipg_bucket, grad_partitions)
  
