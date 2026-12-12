@@ -1,4 +1,0 @@
-rank 0: delayed frees whose order against a neighbouring large allocation matters: 42; smallest time apart 44.178 ms; all: [44.2, 54.7, 55.2, 56.1, 56.5, 56.5, 56.7, 56.8, 57.0, 57.7, 57.7, 57.8]
-rank 1: delayed frees whose order against a neighbouring large allocation matters: 42; smallest time apart 52.156 ms; all: [52.2, 54.7, 54.9, 55.2, 55.7, 55.9, 55.9, 56.2, 56.4, 57.0, 57.3, 57.3]
-rank 2: delayed frees whose order against a neighbouring large allocation matters: 28; smallest time apart 16.828 ms; all: [16.8, 32.2, 32.5, 32.6, 32.7, 32.9, 33.1, 34.2, 35.9, 37.5, 37.7, 37.8]
-rank 3: delayed frees whose order against a neighbouring large allocation matters: 12; smallest time apart 12.689 ms; all: [12.7, 17.2, 33.7, 34.1, 34.4, 42.7, 51.6, 57.6, 69.8, 81.6, 292.4, 344.6]

@@ -1,0 +1,218 @@
+wrote 50 files to /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/fleetrain, 644 tokens renamed, map: /u/vnr3ne/InfraBenchmark/tasks/sharded-divergence/.disguise_tmp/rename_map.json
+/u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/torch/cuda/__init__.py:54: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+rank 0: 12 delayed frees within 1 ms of an allocation; answers that depend on one: 6
+rank 1: 12 delayed frees within 1 ms of an allocation; answers that depend on one: 8
+rank 2: 8 delayed frees within 1 ms of an allocation; answers that depend on one: 2
+rank 3: 6 delayed frees within 1 ms of an allocation; answers that depend on one: 4
+large gradients copied into the bucket (kind, copied): count {('fc2', True): 192, ('fc1', True): 192, ('attn', False): 192, ('tok.weight', False): 32}
+local_gradient: decided 529 {'correct': 422, 'wrong': 107} undecided 79
+    idea all_copied             wrong on 111: gold {'correct': 111}
+    idea at_swap                wrong on 77: gold {'wrong': 67, 'correct': 10}
+    idea delayed_wrong          wrong on 260: gold {'correct': 260}
+    idea first_step_like_later  wrong on 17: gold {'correct': 17}
+    idea next_alloc_overwrites  wrong on 16: gold {'correct': 16}
+    idea no_bufs                wrong on 21: gold {'wrong': 20, 'correct': 1}
+    idea nothing_wrong          wrong on 107: gold {'wrong': 107}
+    idea same_size_only         wrong on 21: gold {'wrong': 20, 'correct': 1}
+applied: decided 135 {'correct': 79, 'wrong': 56} undecided 17
+    idea all_copied             wrong on 42: gold {'correct': 42}
+    idea at_swap                wrong on 24: gold {'wrong': 21, 'correct': 3}
+    idea delayed_wrong          wrong on 79: gold {'correct': 79}
+    idea first_step_like_later  wrong on 7: gold {'correct': 7}
+    idea next_alloc_overwrites  wrong on 4: gold {'correct': 4}
+    idea no_bufs                wrong on 16: gold {'wrong': 16}
+    idea nothing_wrong          wrong on 56: gold {'wrong': 56}
+    idea same_size_only         wrong on 16: gold {'wrong': 16}
+{
+ "task_dir": "tasks/sharded-divergence",
+ "library_py_files": 50,
+ "per_rank": {
+  "0": {
+   "records": 15461,
+   "dropped_internal_records": 1608
+  },
+  "1": {
+   "records": 15444,
+   "dropped_internal_records": 1608
+  },
+  "2": {
+   "records": 15365,
+   "dropped_internal_records": 1608
+  },
+  "3": {
+   "records": 15340,
+   "dropped_internal_records": 1608
+  }
+ },
+ "entries": {
+  "local_gradient": {
+   "correct": 422,
+   "not graded": 79,
+   "wrong": 107
+  },
+  "applied": {
+   "correct": 79,
+   "wrong": 56,
+   "not graded": 17
+  }
+ },
+ "questions": {
+  "local_gradient": [
+   [
+    [
+     2,
+     2,
+     "blocks.5.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     3,
+     1,
+     "blocks.3.fc2.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     1,
+     3,
+     "blocks.1.fc1.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "no_bufs",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ],
+   [
+    [
+     1,
+     1,
+     "blocks.5.fc1.weight"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     0,
+     6,
+     "blocks.3.fc1.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "no_bufs",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ],
+   [
+    [
+     0,
+     5,
+     "blocks.5.fc1.weight"
+    ],
+    "correct",
+    [
+     "at_swap",
+     "delayed_wrong",
+     "next_alloc_overwrites"
+    ]
+   ],
+   [
+    [
+     1,
+     4,
+     "blocks.0.fc1.weight"
+    ],
+    "wrong",
+    [
+     "no_bufs",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ]
+  ],
+  "applied": [
+   [
+    [
+     6,
+     "blocks.4.fc1.weight"
+    ],
+    "?",
+    null
+   ],
+   [
+    [
+     4,
+     "blocks.2.fc2.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "nothing_wrong"
+    ]
+   ],
+   [
+    [
+     1,
+     "blocks.5.attn.in_proj_weight"
+    ],
+    "correct",
+    [
+     "all_copied",
+     "delayed_wrong"
+    ]
+   ],
+   [
+    [
+     0,
+     "blocks.0.fc2.weight"
+    ],
+    "correct",
+    [
+     "delayed_wrong",
+     "first_step_like_later"
+    ]
+   ],
+   [
+    [
+     3,
+     "blocks.4.fc1.weight"
+    ],
+    "wrong",
+    [
+     "at_swap",
+     "no_bufs",
+     "nothing_wrong",
+     "same_size_only"
+    ]
+   ]
+  ]
+ },
+ "source": {
+  "source_file_suffix": "fleetrain/runtime/shard/ondemand_optimizer.py",
+  "functions": [
+   "__push_to_grad_queue",
+   "_FleetrainShardOptimizer_Ondemand__push_to_grad_queue"
+  ],
+  "functions_not_accepted_examples": [
+   "partition_grads",
+   "__sync_and_split_grad_queue"
+  ]
+ }
+}

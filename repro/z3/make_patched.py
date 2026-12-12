@@ -1,4 +1,4 @@
-"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 11.
+"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 12.
 
 usage: make_patched.py [--out third_party/z3]     -> OUT/deepspeed/...  and writes repro/z3/injected_bug.patch
 
@@ -14,6 +14,15 @@ parameters (the race almost never showed in a traced run: the compute stream nev
      copy is queued on the reduce stream, which waits behind the reduce-scatter of the previous bucket; the gradient
      memory belongs to the compute stream's pool and goes back to it at once, so the compute stream's next
      allocations can get it and write into it before the copy has read it.
+  2. (version 12) A full bucket is reduced at once, in the hook of the gradient that filled it, instead of when the
+     next gradient arrives (reduce_independent_p_g_buckets_and_remove_grads).
+  3. (version 12) Each bucket gets a buffer of its own: when a bucket that used the buffer is reduced, the buffer is
+     handed to the reduce stream (record_stream) and the next bucket gets a new one, allocated right after the
+     reduction is queued - on the stream that is current there, the compute stream (__reduce_and_partition_ipg_grads).
+     Correct in itself. Its effect: a new buffer is taken from the compute stream's pool inside the gradient hook,
+     right after the gradient was copied out. The copied-out gradient is not free yet at that moment: the autograd
+     engine passes the incoming gradient to the hook (its arguments, `*notneeded`) and keeps it until the hook
+     returns, so the new buffer cannot get that memory; the gradient's memory is free only after the hook.
 No sleeps, no artificial delays.
 """
 import argparse
@@ -36,6 +45,47 @@ EDITS = {
                 # the reduce stream waited for the stream that produced the gradient (above), so the copy cannot
                 # read an unfinished gradient: the old gradient memory can go back to the pool now
                 param.grad.data = new_grad_tensor
+'''),
+        # 2. a full bucket is reduced right away
+        ('''            self.__reduce_and_partition_ipg_grads()
+
+        self.__add_grad_to_ipg_bucket(param)
+''', '''            self.__reduce_and_partition_ipg_grads()
+
+        self.__add_grad_to_ipg_bucket(param)
+
+        # a full bucket is reduced at once instead of when the next gradient arrives, which can be much later
+        if self.elements_in_ipg_bucket >= self.reduce_bucket_size:
+            self.__reduce_and_partition_ipg_grads()
+'''),
+        # 3. every bucket gets a buffer of its own; the reduced one is handed to the reduce stream
+        ('''            self.partition_grads(self.params_in_ipg_bucket, grad_partitions)
+
+            self.params_in_ipg_bucket.clear()
+
+            if not get_accelerator().handles_memory_backpressure():
+                event = get_accelerator().Event()
+                event.record()
+                self.param_reduce_events.append(event)
+''', '''            self.partition_grads(self.params_in_ipg_bucket, grad_partitions)
+
+            # The reduce stream still has to read this bucket's buffer: it keeps it until it is done, and the next
+            # bucket gets a buffer of its own, so that its copies do not have to wait for this reduction.
+            used_buffer = any(p.ds_numel <= self.reduce_bucket_size for p in self.params_in_ipg_bucket)
+            if used_buffer:
+                self.__ipg_bucket_flat_buffer.record_stream(get_accelerator().current_stream())
+
+            self.params_in_ipg_bucket.clear()
+
+            if not get_accelerator().handles_memory_backpressure():
+                event = get_accelerator().Event()
+                event.record()
+                self.param_reduce_events.append(event)
+
+        if used_buffer:
+            self.__ipg_bucket_flat_buffer = torch.empty(self.reduce_bucket_size,
+                                                        dtype=self.dtype,
+                                                        device=get_accelerator().current_device_name())
 '''),
     ],
 }

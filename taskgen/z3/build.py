@@ -1,15 +1,16 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3; a gradient copied into the reduction bucket while its
 memory is already back in the compute stream's pool) from a real recorded run.
 
-usage: build.py [--run runs/z3h] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3k] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
-    RUN/bug_plain/train.log                 log of "run A" (no recorder)
-    RUN/bug_traced/train.log                log of "run B" (recorder attached)
-    RUN/bug_traced/trace/rankN.trace.json   internal trace of run B (tracer/join.py)
-    RUN/bug_traced/loaded_modules.json      which library modules the run loaded
-    third_party/z3/deepspeed                the library copy WITH THE INJECTED BUG that the runs imported
-                                            (repro/z3/make_patched.py)
+    RUN/bug_plain/train.log                    log of "run A" (no recorder)
+    RUN/bug_traced/train.log                   log of "run B" (recorder attached)
+    RUN/bug_traced/trace/rankN.trace.json      internal trace of run B (tracer/join.py)
+    RUN/bug_traced/trace/rankN.allocator.pickle  PyTorch's own allocator log of run B (not shipped)
+    RUN/bug_traced/loaded_modules.json         which library modules the run loaded
+    third_party/z3/deepspeed                   the library copy WITH THE INJECTED BUG that the runs imported
+                                               (repro/z3/make_patched.py)
 
 What the agent gets is derived mechanically, as for task 3 (taskgen/offload/build.py): the whole trace with only
 the public fields; no step markers, no memory ranges, no code locations, no parameter names.
@@ -19,11 +20,15 @@ operation touched and which parameter every bucket copy was for):
     local_gradient  per rank, step, tensor: what the rank put into the averaging for that tensor
     applied         per step, tensor: the averaged gradient the optimizer used
 Only the four kinds of large weight tensors are asked (fc1, fc2, the attention's input projection, the shared
-embedding / output weight): their gradients are the only blocks of more than 1 MiB on the compute stream, and where
-PyTorch's allocator puts them follows from sizes and order (build_dev/z3h_allocsim.py: 0 differences against the
-allocator's own log of the validation run). The method was checked against the real numbers of a separate
-validation run (RUN/bug_validate; DECISIONS.md). An entry is graded only if the label is the same when two
-unordered operations are called "simultaneous" within 0, 50 and 500 microseconds.
+embedding / output weight). Version 12: the bucket buffers (torch.empty, no GPU work, not in the trace) share the
+compute stream's pool with the gradients, and a gradient's block is free only when the hook returns. The pool is
+replayed with real addresses by tracer/pool_z3.py (0 differences against the allocator's log), which also gives
+the answers of the wrong beliefs "at_swap" and "no_bufs". The method was checked against the real numbers of a
+separate validation run (RUN/bug_validate; DECISIONS.md). An entry is graded only if its label is the same
+  - when two unordered operations are called "simultaneous" within 0, 50 and 500 microseconds,
+  - on the other starting layouts of the pool (pool_z3.VARIANTS: the recording does not show the pool before it),
+  - when a delayed free (pending stream use) that ended within CLOSE_US of the allocation next to it is taken on
+    the other side of that allocation.
 
 NOT done (said so in DECISIONS.md): a reference solution that derives the answers from the agent's files only.
 solution/solve.py only writes the known answers (an oracle for the harness), it does not derive them.
@@ -44,6 +49,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "tracer"))
 sys.path.insert(0, os.path.join(ROOT, "taskgen"))
 import grad_copy_z3  # noqa: E402
+import pool_z3  # noqa: E402
 from build_task import (EXTRA_RENAMES, FORBIDDEN, KEEP, SHIPPED_MODULES, TIME_KEYS,  # noqa: E402
                         strip_comments_and_docstrings, strip_recorder_blocks)
 
@@ -137,11 +143,18 @@ def idea_labels(recs, reads, gap):
     return out
 
 
-# Per table, the ideas each graded entry must defeat. Filled in from the recording (see DECISIONS.md).
+# A block freed with a pending stream use is free once the GPU has finished the work before the free; the reader
+# compares that with the time of the next allocation. Answers that hang on such a pair less than this apart are
+# not graded.
+CLOSE_US = 1000.0
+
+# Per table, the ideas each graded entry must defeat. Version 12 on recording z3k: at_swap (gradient free at the
+# .data swap, so the hook's new bucket buffer takes its block) gets 77 local / 24 applied entries wrong, in both
+# directions; no_bufs (the invisible torch.empty buffers left out) 21 / 16; nothing_wrong 107 / 56.
 PLAN = {
-    "local_gradient": [{"delayed_wrong", "all_copied"}, {"delayed_wrong", "all_copied"}, {"nothing_wrong"},
-                       {"nothing_wrong"}, {"next_alloc_overwrites"}, {"same_size_only"}],
-    "applied": [{"delayed_wrong", "all_copied"}, {"nothing_wrong"}, {"next_alloc_overwrites"},
+    "local_gradient": [{"at_swap", "nothing_wrong"}, {"at_swap", "nothing_wrong"}, {"at_swap", "delayed_wrong"},
+                       {"at_swap", "no_bufs"}, {"delayed_wrong", "all_copied"}, {"no_bufs"}],
+    "applied": [{"at_swap", "nothing_wrong"}, {"at_swap"}, {"delayed_wrong", "all_copied"},
                 {"first_step_like_later"}],
 }
 
@@ -180,7 +193,7 @@ def tables(per_rank_labels, world, n_steps, large):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3h"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3k"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -303,18 +316,42 @@ def main():
                          c.replace("NVIDIA ", "") for rs, c in hardware)
 
     # ---- gold from the internal trace, for every gap; and the simpler ideas
-    reads, idea_per_rank = {}, collections.defaultdict(dict)
+    reads, idea_per_rank, belief = {}, collections.defaultdict(dict), {}
+    tdir = os.path.join(args.run, "bug_traced", "trace")
     for r in range(world):
-        recs = json.load(open(os.path.join(args.run, "bug_traced", "trace", f"rank{r}.trace.json")))["records"]
+        recs = json.load(open(os.path.join(tdir, f"rank{r}.trace.json")))["records"]
         reads[r] = grad_copy_z3.gradient_reads(recs, names, sizes)
         assert set(reads[r]) == {(s, p) for s in range(n_steps) for p in large}, "a large gradient without its read"
         for i, lab in idea_labels(recs, reads[r], GAPS_US[1]).items():
             idea_per_rank[i][r] = lab
-    replay = {g: tables({r: {k: e["labels"][g] for k, e in reads[r].items()} for r in range(world)},
-                        world, n_steps, large) for g in GAPS_US}
+        # the compute stream's pool replayed with real addresses (tracer/pool_z3.py): the wrong beliefs, and the
+        # real order on other starting layouts
+        moves, move_info = pool_z3.close_moves(recs, CLOSE_US)
+        belief[r], n_diff, n_alloc = pool_z3.belief_labels(tdir, r, recs, GAPS_US, extra_orders=moves)
+        # a delayed free that ended within CLOSE_US of the allocation next to it, taken on the other side of it: an
+        # answer that then changes is not graded (the variant "close" below)
+        fragile = {k for name in move_info for k in belief[r]["real"]
+                   if any(belief[r][name][k][g] != belief[r]["real"][k][g] for g in GAPS_US)}
+        belief[r]["close"] = {k: ({g: "unknown" for g in GAPS_US} if k in fragile else v)
+                              for k, v in belief[r]["real"].items()}
+        print(f"rank {r}: {len(move_info)} delayed frees within {CLOSE_US / 1000:g} ms of an allocation; "
+              f"answers that depend on one: {len(fragile)}")
+        assert n_diff == 0, f"rank {r}: the pool replay puts {n_diff} of {n_alloc} blocks elsewhere than the real one"
+        same = sum(belief[r]["real"][k][GAPS_US[0]] == reads[r][k]["labels"][GAPS_US[0]] for k in belief[r]["real"])
+        assert same == len(belief[r]["real"]), f"rank {r}: replay and gold differ on {len(belief[r]['real']) - same}"
+        for kind in ("at_swap", "no_bufs"):
+            idea_per_rank[kind][r] = {k: belief[r][kind][k][GAPS_US[1]] if k in belief[r][kind] else "correct"
+                                      for k in reads[r]}
+    # an entry is graded only if its label is the same for every gap AND every starting layout of the pool
+    variants = [None, "close"] + ["real_" + v for v in pool_z3.VARIANTS[1:]]
+
+    def per_rank(g, v):
+        return {r: {k: (belief[r][v][k][g] if v and k in belief[r][v] else e["labels"][g])
+                    for k, e in reads[r].items()} for r in range(world)}
+    replay = {(g, v): tables(per_rank(g, v), world, n_steps, large) for g in GAPS_US for v in variants}
     ideas = {i: tables(per_rank, world, n_steps, large) for i, per_rank in idea_per_rank.items()}
     # the first step goes like the later ones
-    base = replay[GAPS_US[1]]
+    base = replay[(GAPS_US[1], None)]
     ideas["first_step_like_later"] = {
         "local_gradient": {k: base["local_gradient"][(k[0], 1, k[2])] if k[1] == 0 else v
                            for k, v in base["local_gradient"].items()},
@@ -322,8 +359,8 @@ def main():
     acc = {}
     for t in TABLES:
         acc[t] = {}
-        for key in replay[GAPS_US[0]][t]:
-            vals = [replay[g][t][key] for g in GAPS_US]
+        for key in replay[(GAPS_US[0], None)][t]:
+            vals = [replay[gv][t][key] for gv in replay]
             acc[t][key] = [vals[0]] if len(set(vals)) == 1 and vals[0] != "unknown" else list(STATES)
     copied = collections.Counter((p.split(".")[-2] if p.startswith("blocks.") else p, e["copied"])
                                  for r in range(world) for (s, p), e in reads[r].items())

@@ -67,7 +67,6 @@ def gradient_reads(recs, names, sizes):
         unordered[b["seq"]].append(a)
     copies = [r for r in ops if r["name"] == "aten::copy_" and r.get("op_param") in large
               and r.get("where") and COPY_FN in r["where"][0]]
-    bucket_regions = {w[0] for c in copies for w in c["writes"]}
     out = {}
     for c in copies:
         key = (c["step"], c["op_param"])
@@ -99,7 +98,9 @@ def gradient_reads(recs, names, sizes):
                 for x in list(r["reads"]) + list(r.get("writes", ())):
                     rng = (x[0], x[1], x[2])
                     w = last_writer.get(rng)
-                    if x[0] in bucket_regions or w is None or w["stream"] != compute_stream or (rng, w["seq"]) in seen:
+                    # (a bucket buffer's last writer is the copy on the reduce stream: never taken here. Since
+                    # version 12 bucket buffers come from the same pool as the gradients, so no region is excluded)
+                    if w is None or w["stream"] != compute_stream or (rng, w["seq"]) in seen:
                         continue
                     if any(x[2] == 4 * sizes[p] for p in missing):
                         seen.add((rng, w["seq"]))

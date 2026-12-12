@@ -1,6 +1,17 @@
 --- a/deepspeed/runtime/zero/stage3.py
 +++ b/deepspeed/runtime/zero/stage3.py
-@@ -1238,8 +1238,8 @@
+@@ -1225,6 +1225,10 @@
+ 
+         self.__add_grad_to_ipg_bucket(param)
+ 
++        # a full bucket is reduced at once instead of when the next gradient arrives, which can be much later
++        if self.elements_in_ipg_bucket >= self.reduce_bucket_size:
++            self.__reduce_and_partition_ipg_grads()
++
+     @instrument_w_nvtx
+     @torch.no_grad()
+     def __add_grad_to_ipg_bucket(self, param: Parameter) -> None:
+@@ -1238,8 +1242,8 @@
                  new_grad_tensor = self.__ipg_bucket_flat_buffer.narrow(0, self.elements_in_ipg_bucket,
                                                                         param.grad.numel()).view_as(param.grad)
                  new_grad_tensor.copy_(param.grad, non_blocking=True)
@@ -11,3 +22,27 @@
                  param.grad.data = new_grad_tensor
  
          self.params_in_ipg_bucket.append(param)
+@@ -1275,12 +1279,23 @@
+ 
+             self.partition_grads(self.params_in_ipg_bucket, grad_partitions)
+ 
++            # The reduce stream still has to read this bucket's buffer: it keeps it until it is done, and the next
++            # bucket gets a buffer of its own, so that its copies do not have to wait for this reduction.
++            used_buffer = any(p.ds_numel <= self.reduce_bucket_size for p in self.params_in_ipg_bucket)
++            if used_buffer:
++                self.__ipg_bucket_flat_buffer.record_stream(get_accelerator().current_stream())
++
+             self.params_in_ipg_bucket.clear()
+ 
+             if not get_accelerator().handles_memory_backpressure():
+                 event = get_accelerator().Event()
+                 event.record()
+                 self.param_reduce_events.append(event)
++
++        if used_buffer:
++            self.__ipg_bucket_flat_buffer = torch.empty(self.reduce_bucket_size,
++                                                        dtype=self.dtype,
++                                                        device=get_accelerator().current_device_name())
+ 
+     @instrument_w_nvtx
+     def __avg_scatter_contiguous_grads(self, buffer_to_reduce: Tensor) -> List[Tensor]:

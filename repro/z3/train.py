@@ -197,7 +197,7 @@ def main():
     # >>> recorder
     if recorder is not None:
         recorder.start()
-    if vstore is not None:
+    if vstore is not None or recorder is not None:
         # the caching allocator's own log of every allocation and free (size, stream; no call stacks). It only
         # records: where memory goes is decided exactly as without it.
         torch.cuda.memory._record_memory_history(enabled="all", context=None, stacks="python", max_entries=4000000)
@@ -233,6 +233,10 @@ def main():
     if recorder is not None:
         recorder.stop()
         recorder.save(os.path.join(args.out, "trace"))
+    if recorder is not None:
+        import pickle
+        with open(os.path.join(args.out, "trace", f"rank{rank}.allocator.pickle"), "wb") as f:
+            pickle.dump(torch.cuda.memory._snapshot()["device_traces"], f)
     if recorder is not None and rank == 0:
         # which modules of the library were actually loaded (used to decide which source files the task ships)
         import json

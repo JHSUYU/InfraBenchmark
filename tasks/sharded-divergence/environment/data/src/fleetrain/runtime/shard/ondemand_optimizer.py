@@ -1171,6 +1171,10 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
 
         self.__push_to_grad_queue(param)
 
+
+        if self.grad_queue_numel >= self.sync_chunk_numel:
+            self.__sync_and_split_grad_queue()
+
     @instrument_w_nvtx
     @torch.no_grad()
     def __push_to_grad_queue(self, param: Parameter) -> None:
@@ -1221,12 +1225,22 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
 
             self.partition_grads(self.grad_queue_params, grad_partitions)
 
+
+            used_buffer = any(p.ft_numel <= self.sync_chunk_numel for p in self.grad_queue_params)
+            if used_buffer:
+                self.__grad_queue_flat_buffer.record_stream(get_accelerator().current_stream())
+
             self.grad_queue_params.clear()
 
             if not get_accelerator().handles_memory_backpressure():
                 event = get_accelerator().Event()
                 event.record()
                 self.param_reduce_events.append(event)
+
+        if used_buffer:
+            self.__grad_queue_flat_buffer = torch.empty(self.sync_chunk_numel,
+                                                        dtype=self.dtype,
+                                                        device=get_accelerator().current_device_name())
 
     @instrument_w_nvtx
     def __avg_scatter_contiguous_grads(self, buffer_to_reduce: Tensor) -> List[Tensor]:
