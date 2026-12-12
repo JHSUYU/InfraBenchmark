@@ -2133,6 +2133,12 @@ class FleetrainShardOptimizer_Ondemand(ShardOptimizer):
 
         log_memory_snapshot(f"Before backward", force=False)
 
+        if self.packed_grads:
+            buf_0 = torch.empty(self.sync_chunk_numel,
+                                dtype=self.dtype,
+                                device=get_accelerator().current_device_name())
+            self.__grad_queue_flat_buffer = buf_0
+
         if self.custom_loss_scaler:
             scaled_loss = self.external_loss_scale * loss
             scaled_loss.backward()

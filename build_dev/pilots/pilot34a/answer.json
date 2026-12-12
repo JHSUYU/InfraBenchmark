@@ -1,0 +1,21 @@
+{
+  "source_file": "fleetrain/runtime/shard/ondemand_optimizer.py",
+  "function": "__push_to_grad_queue",
+  "local_gradient": [
+    {"rank": 2, "step": 5, "tensor": "blocks.4.fc2.weight", "value": "correct"},
+    {"rank": 1, "step": 2, "tensor": "blocks.1.fc2.weight", "value": "correct"},
+    {"rank": 1, "step": 2, "tensor": "blocks.2.fc2.weight", "value": "wrong"},
+    {"rank": 3, "step": 6, "tensor": "blocks.5.fc2.weight", "value": "correct"},
+    {"rank": 0, "step": 3, "tensor": "blocks.5.attn.in_proj_weight", "value": "correct"},
+    {"rank": 1, "step": 1, "tensor": "blocks.3.fc2.weight", "value": "wrong"},
+    {"rank": 0, "step": 7, "tensor": "blocks.5.fc1.weight", "value": "wrong"}
+  ],
+  "applied": [
+    {"step": 2, "tensor": "blocks.2.fc1.weight", "value": "wrong"},
+    {"step": 5, "tensor": "blocks.5.fc1.weight", "value": "wrong"},
+    {"step": 0, "tensor": "blocks.3.fc1.weight", "value": "correct"},
+    {"step": 1, "tensor": "blocks.5.fc2.weight", "value": "correct"},
+    {"step": 7, "tensor": "blocks.2.fc1.weight", "value": "wrong"}
+  ],
+  "explanation": "In __push_to_grad_queue the gradient is copied into the flat grad-queue buffer with a non_blocking copy_ on reduce_and_partition_stream, but the old gradient storage is protected with param.grad.record_stream(grad_stream), i.e. the compute stream, which is the stream it was allocated on, so the call does nothing. param.grad.data is then pointed at the buffer and the old storage goes back to the caching allocator at once, while the copy on the reduce stream may not have read it yet. When the reduce stream is behind (it waits for the reduce-scatter of the previous bucket), later compute-stream allocations of the same size (fc1 grad mm/copy_, attention in_proj grad cat) can reuse and overwrite the block before the copy reads it. in_proj_weight and tok.weight are larger than sync_chunk_numel, are never copied and are safe. Step 0 copies all ran before any later compute op. Entries with a delayed copy were decided with an allocator replay (best fit by size then address, deferred frees via reduce-stream events, initial layout varied)."
+}

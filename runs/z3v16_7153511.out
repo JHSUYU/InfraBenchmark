@@ -1,0 +1,58 @@
+node 0 adriatic02:  2 Quadro RTX 4000
+node 1 lynx03:  2 NVIDIA GeForce GTX 1080 Ti
+=== clean_plain (lib=clean ) ===
+library: /u/vnr3ne/InfraBenchmark/.venv/lib/python3.11/site-packages/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_plain (lib=bug ) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_traced (lib=bug --trace) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== bug_validate (lib=bug --trace --validate) ===
+library: /u/vnr3ne/InfraBenchmark/third_party/z3/deepspeed/__init__.py
+node 0 exit code 0
+node 1 exit code 0
+=== comparison against clean_plain ===
+reference: runs/z3v16/clean_plain  final loss 4.920156002
+runs/z3v16/bug_plain: bit_identical=False max_abs_weight_diff=1.798317e-02 tensors_different=82/82 first_step_with_different_loss=1 final_loss=4.845487118 (reference 4.920156002)
+runs/z3v16/bug_traced: bit_identical=False max_abs_weight_diff=2.593510e+00 tensors_different=82/82 first_step_with_different_loss=1 final_loss=5.149494171 (reference 4.920156002)
+runs/z3v16/bug_validate: bit_identical=False max_abs_weight_diff=5.312637e+00 tensors_different=82/82 first_step_with_different_loss=1 final_loss=5.147550583 (reference 4.920156002)
+join bug_traced exit 0
+join bug_validate exit 0
+runs/z3v16/bug_traced/trace:
+total 970073
+drwx------+ 2 vnr3ne csgrad        18 Dec 12 06:15 .
+drwx------+ 3 vnr3ne csgrad         7 Dec 12 06:15 ..
+-rw-------  1 vnr3ne csgrad    785637 Dec 12 06:11 rank0.allocator.pickle
+-rw-------  1 vnr3ne csgrad 118114462 Dec 12 06:11 rank0.kineto.json
+-rw-------  1 vnr3ne csgrad 121177470 Dec 12 06:11 rank0.recorder.json
+-rw-------  1 vnr3ne csgrad   8485483 Dec 12 06:15 rank0.trace.json
+-rw-------  1 vnr3ne csgrad    780273 Dec 12 06:11 rank1.allocator.pickle
+-rw-------  1 vnr3ne csgrad 118099312 Dec 12 06:11 rank1.kineto.json
+-rw-------  1 vnr3ne csgrad 121181470 Dec 12 06:11 rank1.recorder.json
+-rw-------  1 vnr3ne csgrad   8485006 Dec 12 06:15 rank1.trace.json
+-rw-------  1 vnr3ne csgrad    787950 Dec 12 06:11 rank2.allocator.pickle
+-rw-------  1 vnr3ne csgrad 117260460 Dec 12 06:11 rank2.kineto.json
+-rw-------  1 vnr3ne csgrad 121170726 Dec 12 06:11 rank2.recorder.json
+-rw-------  1 vnr3ne csgrad   8467016 Dec 12 06:15 rank2.trace.json
+-rw-------  1 vnr3ne csgrad    787950 Dec 12 06:11 rank3.allocator.pickle
+-rw-------  1 vnr3ne csgrad 116301381 Dec 12 06:11 rank3.kineto.json
+-rw-------  1 vnr3ne csgrad 121165054 Dec 12 06:11 rank3.recorder.json
+-rw-------  1 vnr3ne csgrad   8462680 Dec 12 06:15 rank3.trace.json
+
+runs/z3v16/bug_validate/validate:
+total 1768149
+drwx------+ 2 vnr3ne csgrad        10 Dec 12 06:14 .
+drwx------+ 4 vnr3ne csgrad         8 Dec 12 06:15 ..
+-rw-------  1 vnr3ne csgrad    788068 Dec 12 06:14 rank0.allocator.pickle
+-rw-------  1 vnr3ne csgrad 451385522 Dec 12 06:14 rank0.pt
+-rw-------  1 vnr3ne csgrad    787848 Dec 12 06:14 rank1.allocator.pickle
+-rw-------  1 vnr3ne csgrad 451385522 Dec 12 06:14 rank1.pt
+-rw-------  1 vnr3ne csgrad    788068 Dec 12 06:14 rank2.allocator.pickle
+-rw-------  1 vnr3ne csgrad 451385522 Dec 12 06:14 rank2.pt
+-rw-------  1 vnr3ne csgrad    788065 Dec 12 06:14 rank3.allocator.pickle
+-rw-------  1 vnr3ne csgrad 451385522 Dec 12 06:14 rank3.pt

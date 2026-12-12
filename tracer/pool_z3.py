@@ -9,8 +9,9 @@ The compute stream's large-pool blocks (> 1 MiB) are placed by a simulation of P
 real addresses (best fit: smallest block that is large enough, then lowest address; split only if more than 1 MiB
 is left; a freed block merges with free neighbours of the same segment; a block freed with a pending stream use
 becomes free at its "free_completed"). Memory the pool had before the recording: every address range the log
-touches; a range whose first event is an allocation was free at the start (a free range runs on to TAIL_MB past
-the last byte the recording used there, or to the next range), otherwise it held one live block of that size.
+touches; a range whose first event is an allocation was free at the start (a free range runs on to the next
+multiple of 20 MiB from its start, the segment size for 1-10 MiB requests, or to the next range), otherwise it
+held one live block of that size.
 New segments: as in the log.
 
 Orders of allocations and frees (KINDS):
@@ -24,6 +25,8 @@ Orders of allocations and frees (KINDS):
            transposed gradient is left out; the matmul output, held until the hook returns, is taken as the
            gradient block
   no_clone_at_swap  the same, with that block free at the .data swap
+  no_hold  belief "the first bucket buffer of a backward pass is free once its bucket is reduced and the next buffer
+           has replaced it" (version 16): it is held by backward()'s local `buf_0` until the pass has returned
 and starting layouts (VARIANTS) a reader could assume, the recording not showing the pool before it started:
   init_high  the blocks that were live before the recording (the first bucket buffer, from the optimizer's
              constructor) lie above all other memory instead of below
@@ -50,7 +53,6 @@ import sys
 MB = 1 << 20
 SMALL = MB
 SEG = 20 * MB
-TAIL_MB = 20
 
 
 class Pool:
@@ -91,7 +93,7 @@ class Pool:
 
 FC = ("fc1.weight", "fc2.weight")
 COPY_FN = "__add_grad_to_ipg_bucket"
-KINDS = ("real", "at_swap", "no_bufs", "no_clone", "no_clone_at_swap")
+KINDS = ("real", "at_swap", "no_bufs", "no_clone", "no_clone_at_swap", "no_hold")
 
 
 VARIANTS = ("as_recorded", "init_high", "init_big", "segs_rising")
@@ -193,7 +195,9 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
     for a, b in ranges:
         fe = ev[first_event[a]] if a in first_event else None
         if fe is not None and fe["action"] == "alloc":
-            initial.append((a, b - a + TAIL_MB * MB, True))
+            # PyTorch makes 20 MiB segments for requests of 1-10 MiB: the free range is taken to end at the next
+            # multiple of 20 MiB from its start (a larger request cannot go there)
+            initial.append((a, -(-(b - a) // SEG) * SEG, True))
         else:
             initial.append((a, b - a, False))
     # a free range must not run into the next range
@@ -247,6 +251,21 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
         grad_blocks[c["seq"]] = (g, src)
     clones = {g for g, src in grad_blocks.values() if src is not None}
 
+    acc_ops = sorted((r for r in recs if r["type"] == "op" and (r.get("reads") or r.get("writes"))),
+                     key=lambda r: r["t_submit_us"])
+    acc_subs = [r["t_submit_us"] for r in acc_ops]
+
+    def last_access_end(g, before_us):
+        """GPU end of the last op issued before before_us (trace time) that read or wrote g's block."""
+        rid, off = buf_region[serial_of[g]]
+        size = ev[g]["size"]
+        end = 0.0
+        for r in acc_ops[bisect.bisect_left(acc_subs, ev[g]["time_us"] - t0):bisect.bisect_right(acc_subs, before_us)]:
+            for x in list(r.get("reads", ())) + list(r.get("writes", ())):
+                if x[0] == rid and x[1] < off + size and off < x[1] + x[2]:
+                    end = max(end, r["t_end_us"])
+        return end
+
     def swap_early(seq):
         out = list(seq)
         k = 1
@@ -269,6 +288,28 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
             return [i for i in seq if i not in drop]
         if kind == "at_swap":
             return swap_early(seq)
+        if kind == "no_hold":
+            # a bucket buffer whose free came long after the next buffer had replaced it (held by backward()'s
+            # local `buf_0` until the pass returns, version 16) taken as free once it was replaced and the GPU had
+            # finished with it: before the first allocation after both
+            out = list(seq)
+            for g in [i for i in seq if ev[i]["action"] == "alloc" and is_buf.get(i) and fw.get(i) is not None]:
+                done, req = pair.get(g, {}).get("done"), pair.get(g, {}).get("req")
+                if done is None or req is None:
+                    continue
+                tw = fw[g]["t_submit_us"] + t0
+                nxt = next((i for i in out if ev[i]["action"] == "alloc" and is_buf.get(i) and i != g
+                            and ev[i]["time_us"] > tw), None)
+                if nxt is None or ev[req]["time_us"] - ev[nxt]["time_us"] < 1000:
+                    continue  # freed together with the swap: not held
+                tfree = max(ev[nxt]["time_us"], last_access_end(g, ev[req]["time_us"] - t0) + t0)
+                k = next((n for n, i in enumerate(out) if ev[i]["action"] == "alloc" and ev[i]["time_us"] >= tfree),
+                         None)
+                if k is None or k >= out.index(done):
+                    continue
+                out.remove(done)
+                out.insert(k, done)
+            return out
         if kind.startswith("no_clone"):
             drop = clones | {pair[a]["done"] for a in clones if "done" in pair.get(a, {})}
             seq = [i for i in seq if i not in drop]
@@ -322,7 +363,7 @@ def belief_labels(trace_dir, rank, recs, gaps=(0.0,), verbose=False, extra_order
         seq = order("real")
         res["real_" + v] = (seq, {x: k for k, x in enumerate(seq)}, place(seq, v))
     if extra_orders:
-        ctx = {"ev": ev, "pair": pair, "alloc_of_done": alloc_of_done, "is_buf": is_buf, "t0": t0}
+        ctx = {"ev": ev, "pair": pair, "alloc_of_done": alloc_of_done, "is_buf": is_buf, "t0": t0, "fw": fw}
         for name, seq in extra_orders(order("real"), ctx).items():
             res[name] = (seq, {x: k for k, x in enumerate(seq)}, place(seq))
     seq, pos, where = res["real"]

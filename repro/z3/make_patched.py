@@ -1,4 +1,4 @@
-"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 14.
+"""Make the library copy with the injected bug of task 2 (ZeRO stage 3), version 16.
 
 usage: make_patched.py [--out third_party/z3]     -> OUT/deepspeed/...  and writes repro/z3/injected_bug.patch
 
@@ -33,6 +33,16 @@ parameters (the race almost never showed in a traced run: the compute stream nev
      for fc1 / fc2 there are two blocks: the matmul output, which the autograd engine (and the hook's arguments)
      hold until the hook returns, and the copy that is .grad, which the bucket copy reads and which nothing holds
      after `param.grad.data = ...`: it is free at that line, before the hook allocates the next bucket buffer.
+  5. (version 16) DeepSpeedZeroOptimizer_Stage3.backward() starts every backward pass with a fresh bucket buffer,
+     made the way stage 1/2's backward() makes its buffers: `buf_0 = torch.empty(...)`, then
+     `self.__ipg_bucket_flat_buffer = buf_0`. Correct in itself. But `buf_0` is a local of backward(), whose frame
+     lives until loss.backward() and all its hooks have returned: when the first bucket is reduced and the hook
+     replaces the attribute by a new buffer (edit 3), this first buffer is NOT freed; it stays taken during the
+     whole backward pass and is freed when backward() returns (once the reduce stream is past that point). A reader
+     who takes it as freed after its reduction (as every later buffer is) lets later gradients use that block.
+     (Task 1's trap, the local `buf_0` of stage 1/2's backward(), and task 3's loop variable fooled every pilot.
+     Version 15 held the PREVIOUS pass's buffer in a local instead: it changed almost no answer, as nothing competes
+     for memory at the very start of backward.)
 No sleeps, no artificial delays.
 """
 import argparse
@@ -106,6 +116,21 @@ EDITS = {
             self.__ipg_bucket_flat_buffer = torch.empty(self.reduce_bucket_size,
                                                         dtype=self.dtype,
                                                         device=get_accelerator().current_device_name())
+'''),
+        # 5. (version 16) every backward pass starts with a fresh bucket buffer, made as a local of backward() (as
+        #    stage 1/2 does): the local keeps it alive until the whole backward pass has returned
+        ('''        see_memory_usage(f"Before backward", force=False)
+
+        if self.custom_loss_scaler:
+''', '''        see_memory_usage(f"Before backward", force=False)
+
+        if self.contiguous_gradients:
+            buf_0 = torch.empty(self.reduce_bucket_size,
+                                dtype=self.dtype,
+                                device=get_accelerator().current_device_name())
+            self.__ipg_bucket_flat_buffer = buf_0
+
+        if self.custom_loss_scaler:
 '''),
     ],
     # 4. (version 14) the weight gradient is computed as the transpose of input^T @ grad_output: the same numbers,

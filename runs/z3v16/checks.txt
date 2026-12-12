@@ -1,0 +1,94 @@
+== runs/z3v16
+copied/delayed/label: {(False, True, 'correct'): 166, (True, True, 'correct'): 190, (True, True, 'wrong'): 83, (True, False, 'correct'): 111, (False, False, 'correct'): 58}
+validate (copied, label, real): {(False, 'correct', 'correct'): 224, (True, 'correct', 'correct'): 301, (True, 'wrong', 'wrong'): 83}
+rank 0: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 48 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 52 of 96
+  no_clone         differs from gold on 40 of 96
+  no_clone_at_swap differs from gold on 18 of 96
+  no_hold          differs from gold on 0 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 7 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 1: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 53 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 53 of 96
+  no_clone         differs from gold on 42 of 96
+  no_clone_at_swap differs from gold on 19 of 96
+  no_hold          differs from gold on 0 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 6 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 2: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 21 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 46 of 96
+  no_clone         differs from gold on 34 of 96
+  no_clone_at_swap differs from gold on 18 of 96
+  no_hold          differs from gold on 24 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 0 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 3: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 2 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 2 of 96
+  no_clone         differs from gold on 3 of 96
+  no_clone_at_swap differs from gold on 1 of 96
+  no_hold          differs from gold on 0 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 1 of 96
+  real_segs_rising differs from gold on 0 of 96
+== runs/z3v16b
+copied/delayed/label: {(False, True, 'correct'): 167, (True, True, 'correct'): 188, (True, True, 'wrong'): 96, (True, False, 'correct'): 100, (False, False, 'correct'): 57}
+validate (copied, label, real): {(False, 'correct', 'correct'): 224, (True, 'correct', 'correct'): 288, (True, 'wrong', 'wrong'): 96}
+rank 0: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 37 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 51 of 96
+  no_clone         differs from gold on 29 of 96
+  no_clone_at_swap differs from gold on 17 of 96
+  no_hold          differs from gold on 3 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 0 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 1: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 39 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 53 of 96
+  no_clone         differs from gold on 39 of 96
+  no_clone_at_swap differs from gold on 22 of 96
+  no_hold          differs from gold on 8 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 8 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 2: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 16 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 14 of 96
+  no_clone         differs from gold on 17 of 96
+  no_clone_at_swap differs from gold on 5 of 96
+  no_hold          differs from gold on 6 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 4 of 96
+  real_segs_rising differs from gold on 0 of 96
+rank 3: simulated 540 allocations, 0 at another address than the real one
+  at_swap          differs from gold on 3 of 96
+  gold             differs from gold on 0 of 96
+  no_bufs          differs from gold on 9 of 96
+  no_clone         differs from gold on 8 of 96
+  no_clone_at_swap differs from gold on 1 of 96
+  no_hold          differs from gold on 2 of 96
+  real             differs from gold on 0 of 96
+  real_init_big    differs from gold on 0 of 96
+  real_init_high   differs from gold on 2 of 96
+  real_segs_rising differs from gold on 0 of 96

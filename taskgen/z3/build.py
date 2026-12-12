@@ -1,7 +1,7 @@
 """Build the Harbor task directory of task 2 (ZeRO stage 3; a gradient copied into the reduction bucket while its
 memory is already back in the compute stream's pool) from a real recorded run.
 
-usage: build.py [--run runs/z3x] [--out tasks/sharded-divergence] [--no-disguise]
+usage: build.py [--run runs/z3v16] [--out tasks/sharded-divergence] [--no-disguise]
 
 Inputs (all produced by real GPU runs, see repro/z3/ and tracer/):
     RUN/bug_plain/train.log                    log of "run A" (no recorder)
@@ -149,15 +149,15 @@ def idea_labels(recs, reads, gap):
 # not graded.
 CLOSE_US = 1000.0
 
-# Per table, the ideas each graded entry must defeat. Version 14 on recording z3x: no_clone (the bucket copy reads
-# the matmul output, which the hook holds until it returns - right in versions 12-13, the model of the pilots that
-# passed them) and no_clone_at_swap, at_swap, no_bufs, nothing_wrong (record_stream taken as working).
+# Per table, the ideas each graded entry must defeat. Version 16 on recording z3v16: no_hold (the first bucket
+# buffer of a backward pass taken as free once its bucket is reduced; backward()'s local buf_0 holds it to the end
+# of the pass), no_clone (the bucket copy reads the matmul output, held until the hook returns: the model of the
+# pilots that passed versions 12-14), no_clone_at_swap, nothing_wrong (record_stream taken as working).
 PLAN = {
-    "local_gradient": [{"no_clone", "nothing_wrong"}, {"no_clone", "at_swap"}, {"no_clone", "no_bufs"},
-                       {"no_clone", "delayed_wrong"}, {"no_clone_at_swap", "nothing_wrong"},
-                       {"delayed_wrong", "all_copied"}],
-    "applied": [{"no_clone", "nothing_wrong"}, {"no_clone", "delayed_wrong"}, {"no_clone_at_swap", "nothing_wrong"},
-                {"delayed_wrong", "first_step_like_later"}],
+    "local_gradient": [{"no_hold", "no_clone"}, {"no_hold", "nothing_wrong"}, {"no_hold", "delayed_wrong"},
+                       {"no_clone", "nothing_wrong"}, {"no_clone", "delayed_wrong"}, {"delayed_wrong", "all_copied"}],
+    "applied": [{"no_hold", "no_clone"}, {"no_hold", "nothing_wrong"}, {"no_clone", "delayed_wrong"},
+                {"no_clone_at_swap", "nothing_wrong"}],
 }
 
 
@@ -195,7 +195,7 @@ def tables(per_rank_labels, world, n_steps, large):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3x"))
+    ap.add_argument("--run", default=os.path.join(ROOT, "runs", "z3v16"))
     ap.add_argument("--out", default=os.path.join(ROOT, "tasks", "sharded-divergence"))
     ap.add_argument("--no-disguise", action="store_true", help="development only: keep the library's real names")
     ap.add_argument("--lib", default=PATCHED_PKG)
@@ -380,7 +380,7 @@ def main():
             for x in range(len(names)):
                 for y in range(x + 1, len(names)):
                     both = [k for k, v in dec.items() if ideas[names[x]][t].get(k) != v and ideas[names[y]][t].get(k) != v]
-                    if both and ("no_clone" in names[x] or "no_clone" in names[y]):
+                    if both and any(n in names[x] + names[y] for n in ("no_clone", "no_hold")):
                         print(f"    pair {names[x]} + {names[y]}: {dict(collections.Counter(dec[k] for k in both))}")
 
     # ---- questions

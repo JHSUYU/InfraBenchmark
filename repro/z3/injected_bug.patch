@@ -51,6 +51,19 @@
  
      @instrument_w_nvtx
      def __avg_scatter_contiguous_grads(self, buffer_to_reduce: Tensor) -> List[Tensor]:
+@@ -2205,6 +2221,12 @@
+             self.optimizer_swapper.pre_backward()
+ 
+         see_memory_usage(f"Before backward", force=False)
++
++        if self.contiguous_gradients:
++            buf_0 = torch.empty(self.reduce_bucket_size,
++                                dtype=self.dtype,
++                                device=get_accelerator().current_device_name())
++            self.__ipg_bucket_flat_buffer = buf_0
+ 
+         if self.custom_loss_scaler:
+             scaled_loss = self.external_loss_scale * loss
 --- a/deepspeed/runtime/zero/linear.py
 +++ b/deepspeed/runtime/zero/linear.py
 @@ -87,10 +87,10 @@
